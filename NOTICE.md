@@ -1,13 +1,14 @@
-# Avisos e créditos
+# CRÉDITOS E AVISOS DE AUTORIA
 
-R36SPORTSBR STORE & HUB, versão 0.0.4-beta.
+R36SPORTSBR STORE — versão modificada criada em 15/11/2026.
 
-Crédito solicitado ao desenvolvedor da referência original:
+**Projeto base:** R36S PORT HUB, desenvolvido por Lag do Lira.
+**Canal do autor:** https://youtube.com/@lagdolira
+**Repositório original:** https://github.com/liralflsti-wq/r36s-port-hub
+**Licença do código derivado:** GNU General Public License v3.0 (GPL-3.0).
 
-**Baseado no R36S PORT HUB, por Lag do Lira**
+Este projeto é uma modificação independente, não é uma versão oficial da obra de origem.
+O software é distribuído sem garantias, sob os termos da GPL-3.0.
 
-https://youtube.com/@lagdolira
-
-Este repositório foi iniciado com código novo e estrutura própria; nesta etapa não contém código, temas, logos ou ferramentas copiados da aplicação de referência. Qualquer componente de terceiros acrescentado posteriormente deverá manter seus avisos de copyright e suas licenças próprias, além deste crédito.
-
-Licença do código próprio: GNU General Public License versão 3 (GPL-3.0-only). Consulte LICENSE.
+As licenças e os avisos de copyright dos componentes de terceiros (LÖVE, LuaQRCode, 7-Zip, fontes e outros) são preservados na pasta `licenses/`.
+O conteúdo de jogos, BIOS, temas e ports disponibilizados por terceiros pode ter regras próprias e não recebe automaticamente licença GPL-3.0 por estar listado nesta loja.

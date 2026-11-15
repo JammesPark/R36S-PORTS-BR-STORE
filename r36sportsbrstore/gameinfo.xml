@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gameList>
+  <game>
+    <path>./R36SPORTSBR STORE.sh</path>
+    <name>R36SPORTSBR STORE</name>
+    <desc>Central de ports e ferramentas para o R36S: instale jogos e utilitários, transfira arquivos por FTP, gerencie o Wi-Fi, personalize temas e verifique o console.</desc>
+    <image>./r36sportsbrstore/cover.png</image>
+    <thumbnail>./r36sportsbrstore/cover.png</thumbnail>
+    <marquee>./r36sportsbrstore/logo.png</marquee>
+    <fanart>./r36sportsbrstore/fanart.png</fanart>
+    <releasedate>20261030T000000</releasedate>
+    <developer>R36SPORTSBR STORE</developer>
+    <publisher>Comunidade R36S</publisher>
+    <genre>Other</genre>
+  </game>
+</gameList>

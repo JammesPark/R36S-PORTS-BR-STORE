@@ -1,9 +1,0 @@
-.DS_Store
-Thumbs.db
-*.love
-*.zip
-dist/
-build/
-*.log
-.idea/
-.vscode/
