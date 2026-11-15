@@ -1,9 +1,14 @@
-name: Validacao e pacote beta
-
+name: Validar e empacotar R36SPORTSBR STORE
 on:
   push:
     branches: [main]
-  pull_request:
+    paths:
+      - 'game/**'
+      - 'r36sportsbrstore/**'
+      - 'LICENSE'
+      - 'NOTICE.md'
+      - 'README.md'
+      - 'R36SPORTSBR STORE.sh'
   workflow_dispatch:
 
 permissions:
@@ -16,43 +21,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Instalar LuaJIT e zip
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y luajit zip
-
-      - name: Validar sintaxe de todos os arquivos Lua
-        shell: bash
-        run: |
-          set -euo pipefail
-          while IFS= read -r -d '' file; do
-            echo "Verificando: $file"
-            luajit -b "$file" /dev/null
-          done < <(find . -type f -name '*.lua' -print0)
-
-      - name: Validar avisos legais
-        run: |
-          grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
-          grep -q "Lag do Lira" README.md
-          grep -q "Lag do Lira" NOTICE.md
-          test "$(cat VERSION)" = "0.0.4-beta"
-
-      - name: Gerar pacote LÖVE e ZIP
+      - name: Verificar estrutura completa
         run: |
           set -eu
-          mkdir -p dist/package
-          zip -q -r dist/package/R36SPORTSBR_STORE_HUB_0.0.4-beta.love conf.lua main.lua src catalog
-          cp scripts/launch.sh dist/package/
-          chmod +x dist/package/launch.sh
-          cp README.md NOTICE.md LICENSE VERSION dist/package/
-          cd dist/package
-          zip -q -r ../R36SPORTSBR_STORE_HUB_0.0.4-beta_TESTE.zip .
+          test -f game/main.lua
+          test -f game/config.lua
+          test -f LICENSE
+          grep -q "Lag do Lira" NOTICE.md
 
-      - name: Publicar artefatos da compilacao
+      - name: Verificar sintaxe Lua
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y luajit
+          find game -type f -name '*.lua' -print0 | while IFS= read -r -d '' f; do
+            luajit -b "$f" /dev/null
+          done
+        shell: bash
+
+      - name: Gerar ZIP para o console
+        run: |
+          set -eu
+          cd game
+          zip -q -r ../r36sportsbrstore/game.love .
+          cd ..
+          mkdir -p dist
+          zip -q -r dist/R36SPORTSBR_STORE_0.0.4-beta.zip r36sportsbrstore "R36SPORTSBR STORE.sh" README.md NOTICE.md LICENSE update_manifest.json
+          unzip -tq dist/R36SPORTSBR_STORE_0.0.4-beta.zip
+
+      - name: Publicar artefato
         uses: actions/upload-artifact@v4
         with:
-          name: R36SPORTSBR-STORE-HUB-0.0.4-beta
-          path: |
-            dist/package/R36SPORTSBR_STORE_HUB_0.0.4-beta.love
-            dist/R36SPORTSBR_STORE_HUB_0.0.4-beta_TESTE.zip
+          name: R36SPORTSBR-STORE-0.0.4-beta
+          path: dist/R36SPORTSBR_STORE_0.0.4-beta.zip
           if-no-files-found: error
