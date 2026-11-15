@@ -1,0 +1,58 @@
+name: Validacao e pacote beta
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar LuaJIT e zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit zip
+
+      - name: Validar sintaxe de todos os arquivos Lua
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Verificando: $file"
+            luajit -b "$file" /dev/null
+          done < <(find . -type f -name '*.lua' -print0)
+
+      - name: Validar avisos legais
+        run: |
+          grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
+          grep -q "Lag do Lira" README.md
+          grep -q "Lag do Lira" NOTICE.md
+          test "$(cat VERSION)" = "0.0.4-beta"
+
+      - name: Gerar pacote LÖVE e ZIP
+        run: |
+          set -eu
+          mkdir -p dist/package
+          zip -q -r dist/package/R36SPORTSBR_STORE_HUB_0.0.4-beta.love conf.lua main.lua src catalog
+          cp scripts/launch.sh dist/package/
+          chmod +x dist/package/launch.sh
+          cp README.md NOTICE.md LICENSE VERSION dist/package/
+          cd dist/package
+          zip -q -r ../R36SPORTSBR_STORE_HUB_0.0.4-beta_TESTE.zip .
+
+      - name: Publicar artefatos da compilacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: R36SPORTSBR-STORE-HUB-0.0.4-beta
+          path: |
+            dist/package/R36SPORTSBR_STORE_HUB_0.0.4-beta.love
+            dist/R36SPORTSBR_STORE_HUB_0.0.4-beta_TESTE.zip
+          if-no-files-found: error
