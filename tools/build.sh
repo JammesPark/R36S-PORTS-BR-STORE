@@ -32,7 +32,11 @@ chmod +x "$OUT/ports/R36SPORTSBR STORE.sh"
 for file in "$OUT/ports/r36sportsbrstore/bin/"*.sh "$OUT/ports/r36sportsbrstore/tools/"*.sh; do
   [ -f "$file" ] && chmod +x "$file"
 done
+python3 "$ROOT/tools/version.py" check
+VERSION=$(python3 "$ROOT/tools/version.py" get)
 python3 "$ROOT/tools/make_update.py" full "$OUT/ports"
-rm -f "$OUT/R36SPORTSBR-STORE.zip"
-( cd "$OUT/ports" && zip -q -9 -r "$OUT/R36SPORTSBR-STORE.zip" "R36SPORTSBR STORE.sh" r36sportsbrstore README.md NOTICE.md LICENSE update_manifest.json )
-echo "Pacote: $OUT/R36SPORTSBR-STORE.zip"
+PACKAGE="$OUT/R36SPORTSBR_STORE_$VERSION.zip"
+rm -f "$PACKAGE"
+( cd "$OUT/ports" && zip -q -9 -r "$PACKAGE" "R36SPORTSBR STORE.sh" r36sportsbrstore README.md NOTICE.md LICENSE update_manifest.json )
+unzip -tq "$PACKAGE"
+echo "Pacote: $PACKAGE"
