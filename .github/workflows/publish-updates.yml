@@ -1,0 +1,118 @@
+name: Publicar atualizacao na STORE (repositorio publico)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "ID da build APROVADA na main (Validar e empacotar R36SPORTSBR STORE)"
+        type: string
+        required: true
+
+# Publicacao sempre manual nesta primeira etapa. O token usado para publicar
+# e guardado em Settings > Secrets and variables > Actions > STORE_UPDATES_TOKEN.
+# Nao inserir tokens em arquivos, URLs ou logs.
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+    steps:
+      - name: Checkout de um commit revisado da main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Conferir versao e origem da build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "build_run_id precisa ser numerico" >&2
+            exit 1
+          fi
+          VERSION="$(python3 tools/version.py get)"
+          python3 tools/version.py check
+          echo "STORE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")"
+          RUN_SHA="$(jq -r '.head_sha' <<< "$RUN_JSON")"
+          RUN_BRANCH="$(jq -r '.head_branch' <<< "$RUN_JSON")"
+          RUN_CONCLUSION="$(jq -r '.conclusion' <<< "$RUN_JSON")"
+          RUN_NAME="$(jq -r '.name' <<< "$RUN_JSON")"
+          if [ "$RUN_SHA" != "$GITHUB_SHA" ] || [ "$RUN_BRANCH" != main ] ||
+             [ "$RUN_CONCLUSION" != success ] ||
+             [ "$RUN_NAME" != "Validar e empacotar R36SPORTSBR STORE" ]; then
+            echo "A build informada nao foi aprovada para o commit atual da main." >&2
+            exit 1
+          fi
+          echo "Build verificada: $BUILD_RUN_ID, commit $RUN_SHA, versao $VERSION"
+
+      - name: Baixar DOIS artefatos da mesma build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "R36SPORTSBR-STORE-$STORE_VERSION" --dir dist
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "R36SPORTSBR-STORE-$STORE_VERSION-CODIGO-FONTE" --dir dist
+          test -s "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
+          test -s "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
+
+      - name: Conferir ZIP, fonte e SHA-256 e preparar indice
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_update_feed.py \
+            --package "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
+            --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
+            --version "$STORE_VERSION" --out dist/update.json \
+            --notes "R36SPORTSBR STORE $STORE_VERSION: atualizacao oficial do canal beta."
+          sha256sum "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
+            "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
+          unzip -tq "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
+          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
+
+      - name: Publicar Release no repositorio publico e ATIVAR update.json por ultimo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "Falta o secret STORE_UPDATES_TOKEN (token limitado ao repositorio publico)." >&2
+            exit 1
+          fi
+          TAG="v$STORE_VERSION"
+          PKG="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
+          SRC="dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
+          if gh release view "$TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+            echo "A Release $TAG ja existe. Nada sera sobrescrito." >&2
+            exit 1
+          fi
+          gh release create "$TAG" "$PKG" "$SRC" --repo "$PUBLIC_REPO" \
+            --title "R36SPORTSBR STORE $STORE_VERSION" \
+            --notes "Pacote de console e codigo-fonte correspondente. Baseado no R36S PORT HUB de Lag do Lira; GPL-3.0." \
+            --prerelease
+
+          # Não divulgar update.json antes de confirmar que os DOIS ZIPs existem.
+          ASSETS="$(gh release view "$TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
+          grep -Fxq "R36SPORTSBR_STORE_$STORE_VERSION.zip" <<< "$ASSETS"
+          grep -Fxq "R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" <<< "$ASSETS"
+
+          # A atualização vira pública SÓ após o upload e as verificações.
+          FILE_SHA="$(gh api "repos/$PUBLIC_REPO/contents/update.json" --jq '.sha')"
+          CONTENT="$(python3 -c 'import base64;from pathlib import Path;print(base64.b64encode(Path("dist/update.json").read_bytes()).decode("ascii"))')"
+          gh api "repos/$PUBLIC_REPO/contents/update.json" --method PUT \
+            --field "message=Publicar indice de atualizacao $STORE_VERSION (SHA-256 verificado)" \
+            --field "content=$CONTENT" --field "sha=$FILE_SHA" >/dev/null
+          echo "Release publicada e update.json ativado: $TAG"
