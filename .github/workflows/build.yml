@@ -162,6 +162,7 @@ jobs:
               echo "A versao do codigo nao e posterior a Release publica; gerando ZIP completo para validacao."
             fi
           fi
+          export STORE_BASE_VERSION="$BASE_VERSION"
           echo "STORE_BASE_VERSION=$BASE_VERSION" >> "$GITHUB_ENV"
           python3 tools/make_release_update.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
