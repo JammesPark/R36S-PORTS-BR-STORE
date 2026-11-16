@@ -8,6 +8,16 @@ on:
       - 'LICENSE'
       - 'NOTICE.md'
       - 'README.md'
+      - 'CHANGELOG.md'
+      - 'R36SPORTSBR STORE.sh'
+      - 'tools/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths:
+      - 'game/**'
+      - 'r36sportsbrstore/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
       - 'R36SPORTSBR STORE.sh'
       - 'tools/**'
       - '.github/workflows/build.yml'
@@ -23,49 +33,65 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verificar estrutura completa
+      - name: Verificar estrutura e versao
+        id: version
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           test -f game/main.lua
           test -f game/config.lua
           test -f LICENSE
           grep -q "Lag do Lira" NOTICE.md
+          python3 tools/version.py check
+          echo "value=$(python3 tools/version.py get)" >> "$GITHUB_OUTPUT"
 
       - name: Verificar sintaxe Lua
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y luajit
           find game -type f -name '*.lua' -print0 | while IFS= read -r -d '' f; do
             luajit -b "$f" /dev/null
           done
-        shell: bash
 
-      - name: Gerar ZIP para o console
+      - name: Gerar ZIP com versao dinamica e manifesto atualizado
+        shell: bash
+        env:
+          STORE_VERSION: ${{ steps.version.outputs.value }}
         run: |
-          set -eu
+          set -euo pipefail
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
+          # update_manifest.json e gerado APOS o game.love, evitando hashes antigos.
           python3 tools/make_update.py full .
           mkdir -p dist
-          zip -q -r dist/R36SPORTSBR_STORE_0.0.4-beta.zip r36sportsbrstore "R36SPORTSBR STORE.sh" README.md NOTICE.md LICENSE update_manifest.json
-          unzip -tq dist/R36SPORTSBR_STORE_0.0.4-beta.zip
+          PACKAGE="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
+          zip -q -r "$PACKAGE" r36sportsbrstore "R36SPORTSBR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json
+          unzip -tq "$PACKAGE"
           python3 - <<'PY'
-          import hashlib, json, zipfile
-          p = 'dist/R36SPORTSBR_STORE_0.0.4-beta.zip'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+          p = Path("dist") / ("R36SPORTSBR_STORE_" + os.environ["STORE_VERSION"] + ".zip")
           with zipfile.ZipFile(p) as z:
-              manifest = json.loads(z.read('update_manifest.json'))
-              for entry in manifest['files']:
-                  data = z.read(entry['path'])
-                  assert len(data) == entry['size'], entry['path']
-                  assert hashlib.sha256(data).hexdigest() == entry['sha256'], entry['path']
-          print("Manifesto SHA-256: OK")
+              manifest = json.loads(z.read("update_manifest.json"))
+              assert manifest["version"] == os.environ["STORE_VERSION"], "Versao incorreta"
+              assert manifest["name"] == "R36SPORTSBR STORE", "Identidade incorreta"
+              assert manifest["type"] == "full", "Tipo incorreto"
+              paths = {x["path"] for x in manifest["files"]}
+              assert "r36sportsbrstore/game.love" in paths
+              assert "R36SPORTSBR STORE.sh" in paths
+              for entry in manifest["files"]:
+                  data = z.read(entry["path"])
+                  assert len(data) == entry["size"], entry["path"]
+                  assert hashlib.sha256(data).hexdigest() == entry["sha256"], entry["path"]
+          print("ZIP, versao e manifesto SHA-256: OK")
           PY
 
-      - name: Publicar artefato
+      - name: Publicar pacote de teste
         uses: actions/upload-artifact@v4
         with:
-          name: R36SPORTSBR-STORE-0.0.4-beta
-          path: dist/R36SPORTSBR_STORE_0.0.4-beta.zip
+          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}
+          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}.zip
           if-no-files-found: error
