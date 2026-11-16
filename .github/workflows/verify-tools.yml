@@ -18,13 +18,15 @@ jobs:
       - name: Verificar sintaxe Python e Shell
         run: |
           set -eu
-          python3 -m py_compile tools/make_update.py tools/make_icons.py tools/make_system_icons.py
+          python3 -m py_compile tools/make_update.py tools/make_icons.py tools/make_system_icons.py tools/version.py
+          python3 tools/version.py check
           sh -n tools/build.sh
       - name: Empacotar sem alterar o projeto
         run: |
           set -eu
           sh tools/build.sh
-          unzip -tq build/R36SPORTSBR-STORE.zip
+          VERSION=$(python3 tools/version.py get)
+          unzip -tq "build/R36SPORTSBR_STORE_$VERSION.zip"
           python3 - <<'PY'
           import json
           from pathlib import Path
