@@ -89,6 +89,52 @@ jobs:
           print("ZIP, versao e manifesto SHA-256: OK")
           PY
 
+      - name: Gerar ZIP do codigo-fonte completo
+        shell: bash
+        env:
+          STORE_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          SOURCE="dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
+          # Arquiva o commit inteiro: game/ Lua, tools/, documentos, licencas,
+          # catalogos, temas, testes, workflows e arquivos auxiliares.
+          # HEAD mantem o snapshot fiel ao codigo-fonte desta mesma entrega.
+          git archive --format=zip --output="$SOURCE" HEAD
+          unzip -tq "$SOURCE"
+          python3 - <<'PY'
+          import os, pathlib, subprocess, zipfile
+          src = pathlib.Path("dist") / (
+              "R36SPORTSBR_STORE_" + os.environ["STORE_VERSION"] + "_CODIGO_FONTE.zip"
+          )
+          tracked = {p.decode("utf-8") for p in subprocess.check_output(
+              ["git", "ls-files", "-z"]).split(b"\0") if p}
+          with zipfile.ZipFile(src) as z:
+              files = {p for p in z.namelist() if not p.endswith("/")}
+              required = {
+                  "game/main.lua", "game/config.lua",
+                  "tools/mkart.py", "tools/mkbiosdb.py", "tools/mkconsoledb.py",
+                  "tools/fdtparse.py", "tools/fdt2.py", "tools/fdt3.py",
+                  "tools/ref/System.dat", "tools/tests/test_generators.py",
+                  "README.md", "CHANGELOG.md", "NOTICE.md", "LICENSE",
+                  "R36SPORTSBR STORE.sh", ".github/workflows/build.yml",
+              }
+              assert files == tracked, (
+                  f"Fonte incompleta: faltam {len(tracked-files)} "
+                  f"e sobraram {len(files-tracked)} arquivos"
+              )
+              assert required <= files, f"Faltam arquivos essenciais: {required-files}"
+              cfg = z.read("game/config.lua").decode("utf-8")
+              assert 'C.VERSION_NUM = "' + os.environ["STORE_VERSION"] + '"' in cfg
+          print("Codigo-fonte completo: OK, arquivos:", len(tracked), "ZIP:", src)
+          PY
+
+      - name: Publicar codigo-fonte completo
+        uses: actions/upload-artifact@v4
+        with:
+          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-CODIGO-FONTE
+          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}_CODIGO_FONTE.zip
+          if-no-files-found: error
+
       - name: Publicar pacote de teste
         uses: actions/upload-artifact@v4
         with:
