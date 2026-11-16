@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Valida os dois ZIPs e gera update.json para um GitHub Release público.
+
+NÃO publica nem instala nada. Script offline; saída em arquivo escolhido.
+Código-fonte e pacote de console devem corresponder à MESMA versão.
+"""
+import argparse
+import hashlib
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+DEFAULT_REPO = "JammesPark/R36SPORTSBR-STORE-UPDATES"
+VERSION = re.compile(r"^\d+\.\d+\.\d+(?:-beta)?$")
+PACKAGE_PREFIX = "R36SPORTSBR_STORE_"
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path):
+    sha = hashlib.sha256()
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            sha.update(chunk)
+    return sha.hexdigest()
+
+
+def create_feed(package: Path, source: Path, version: str,
+                repo: str = DEFAULT_REPO, notes: str = ""):
+    if not VERSION.fullmatch(version):
+        raise ValueError(f"Versão inválida: {version}")
+    if repo != DEFAULT_REPO:
+        raise ValueError("Canal diferente do repositório oficial: " + repo)
+    wanted_package = f"{PACKAGE_PREFIX}{version}.zip"
+    wanted_source = f"{PACKAGE_PREFIX}{version}_CODIGO_FONTE.zip"
+    if package.name != wanted_package or source.name != wanted_source:
+        raise ValueError("Nomes dos ZIPs não correspondem à versão informada")
+    if not package.is_file() or not source.is_file():
+        raise ValueError("Os dois ZIPs de distribuição precisam existir")
+    try:
+        with zipfile.ZipFile(package) as z:
+            bad = z.testzip()
+            if bad:
+                raise ValueError(f"ZIP de console corrompido: {bad}")
+            names = set(z.namelist())
+            if "update_manifest.json" not in names:
+                raise ValueError("Manifesto de instalação ausente")
+            manifest = json.loads(z.read("update_manifest.json"))
+            if manifest.get("name") != "R36SPORTSBR STORE" or manifest.get("type") != "full":
+                raise ValueError("Identidade ou tipo de manifesto inválido")
+            if manifest.get("version") != version:
+                raise ValueError("Versão do manifesto não corresponde à publicação")
+            entries = manifest.get("files")
+            if not isinstance(entries, list) or not entries:
+                raise ValueError("Manifesto sem arquivos")
+            paths = [e.get("path") for e in entries]
+            if len(paths) != len(set(paths)):
+                raise ValueError("Arquivo repetido no manifesto")
+            for needed in ["r36sportsbrstore/game.love", "R36SPORTSBR STORE.sh"]:
+                if needed not in paths:
+                    raise ValueError(f"Pacote incompleto: {needed}")
+            for entry in entries:
+                path = entry.get("path")
+                if not isinstance(path, str) or path not in names:
+                    raise ValueError(f"Arquivo do manifesto ausente: {path}")
+                data = z.read(path)
+                if len(data) != entry.get("size") or sha256_bytes(data) != entry.get("sha256"):
+                    raise ValueError(f"SHA-256 ou tamanho incorreto: {path}")
+        with zipfile.ZipFile(source) as z:
+            bad = z.testzip()
+            if bad:
+                raise ValueError(f"ZIP de fonte corrompido: {bad}")
+            contents = set(z.namelist())
+            required = {
+                "game/main.lua", "game/config.lua", "tools/mkart.py",
+                "tools/make_update.py", "LICENSE", "NOTICE.md",
+                "R36SPORTSBR STORE.sh", ".github/workflows/build.yml",
+            }
+            if not required.issubset(contents):
+                raise ValueError(f"Código-fonte incompleto: {sorted(required-contents)}")
+            cfg = z.read("game/config.lua").decode("utf-8")
+            if f'C.VERSION_NUM = "{version}"' not in cfg:
+                raise ValueError("Versão do código-fonte diverge do aplicativo")
+    except (zipfile.BadZipFile, json.JSONDecodeError, KeyError) as error:
+        raise ValueError(f"Pacote inválido: {error}") from error
+
+    release_path = f"https://github.com/{repo}/releases/download/v{version}"
+    return {
+        "channel": "beta",
+        "status": "published",
+        "version": version,
+        "url": f"{release_path}/{wanted_package}",
+        "sha256": sha256_file(package),
+        "size": package.stat().st_size,
+        "notes": notes.strip() or f"R36SPORTSBR STORE {version}",
+        "source_url": f"{release_path}/{wanted_source}",
+        "source_sha256": sha256_file(source),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--package", type=Path, required=True)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--notes", default="")
+    args = parser.parse_args()
+    try:
+        feed = create_feed(args.package, args.source, args.version, notes=args.notes)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+    except (ValueError, OSError) as error:
+        parser.exit(1, f"Falha ao gerar update.json: {error}\n")
+    print("Feed validado para", feed["version"], "SHA-256:", feed["sha256"])
+    print("Código-fonte:", feed["source_url"])
+
+
+if __name__ == "__main__":
+    main()
