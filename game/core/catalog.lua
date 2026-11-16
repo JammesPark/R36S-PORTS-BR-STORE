@@ -273,6 +273,14 @@ function Catalog.load_local()
   if not Catalog.remote_url then
     tries[#tries + 1] = { "cache", function() return love.filesystem.read(cache_file()) end }
   end
+  -- Mantem o catalogo do Lira completo como reserva offline; nao modifica
+  -- o catalogo proprio nem o arquivo de exemplo ja existente.
+  -- Cache e catalogo local continuam tendo precedencia.
+  if current_source() == "lira" then
+    tries[#tries + 1] = { "lira-original-offline", function()
+      return love.filesystem.read("catalog/lira_catalog_original.json")
+    end }
+  end
   tries[#tries + 1] = { "example", function()
     return love.filesystem.read(current_source() == "lira" and "catalog/lira_catalog.json" or "catalog/catalog.json")
   end }
