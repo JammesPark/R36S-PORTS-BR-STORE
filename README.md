@@ -7,6 +7,15 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 
 **Status:** versão 0.0.7-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
 
+## Downloads de cada versao
+
+O GitHub Actions publica **dois arquivos separados de cada compilacao**:
+
+- `R36SPORTSBR_STORE_<versao>.zip`: pacote para instalar no console.
+- `R36SPORTSBR_STORE_<versao>_CODIGO_FONTE.zip`: codigo-fonte completo da **mesma revisao Git**, incluindo `game/` (Lua / LOVE), `tools/`, scripts de testes, documentacao, catalogos, temas, launcher, licencas, avisos de autoria e workflows.
+
+Os dois ZIPs sao disponibilizados como **artefatos do workflow de build**. O codigo-fonte nao precisa ser copiado para o SD1/SD2, pois os scripts auxiliares sao ferramentas de desenvolvimento usadas no PC. Os avisos e direitos do projeto original sao preservados.
+
 ## Instalação (SD1)
 
 1. Extraia o conteúdo do ZIP de instalação na pasta `/roms/ports/` do cartão do console.
