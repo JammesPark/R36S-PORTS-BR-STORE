@@ -14,8 +14,9 @@ on:
         type: string
         required: true
 
-# A primeira publicação da 0.0.9-beta é disparada pela build aprovada
-# do merge [online-0.0.9]; publicações seguintes continuam manuais.
+# Publicar automaticamente toda versão aprovada da main cujo commit inclua
+# [online-release]. O token só é usado no job de publicação validado.
+# O gatilho histórico [online-0.0.9] é preservado para auditoria.
 # O token fica em Settings > Secrets and variables > Actions > STORE_UPDATES_TOKEN.
 # Nao inserir tokens em arquivos, URLs ou logs.
 permissions:
@@ -29,7 +30,8 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
-      contains(github.event.workflow_run.head_commit.message, '[online-0.0.9]')))
+      (contains(github.event.workflow_run.head_commit.message, '[online-0.0.9]') ||
+      contains(github.event.workflow_run.head_commit.message, '[online-release]'))))
     runs-on: ubuntu-24.04
     env:
       PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
@@ -88,10 +90,11 @@ jobs:
         run: |
           set -euo pipefail
           BASE_ARGS=()
-          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
-            BASE_ARGS=(--base-version "0.0.8-beta")
-          elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
-            BASE_ARGS=(--base-version "0.0.7-beta")
+          # O proprio manifesto informa de qual versao o ZIP incremental parte.
+          # Nao precisa editar este workflow a cada nova versao.
+          BASE_VERSION="$(unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json | python3 -c 'import sys,json; m=json.load(sys.stdin); print((m.get("min_version","")+"-beta") if m.get("type")=="incremental" else "")')"
+          if [ -n "$BASE_VERSION" ]; then
+            BASE_ARGS=(--base-version "$BASE_VERSION")
           fi
           python3 tools/prepare_update_feed.py \
             --package "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \

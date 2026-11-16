@@ -8,7 +8,7 @@ local C = require("config")
 local Prefs = require("core.prefs")
 local L = require("lib.i18n").L
 
-local N = { version = nil, label = nil, phase = "idle" }  -- idle | waitnet | checking | done
+local N = { version = nil, label = nil, phase = "idle", popup_seen = false }  -- idle | waitnet | checking | done
 
 local NET_WAIT = 25      -- segundos esperando a rede antes de desistir nesta abertura
 
@@ -17,6 +17,7 @@ function N.enabled() return Prefs.get("upd_notify") ~= "0" end
 --- comeca a espera pela rede; a consulta sai em N.update()
 function N.start()
   if not N.enabled() or N.phase ~= "idle" then return end
+  N.version, N.label, N.popup_seen = nil, nil, false
   N.phase, N.wait = "waitnet", NET_WAIT
 end
 
@@ -53,6 +54,23 @@ function N.pending()
   if not N.enabled() or not N.version then return false end
   if require("core.updater.manager").restart_needed then return false end
   return require("core.update").compare(N.version, C.VERSION_NUM) > 0
+end
+
+-- Popup exibido uma vez por abertura, somente quando o servidor confirma nova versão.
+function N.should_popup()
+  return N.pending() and not N.popup_seen
+end
+
+function N.consume_popup()
+  N.popup_seen = true
+end
+
+function N.popup_body()
+  local newv = N.label or N.version or "?"
+  return L("Existe uma nova versão do R36SPORTSBR STORE disponível pela internet.\n\n")
+    .. L("Versão instalada: ") .. tostring(C.VERSION_NUM or "?") .. "\n"
+    .. L("Nova versão: ") .. tostring(newv) .. "\n\n"
+    .. L("Deseja baixar a atualização agora?")
 end
 
 function N.text()

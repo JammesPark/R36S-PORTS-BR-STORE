@@ -16,9 +16,12 @@ local Folder = require("core.updater.folder")
 
 local S = {}
 
-function S:enter()
-  if not Manager.busy() then Update.state = "idle" end
+function S:enter(params)
+  -- O popup já verificou a versão: preserva o resultado e pode iniciar o download
+  -- imediatamente. A instalação continua exigindo a confirmação do usuário.
+  if not Manager.busy() and Update.state ~= "available" then Update.state = "idle" end
   self.dl = nil
+  if params and params.auto_download and Update.state == "available" then self:download() end
 end
 
 local function downloading() return Manager.busy() and Manager.job.op == "download" end

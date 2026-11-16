@@ -131,6 +131,29 @@ function App.close_dialog()
   App.dialog = nil
 end
 
+-- Mostra a atualização apenas no menu inicial, sem interromper operações.
+-- O botão "Atualizar agora" usa o mesmo download, validação e backup já existentes.
+local function maybe_show_update_popup()
+  if App.dialog or App.itest or App.autotest then return end
+  if (Installer.job and not Installer.job.finished) or Runtimes.job or Uninstall.job
+      or PM.busy() or UpdMgr.busy() then return end
+  local cur = App.current()
+  if not cur or cur.name ~= "menu" then return end
+  local notice = require("core.updnotice")
+  if not notice.should_popup() then return end
+  notice.consume_popup()
+  App.show_dialog({
+    title = L("NOVA VERSÃO DISPONÍVEL"),
+    kind = "info",
+    body = notice.popup_body(),
+    buttons = {
+      { label = L("ATUALIZAR AGORA"), fn = function() App.push("update", { auto_download = true }) end },
+      { label = L("AGORA NÃO") },
+    },
+    sel = 1,
+  })
+end
+
 ---------------------------------------------------------------------------
 -- Catalogo
 ---------------------------------------------------------------------------
@@ -1105,6 +1128,7 @@ function love.update(dt)
   Recorder.update()
   Update.update()
   UpdMgr.update()
+  maybe_show_update_popup()
   -- confirmacao vencida (a thread nega sozinha em 60 s): fecha o dialogo
   if App.dialog and App.dialog.ftp_confirm then
     local alive = false

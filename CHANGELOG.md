@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## [0.0.10-beta] - 2026-11-16
+
+- Popup automático de atualização na tela inicial, somente quando a STORE encontra uma versão nova na internet.
+- O botão Atualizar agora inicia o download online; Agora não fecha o popup. A instalação continua exigindo confirmação e SHA-256.
+- Aviso deslizante mantido como lembrete discreto; popup mostrado uma vez por abertura, sem interromper outros diálogos.
+- Atualizações futuras publicadas pelo GitHub Actions com ZIP incremental e código-fonte GPL-3.0, preservando catálogos e SD1/SD2.
+
 ## [0.0.9-beta] - 2026-11-16
 
 - Corrigido o alinhamento vertical da `dev_logo` na tela Sobre.
