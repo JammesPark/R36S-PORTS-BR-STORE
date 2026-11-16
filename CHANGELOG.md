@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.7-beta] - 2026-11-16
+
+- Adaptados os seis scripts auxiliares de BIOS/hardware/artes: `fdtparse.py`, `fdt2.py`, `fdt3.py`, `mkconsoledb.py`, `mkbiosdb.py` e `mkart.py`.
+- Removidos caminhos absolutos antigos dos geradores; entradas agora são configuráveis com parâmetros, e não há clonagem/download automático de fontes externas.
+- Bases de assinaturas e BIOS geradas em `build/generated-data/`; as bases ativas permanecem inalteradas.
+- Gerador de artes configurado para nossa logo e identidade moderna, com prévias em `build/generated-assets/art/`; imagens ativas intactas.
+- Guardados os seis scripts originais completos em `docs/preservacao/original/tools/`, mantendo créditos e licença GPL-3.0.
+- Incluídos testes de DTB sintético, geração de assinaturas, BIOS e artes, além de bloqueios de sobrescrita dos arquivos ativos.
+
 ## [0.0.6-beta] - 2026-11-16
 
 - Restaurados os 30 arquivos ausentes do projeto original, incluindo manuais, seis imagens historicas, catálogos, scripts de teste e ferramentas FDT/BIOS/arte.

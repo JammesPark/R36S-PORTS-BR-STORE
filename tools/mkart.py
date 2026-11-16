@@ -1,86 +1,120 @@
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import random, math, sys
-import os
-R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-F=R+'/src/assets/fonts/'
-logo=Image.open(R+'/port/r36sporthub/logo.png').convert('RGBA')
-PINK=(255,79,139); CYAN=(56,214,255); YEL=(255,212,71)
+#!/usr/bin/env python3
+# Adaptado para a R36SPORTSBR STORE a partir de R36S PORT HUB (Lag do Lira).
+# GPL-3.0; original em docs/preservacao/original/tools/mkart.py.
+"""Cria artes modernas de PREVIA com a logo propria da R36SPORTSBR STORE.
 
-def background(W,H,seed=3):
-    im=Image.new('RGB',(W,H))
-    d=ImageDraw.Draw(im)
-    hz=int(H*0.64)
-    for y in range(H):
-        t=y/H
-        if y<hz:
-            c=(int(10+30*t),int(8+10*t),int(28+50*t))
-        else:
-            c=(14,10,34)
-        d.line([(0,y),(W,y)],fill=c)
-    # estrelas
-    rnd=random.Random(seed)
-    for _ in range(int(W*H/2600)):
-        x,y=rnd.randrange(W),rnd.randrange(int(hz*0.95))
-        b=rnd.randint(90,230); s=rnd.choice([1,1,1,2])
-        d.rectangle([x,y,x+s-1,y+s-1],fill=(b,b,min(255,b+20)))
-    # sol retro listrado
-    sun=Image.new('RGBA',(W,H),(0,0,0,0)); sd=ImageDraw.Draw(sun)
-    r=int(H*0.20); cx=W//2; cy=hz
-    for yy in range(cy-r,cy):
-        t=(yy-(cy-r))/r
-        col=(255,int(212-150*t),int(71+70*t),255)
-        dx=int(math.sqrt(max(0,r*r-(yy-cy)**2)))
-        band=(yy-(cy-r))
-        if t>0.45 and (band//max(2,int(r*0.05)))%2==1: continue
-        sd.line([(cx-dx,yy),(cx+dx,yy)],fill=col)
-    glow=sun.filter(ImageFilter.GaussianBlur(r*0.25))
-    im.paste(glow,(0,0),glow); im.paste(sun,(0,0),sun)
-    # grade em perspectiva
-    g=Image.new('RGBA',(W,H),(0,0,0,0)); gd=ImageDraw.Draw(g)
-    for i in range(1,22):
-        t=(i/21)**2.2
-        y=int(hz+(H-hz)*t)
-        gd.line([(0,y),(W,y)],fill=PINK+(int(90+140*t),),width=max(1,int(1+2*t)))
-    for i in range(-24,25):
-        x0=cx+i*(W/40); x1=cx+i*(W/40)*9
-        gd.line([(x0,hz),(x1,H+H)],fill=PINK+(170,),width=max(1,W//640))
-    gb=g.filter(ImageFilter.GaussianBlur(max(2,W//320)))
-    im.paste(gb,(0,0),gb); im.paste(g,(0,0),g)
-    d=ImageDraw.Draw(im)
-    d.line([(0,hz),(W,hz)],fill=CYAN,width=max(2,W//400))
-    return im,hz
+Nao sobrescreve logos, temas, capa ou fanart utilizados pelo aplicativo.
+Saida padrao: build/generated-assets/art/cover.png e fanart.png.
+Requer Pillow. Nao usa fontes, logos nem cores do projeto original.
+"""
+import argparse
+import math
+from pathlib import Path
 
-def paste_logo(im,cx,top,width):
-    s=width/logo.width
-    L=logo.resize((int(logo.width*s),int(logo.height*s)),Image.NEAREST)
-    sh=Image.new('RGBA',L.size,(0,0,0,0)); sh.putalpha(L.split()[3].point(lambda a:int(a*0.7)))
-    blk=Image.new('RGBA',L.size,(0,0,0,255)); blk.putalpha(sh.split()[3])
-    blk=blk.filter(ImageFilter.GaussianBlur(6))
-    x=int(cx-L.width/2)
-    im.paste(blk,(x+6,top+10),blk); im.paste(L,(x,top),L)
-    return top+L.height
+try:
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+except ImportError as exc:
+    raise SystemExit("Instale Pillow: python3 -m pip install Pillow") from exc
 
-def ctext(d,y,txt,font,fill,W,shadow=True):
-    w=d.textlength(txt,font=font)
-    if shadow: d.text(((W-w)/2+2,y+2),txt,font=font,fill=(0,0,0))
-    d.text(((W-w)/2,y),txt,font=font,fill=fill)
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_LOGO = ROOT / "r36sportsbrstore/logo.png"
+FONT = ROOT / "game/assets/fonts/ChakraPetch-SemiBold.ttf"
 
-def cover(W,H,out,tag=True,logo_on=True):
-    im,hz=background(W,H)
-    if logo_on:
-        paste_logo(im,W//2,int(H*0.05),int(W*0.56))
-    if tag:
-        strip=Image.new('RGBA',(W,int(H*0.25)),(8,6,20,190))
-        im.paste(strip,(0,int(H*0.75)),strip)
-        d=ImageDraw.Draw(im)
-        d.line([(0,int(H*0.75)),(W,int(H*0.75))],fill=PINK,width=2)
-        f=ImageFont.truetype(F+'PressStart2P-Regular.ttf',max(8,int(W/42)))
-        ctext(d,int(H*0.785),'PORTS, FERRAMENTAS E MAIS PARA O R36S',f,CYAN,W)
-        f2=ImageFont.truetype(F+'ChakraPetch-SemiBold.ttf',max(10,int(W/34)))
-        ctext(d,int(H*0.85),'Downloads  •  FTP  •  Wi-Fi  •  Temas  •  Diagnósticos',f2,(235,235,245),W)
-        fv=ImageFont.truetype(F+'PressStart2P-Regular.ttf',max(7,int(W/80)))
-        ctext(d,int(H*0.935),'0.4 BETA',fv,YEL,W)
-    im.save(out)
+# Azul profundo e cinza: identidade moderna, sem estetica retro, sol ou grade.
+DARK = (10, 17, 33)
+BLUE = (40, 115, 225)
+PALE = (224, 234, 250)
+MUTED = (151, 169, 195)
 
-cover(640,480,sys.argv[1]+'/cover.png')
-cover(1280,720,sys.argv[1]+'/fanart.png',tag=False,logo_on=False)
+
+def validate_output(destination):
+    p = destination.resolve()
+    if p == ROOT:
+        raise ValueError("Nao e permitido gerar arte na raiz do repositorio")
+    if p.is_relative_to(ROOT) and not p.is_relative_to((ROOT / "build").resolve()):
+        raise ValueError("Destino dentro do projeto protegido; use build/ ou pasta externa")
+
+
+def font(size):
+    if FONT.is_file():
+        return ImageFont.truetype(str(FONT), size=size)
+    return ImageFont.load_default()
+
+
+def fit_text(draw, text, size, max_width):
+    while size >= 12:
+        f = font(size)
+        if draw.textbbox((0, 0), text, font=f)[2] <= max_width:
+            return f
+        size -= 1
+    return font(12)
+
+
+def backdrop(width, height):
+    canvas = Image.new("RGB", (width, height))
+    pixels = canvas.load()
+    for y in range(height):
+        for x in range(width):
+            t = x / max(1, width - 1)
+            fy = y / max(1, height - 1)
+            glow = max(0.0, 1.0 - math.hypot(x - width * 0.72, y - height * 0.33) / (height * 1.25))
+            pixels[x, y] = (
+                int(DARK[0] + 7 * t + 10 * glow),
+                int(DARK[1] + 13 * fy + 30 * glow),
+                int(DARK[2] + 30 * t + 58 * glow),
+            )
+    d = ImageDraw.Draw(canvas)
+    m = max(12, int(width * 0.04))
+    d.rounded_rectangle((m, m, width - m, height - m), radius=max(16, int(width * .035)),
+                        outline=(48, 77, 118), width=max(1, width // 640))
+    # Marca discreta com um único traço, sem grades neon.
+    d.rounded_rectangle((m, height - m - max(7, height // 75), width - m, height - m),
+                        radius=4, fill=BLUE)
+    return canvas
+
+
+def render(width, height, logo, out, subtitle):
+    img = backdrop(width, height)
+    draw = ImageDraw.Draw(img)
+    target_w = int(width * (0.57 if width <= 640 else 0.40))
+    target_h = int(height * (0.44 if width <= 640 else 0.40))
+    graphic = ImageOps.contain(logo, (target_w, target_h), Image.Resampling.LANCZOS)
+    cx = width // 2
+    top = int(height * (0.15 if width <= 640 else 0.20))
+    img.paste(graphic, (cx - graphic.width // 2, top), graphic)
+    title = "R36SPORTSBR STORE"
+    ft = fit_text(draw, title, max(20, int(width / 20)), int(width * 0.83))
+    bb = draw.textbbox((0, 0), title, font=ft)
+    ty = min(int(height * 0.68), top + graphic.height + int(height * 0.035))
+    draw.text((cx - (bb[2] - bb[0]) / 2, ty), title, font=ft, fill=PALE)
+    subf = fit_text(draw, subtitle, max(15, int(width / 32)), int(width * .83))
+    bb = draw.textbbox((0, 0), subtitle, font=subf)
+    sy = ty + max(36, int(width / 14))
+    if sy + (bb[3] - bb[1]) <= height - int(height * .09):
+        draw.text((cx - (bb[2] - bb[0]) / 2, sy), subtitle, font=subf, fill=MUTED)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, optimize=True)
+    print(f"Arte gerada: {out} ({width}x{height})")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--logo', type=Path, default=DEFAULT_LOGO)
+    ap.add_argument('--out', type=Path, default=ROOT / 'build/generated-assets/art')
+    args = ap.parse_args()
+    try:
+        validate_output(args.out)
+        if not args.logo.is_file():
+            raise ValueError(f"Logo propria nao encontrada: {args.logo}")
+        with Image.open(args.logo) as src:
+            graphic = src.convert("RGBA")
+            if not graphic.getbbox():
+                raise ValueError("A logo nao tem pixels visiveis")
+            render(640, 480, graphic, args.out / 'cover.png', 'PORTS  •  JOGOS  •  FERRAMENTAS')
+            render(1280, 720, graphic, args.out / 'fanart.png', 'CENTRAL DE CONTEUDO PARA O SEU CONSOLE')
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
+
+
+if __name__ == '__main__':
+    main()
