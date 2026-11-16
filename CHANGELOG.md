@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## [0.0.9-beta] - 2026-11-16
+
+- Corrigido o alinhamento vertical da `dev_logo` na tela Sobre.
+- Aumentadas em 30% as logos da página inicial dos temas Neon Grid Edition, Wii Blue Edition e Pastel Pop Edition, ajustando o posicionamento do texto.
+- Pacote `UPDATE.zip` incremental 0.0.8-beta → 0.0.9-beta com apenas `game.love` e manifesto de integridade.
+- Distribuição pelo canal público de atualização online, preservando todos os catálogos, temas, configurações e SD1/SD2.
+
 ## [0.0.8-beta] - 2026-11-16
 
 - Atualizador configurado para consultar o feed de Releases público da R36SPORTSBR STORE.
