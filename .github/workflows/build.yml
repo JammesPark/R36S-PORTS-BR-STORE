@@ -89,19 +89,42 @@ jobs:
           print("ZIP, versao e manifesto SHA-256: OK")
           PY
 
-      - name: Gerar pacote UPDATE compatível com o console
+      - name: Gerar UPDATE incremental com base 0.0.7-beta verificada
         shell: bash
         env:
           STORE_VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
+          ARGS=()
+          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+            BASE="dist/R36SPORTSBR_STORE_0.0.7-beta_BASE.zip"
+            BASE_SHA="e3412796848ff20f4bac8be06572d3d34623ec99e6d15a114b4acbb7801de812"
+            curl -fsSL --retry 3 --connect-timeout 15 \
+              "https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.0.7-beta/R36SPORTSBR_STORE_0.0.7-beta.zip" \
+              -o "$BASE"
+            printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
+            ARGS=(--baseline "$BASE" --base-version "0.0.7-beta" --base-sha256 "$BASE_SHA")
+          fi
           python3 tools/make_release_update.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
-            --version "$STORE_VERSION"
+            --version "$STORE_VERSION" "${ARGS[@]}"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
           unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
-            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local t=io.stdin:read("*a"); local m,err=Rules.parse_manifest(t); assert(m,err); assert(m.type=="full"); print("Manifesto aceito pelo gerenciador Lua da STORE:",m.version)'
+            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local t=io.stdin:read("*a"); local m,err=Rules.parse_manifest(t); assert(m,err); if m.type == "incremental" then assert(Rules.compat(m,"0.0.7-beta")); assert(not Rules.compat(m,"0.0.6-beta")); assert(not Rules.compat(m,"0.0.8-beta")); end; print("Manifesto aceito pelo gerenciador Lua:",m.type,m.version)'
+          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+            python3 - <<'PY'
+          import os, zipfile, json
+          p = f"dist/R36SPORTSBR_STORE_{os.environ['STORE_VERSION']}_UPDATE.zip"
+          with zipfile.ZipFile(p) as archive:
+              names = set(archive.namelist())
+              m = json.loads(archive.read("update_manifest.json"))
+              assert m["type"] == "incremental", m["type"]
+              assert m["min_version"] == m["max_version"] == "0.0.7"
+              assert names == {"update_manifest.json", "r36sportsbrstore/game.love"}, names
+          print("UPDATE incremental: somente manifesto e game.love")
+          PY
+          fi
 
       - name: Gerar ZIP do codigo-fonte completo
         shell: bash
@@ -148,11 +171,15 @@ jobs:
           STORE_VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
+          BASE_ARGS=()
+          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+            BASE_ARGS=(--base-version "0.0.7-beta")
+          fi
           python3 tools/prepare_update_feed.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
             --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
-            --version "${STORE_VERSION}" \
+            --version "${STORE_VERSION}" "${BASE_ARGS[@]}" \
             --out dist/update.json
           python3 -m json.tool dist/update.json >/dev/null
 

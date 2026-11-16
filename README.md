@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.0.7-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
+**Status:** versão 0.0.8-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
 
 ## Downloads de cada versao
 
@@ -28,7 +28,7 @@ A loja em si usa um diretório próprio: `r36sportsbrstore/`, separado do projet
 
 ## Fontes de download e atualização
 
-A URL de catálogo (C.CATALOG_URL) e a URL de atualizações (C.UPDATE_URL) ficam vazias de propósito; não apontam para a infraestrutura ou repositório do autor da base. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
+A URL de atualização (C.UPDATE_URL) aponta apenas para o repositório público R36SPORTSBR-STORE-UPDATES; o catálogo R36S BR continua separado e configurável. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
 
 ## Código-fonte e licença
 
@@ -68,3 +68,9 @@ Historico: [CHANGELOG.md](CHANGELOG.md).
 ## Ferramentas auxiliares adaptadas (0.0.7-beta)
 
 Os geradores de assinaturas DTB, BIOS e artes foram adaptados para a estrutura da STORE. **Executam apenas no ambiente de desenvolvimento** e seus resultados são salvos em `build/`, sem sobrescrever a interface, os catálogos, o launcher, as bases de hardware e BIOS atuais ou as regras de SD1/SD2. Originais e autoria preservados em `docs/preservacao/original/tools/`. Consulte `tools/README.md`.
+
+## Atualizações incrementais (0.0.8-beta)
+
+O ZIP `_UPDATE.zip` para 0.0.8-beta compara os arquivos instaláveis contra a Release **0.0.7-beta aprovada**, com SHA-256 fixado. Só inclui os arquivos modificados (normalmente `r36sportsbrstore/game.love`) e `update_manifest.json` com `min_version` e `max_version` correspondentes à base `0.0.7`. Para instalação nova ou versões não compatíveis, use o ZIP completo.
+
+A build gera os três pacotes, mas a publicação da Release pública continua **manual**, após teste no console e aprovação da versão. O atualizador protege dados de usuário e executa backup antes da instalação.

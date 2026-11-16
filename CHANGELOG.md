@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## [0.0.8-beta] - 2026-11-16
+
+- Atualizador configurado para consultar o feed de Releases público da R36SPORTSBR STORE.
+- Pacote de atualização incremental 0.0.7-beta → 0.0.8-beta: compara SHA-256 com a instalação 0.0.7-beta publicada, incluindo apenas arquivos alterados.
+- Manifesto limitado à base 0.0.7, validado pelo gerenciador Lua; backup e restauração preservados.
+- Instalador completo e código-fonte continuam sendo fornecidos separadamente; Release só será publicada após testes no console.
+
 ## [0.0.7-beta] - 2026-11-16
 
 - Adaptados os seis scripts auxiliares de BIOS/hardware/artes: `fdtparse.py`, `fdt2.py`, `fdt3.py`, `mkconsoledb.py`, `mkbiosdb.py` e `mkart.py`.

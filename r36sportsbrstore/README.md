@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.0.7-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
+**Status:** versão 0.0.8-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações aponta para o canal público oficial. Não é uma versão oficial do projeto original.
 
 ## Instalação (SD1)
 
@@ -18,7 +18,7 @@ A loja em si usa um diretório próprio: `r36sportsbrstore/`, separado do projet
 
 ## Fontes de download e atualização
 
-A URL de catálogo (C.CATALOG_URL) e a URL de atualizações (C.UPDATE_URL) ficam vazias de propósito; não apontam para a infraestrutura ou repositório do autor da base. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
+A URL de atualizações (C.UPDATE_URL) usa o repositório público R36SPORTSBR-STORE-UPDATES, separado do desenvolvimento. O catálogo R36S BR mantém URL configurável. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
 
 ## Código-fonte e licença
 
@@ -37,4 +37,4 @@ Autores dos temas e ferramentas herdados continuam creditados.
 **Pendencias visuais, a pedido do responsavel pela loja:** alterar depois o rotulo `PORT HUB` na tela de informacoes do console e revisar as imagens que ainda exibam a marca antiga.
 
 
-Fontes de download: o catalogo do Lag do Lira continua disponivel e pode ser alternado com o catalogo R36SPORTSBR em Configuracoes > Catalogo. BIOS e runtimes preservados; fonte de atualizacao do aplicativo permanece desativada. Meus Ports pode desinstalar ports manuais do SD1 ou SD2, com verificacao do script e pasta e confirmacao antes de apagar.
+Fontes de download: o catalogo do Lag do Lira continua disponivel e pode ser alternado com o catalogo R36SPORTSBR em Configuracoes > Catalogo. BIOS e runtimes preservados; fonte de atualização aponta para nosso canal público de Releases; a publicação de cada versão continua manual. Meus Ports pode desinstalar ports manuais do SD1 ou SD2, com verificacao do script e pasta e confirmacao antes de apagar.
