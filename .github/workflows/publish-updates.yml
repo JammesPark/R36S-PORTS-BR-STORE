@@ -76,7 +76,9 @@ jobs:
         run: |
           set -euo pipefail
           BASE_ARGS=()
-          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
+            BASE_ARGS=(--base-version "0.0.8-beta")
+          elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
             BASE_ARGS=(--base-version "0.0.7-beta")
           fi
           python3 tools/prepare_update_feed.py \
