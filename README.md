@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.0.4-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
+**Status:** versão 0.0.5-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
 
 ## Instalação (SD1)
 
@@ -35,3 +35,18 @@ As rotinas preservam leitura de alguns marcadores legados para reconhecer temas 
 Autores dos temas e ferramentas herdados continuam creditados.
 
 **Pendencias visuais, a pedido do responsavel pela loja:** alterar depois o rotulo `PORT HUB` na tela de informacoes do console e revisar as imagens que ainda exibam a marca antiga.
+
+## Versionamento e entregas
+
+A versao oficial da STORE e definida em `game/config.lua` (`C.VERSION` e `C.VERSION_NUM`).
+A numeracao da versao, o ZIP instalavel e o manifesto de integridade sao sincronizados pelo GitHub Actions.
+
+- Consultar: `python3 tools/version.py get`
+- Validar: `python3 tools/version.py check`
+- Nova entrega de correcoes: `python3 tools/version.py bump patch --note "Resumo da entrega"`
+- Entrega de novas funcionalidades: `python3 tools/version.py bump minor --note "Resumo da entrega"`
+
+O comando de incremento atualiza a configuracao, o status dos READMEs e o `CHANGELOG.md`. A compilacao gera um `update_manifest.json` novo; manifestos antigos nao devem ser copiados do repositorio.
+Isso **nao habilita atualizacao online** sem configurar uma fonte de distribuicao acessivel ao console.
+
+Historico: [CHANGELOG.md](CHANGELOG.md).
