@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Adaptado de R36SPORTSBR STORE (Lag do Lira), GPL-3.0.
+# Adaptado de R36S PORT HUB (Lag do Lira), GPL-3.0.
 # https://github.com/liralflsti-wq/r36s-port-hub
 """
 R36SPORTSBR STORE - pacotes de atualizacao (update_manifest.json + SHA-256)
