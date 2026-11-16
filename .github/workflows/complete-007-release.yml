@@ -1,0 +1,96 @@
+name: Completar terceira opcao de download da Release 0.0.7-beta
+
+# Este workflow corrige uma Release ja publicada (SEM recriar ou sobrescrever
+# os dois ZIPs aprovados). Ao entrar na main, executa uma vez por este caminho.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/complete-007-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  completar-release-inicial:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
+      STORE_VERSION: 0.0.7-beta
+    steps:
+      - name: Checkout do gerador
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Baixar arquivos JA PUBLICADOS da Release 0.0.7-beta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(python3 tools/version.py get)" = "$STORE_VERSION"
+          mkdir -p dist
+          gh release download "v$STORE_VERSION" --repo "$PUBLIC_REPO" \
+            --pattern "R36SPORTSBR_STORE_$STORE_VERSION.zip" --dir dist
+          gh release download "v$STORE_VERSION" --repo "$PUBLIC_REPO" \
+            --pattern "R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" --dir dist
+          test -s "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
+          test -s "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
+
+      - name: Gerar e conferir o terceiro ZIP sem modificar os dois anteriores
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/make_release_update.py \
+            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
+            --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
+            --version "$STORE_VERSION"
+          python3 tools/prepare_update_feed.py \
+            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
+            --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
+            --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
+            --version "$STORE_VERSION" \
+            --out dist/update.json \
+            --notes "0.0.7-beta testada no console. Versao funcional de referencia."
+          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+
+      - name: Adicionar UPDATE no Release existente e corrigir indice
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "Secret STORE_UPDATES_TOKEN ausente" >&2
+            exit 1
+          fi
+          TAG="v$STORE_VERSION"
+          UPD="R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          ASSETS="$(gh release view "$TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
+          grep -Fxq "R36SPORTSBR_STORE_${STORE_VERSION}.zip" <<< "$ASSETS"
+          grep -Fxq "R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" <<< "$ASSETS"
+          if ! grep -Fxq "$UPD" <<< "$ASSETS"; then
+            gh release upload "$TAG" "dist/$UPD" --repo "$PUBLIC_REPO"
+          fi
+          ASSETS="$(gh release view "$TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
+          for file in "R36SPORTSBR_STORE_${STORE_VERSION}.zip" "$UPD" \
+            "R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"; do
+            grep -Fxq "$file" <<< "$ASSETS"
+          done
+
+          # Não retroceder um feed que porventura já esteja em versão mais nova.
+          CURRENT_JSON="$(gh api "repos/$PUBLIC_REPO/contents/update.json")"
+          CURRENT_VERSION="$(jq -r .content <<< "$CURRENT_JSON" | base64 -d | jq -r .version)"
+          if [ "$CURRENT_VERSION" != "$STORE_VERSION" ] && [ "$CURRENT_VERSION" != null ]; then
+            echo "Nao retroceder update.json da versao $CURRENT_VERSION." >&2
+            exit 1
+          fi
+          SHA="$(jq -r .sha <<< "$CURRENT_JSON")"
+          CONTENT="$(base64 -w0 dist/update.json)"
+          gh api "repos/$PUBLIC_REPO/contents/update.json" -X PUT \
+            --field "message=Completar os tres assets da Release $STORE_VERSION" \
+            --field "content=$CONTENT" --field "sha=$SHA" >/dev/null
+          echo "Release inicial: 3 arquivos; update.json apontando ao ZIP de atualizacao"

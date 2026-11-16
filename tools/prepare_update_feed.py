@@ -30,7 +30,7 @@ def sha256_file(path):
 
 
 def create_feed(package: Path, source: Path, version: str,
-                repo: str = DEFAULT_REPO, notes: str = ""):
+                repo: str = DEFAULT_REPO, notes: str = "", update: Path = None):
     if not VERSION.fullmatch(version):
         raise ValueError(f"Versão inválida: {version}")
     if repo != DEFAULT_REPO:
@@ -88,8 +88,43 @@ def create_feed(package: Path, source: Path, version: str,
     except (zipfile.BadZipFile, json.JSONDecodeError, KeyError) as error:
         raise ValueError(f"Pacote inválido: {error}") from error
 
+    if update is not None:
+        wanted_update = f"{PACKAGE_PREFIX}{version}_UPDATE.zip"
+        if update.name != wanted_update or not update.is_file():
+            raise ValueError("UPDATE ausente ou nome de versão incorreto")
+        try:
+            with zipfile.ZipFile(update) as z:
+                bad = z.testzip()
+                if bad:
+                    raise ValueError(f"UPDATE danificado: {bad}")
+                update_names = set(z.namelist())
+                updated_manifest = json.loads(z.read("update_manifest.json"))
+                if updated_manifest.get("name") != "R36SPORTSBR STORE":
+                    raise ValueError("UPDATE de identidade incorreta")
+                if updated_manifest.get("type") != "full":
+                    raise ValueError("O UPDATE inicial deve ser completo e seguro")
+                if updated_manifest.get("version_label") != version:
+                    raise ValueError("Versão exibida no UPDATE incorreta")
+                if updated_manifest.get("version") != version.split("-")[0]:
+                    raise ValueError("Versão numérica no UPDATE inválida para o Lua legado")
+                updated_paths = [entry["path"] for entry in updated_manifest["files"]]
+                if len(updated_paths) != len(set(updated_paths)):
+                    raise ValueError("UPDATE com arquivos duplicados")
+                if update_names != set(updated_paths) | {"update_manifest.json"}:
+                    raise ValueError("UPDATE com arquivos ausentes ou extras")
+                # Conferir se o UPDATE tem exatamente o mesmo conjunto
+                # de arquivos que constam do manifesto instalável do full.
+                if sorted(updated_paths) != sorted(paths):
+                    raise ValueError("UPDATE diferente dos arquivos instaláveis do full")
+                for entry in updated_manifest["files"]:
+                    data = z.read(entry["path"])
+                    if len(data) != entry["size"] or sha256_bytes(data) != entry["sha256"]:
+                        raise ValueError("SHA-256 inválido no UPDATE: " + entry["path"])
+        except (zipfile.BadZipFile, json.JSONDecodeError, KeyError) as error:
+            raise ValueError(f"UPDATE inválido: {error}") from error
+
     release_path = f"https://github.com/{repo}/releases/download/v{version}"
-    return {
+    feed = {
         "channel": "beta",
         "status": "published",
         "version": version,
@@ -100,18 +135,27 @@ def create_feed(package: Path, source: Path, version: str,
         "source_url": f"{release_path}/{wanted_source}",
         "source_sha256": sha256_file(source),
     }
+    if update is not None:
+        feed["url"] = f"{release_path}/{wanted_update}"
+        feed["sha256"] = sha256_file(update)
+        feed["size"] = update.stat().st_size
+        feed["full_url"] = f"{release_path}/{wanted_package}"
+        feed["full_sha256"] = sha256_file(package)
+        feed["full_size"] = package.stat().st_size
+    return feed
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--update", type=Path, help="ZIP de atualização para o console")
     parser.add_argument("--version", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--notes", default="")
     args = parser.parse_args()
     try:
-        feed = create_feed(args.package, args.source, args.version, notes=args.notes)
+        feed = create_feed(args.package, args.source, args.version, notes=args.notes, update=args.update)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")
