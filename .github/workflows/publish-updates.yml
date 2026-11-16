@@ -75,11 +75,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          BASE_ARGS=()
+          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+            BASE_ARGS=(--base-version "0.0.7-beta")
+          fi
           python3 tools/prepare_update_feed.py \
             --package "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
             --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
             --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
-            --version "$STORE_VERSION" --out dist/update.json \
+            --version "$STORE_VERSION" "${BASE_ARGS[@]}" --out dist/update.json \
             --notes "R36SPORTSBR STORE $STORE_VERSION: atualizacao oficial do canal beta."
           sha256sum "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
             "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
