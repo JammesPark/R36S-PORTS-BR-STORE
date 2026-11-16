@@ -9,12 +9,13 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 
 ## Downloads de cada versao
 
-O GitHub Actions publica **dois arquivos separados de cada compilacao**:
+O GitHub Actions publica **tres arquivos separados de cada compilacao**:
 
-- `R36SPORTSBR_STORE_<versao>.zip`: pacote para instalar no console.
+- `R36SPORTSBR_STORE_<versao>.zip`: pacote completo para instalar manualmente no console.
+- `R36SPORTSBR_STORE_<versao>_UPDATE.zip`: atualizacao destinada ao gerenciador da STORE (manifesto + arquivos instalaveis; sem pastas extras). No canal atual e um UPDATE completo, nao incremental.
 - `R36SPORTSBR_STORE_<versao>_CODIGO_FONTE.zip`: codigo-fonte completo da **mesma revisao Git**, incluindo `game/` (Lua / LOVE), `tools/`, scripts de testes, documentacao, catalogos, temas, launcher, licencas, avisos de autoria e workflows.
 
-Os dois ZIPs sao disponibilizados como **artefatos do workflow de build**. O codigo-fonte nao precisa ser copiado para o SD1/SD2, pois os scripts auxiliares sao ferramentas de desenvolvimento usadas no PC. Os avisos e direitos do projeto original sao preservados.
+Os tres ZIPs sao disponibilizados como **artefatos do workflow de build** e posteriormente nos Assets da Release publica. Os links de Source code (zip/tar.gz) adicionados automaticamente pelo GitHub sao extras e nao substituem o ZIP de fontes completo. O codigo-fonte nao precisa ser copiado para o SD1/SD2, pois os scripts auxiliares sao ferramentas de desenvolvimento usadas no PC. Os avisos e direitos do projeto original sao preservados.
 
 ## Instalação (SD1)
 
