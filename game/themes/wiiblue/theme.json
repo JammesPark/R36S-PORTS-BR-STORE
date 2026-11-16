@@ -49,6 +49,7 @@
       "dim": "#4d6b84",
       "faint": "#8aa3b8",
       "icon": "#168fe5"
-    }
+    },
+    "logo_header_scale": 1.3
   }
 }
