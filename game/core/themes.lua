@@ -76,6 +76,11 @@ local function load_def(dir, builtin)
   th.style.round = U.clamp(tonumber(st.round) or 1, 0, 1.5)
   th.style.glow = T.parse_hex(st.glow) or th.colors.accent
   th.style.scanlines = st.scanlines ~= false
+  -- Os três temas escolhidos podem ampliar somente o logo do cabeçalho.
+  for _, k in ipairs({ "logo_header_scale", "logo_menu_scale", "logo_about_scale", "logo_splash_scale" }) do
+    local value = tonumber(st[k])
+    if value and value > 0 and value <= 3 then th.style[k] = value end
+  end
   -- logo propria do tema (opcional): logo_header.png, logo_menu.png, logo_about.png
   if love.filesystem.getInfo(dir .. "/logo_menu.png") then th.style.logo_dir = dir end
   if type(d.preview) == "string" and d.preview:match("^[%w_%-%.]+%.png$") then
