@@ -17,7 +17,7 @@ Esta etapa prepara **o canal de distribuição**, sem trocar a versão instalada
 5. Abra a execução aprovada de build, copie o **ID da execução** mostrado no endereço `/actions/runs/NUMERO`.
 6. No repositório privado, execute manualmente **Actions → Publicar atualizacao na STORE (repositorio publico) → Run workflow**. Informe o `build_run_id` correspondente **ao commit atual da main**.
 
-O workflow exige que a build seja da `main`, tenha passado nos testes e corresponda exatamente ao commit revisado. Ele recupera os dois ZIPs da mesma build, confere nomes, versões, manifesto, tamanhos e SHA-256, publica **ambos** na Release e **somente depois** atualiza `update.json`. Se a Release já existir, ele não a sobrescreve.
+O workflow exige que a build seja da `main`, tenha passado nos testes e corresponda exatamente ao commit revisado. Ele recupera os três ZIPs da mesma build, confere nomes, versões, manifesto, tamanhos e SHA-256, publica **os três** na Release e **somente depois** atualiza `update.json`. Se a Release já existir, ele não a sobrescreve.
 
 ## O que será publicado
 
@@ -28,10 +28,13 @@ R36SPORTSBR-STORE-UPDATES/
   Releases:
     v0.0.7-beta/
       R36SPORTSBR_STORE_0.0.7-beta.zip
+      R36SPORTSBR_STORE_0.0.7-beta_UPDATE.zip
       R36SPORTSBR_STORE_0.0.7-beta_CODIGO_FONTE.zip
 ```
 
 Uma Release `0.0.7-beta` é **somente um ponto de partida público** (a versão já testada no console), não uma atualização nova para quem está na 0.0.7-beta. Posteriormente, a versão 0.0.8-beta poderá ser publicada pelo mesmo fluxo.
+
+O ZIP completo é para instalar manualmente. O ZIP _UPDATE.zip contém só o manifesto e arquivos instaláveis, e é o download apontado por `update.json` para o gerenciador da STORE. Nesta primeira versão ele é **atualização completa**, não incremental, para não depender de um pacote-base. Seu manifesto possui `version` numérica e `version_label` com `-beta`, compatíveis com o gerenciador legado. O ZIP de código-fonte integral acompanha a mesma versão.
 
 O código-fonte correspondente, os créditos de **Lag do Lira** e os termos GPL-3.0 acompanham as versões públicas. O repositório privado de desenvolvimento **não é alterado nem tornado público** pela publicação. **Atenção:** o ZIP de código-fonte da versão distribuída torna o conteúdo correspondente acessível ao público.
 
