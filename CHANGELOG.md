@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.6-beta] - 2026-11-16
+
+- Restaurados os 30 arquivos ausentes do projeto original, incluindo manuais, seis imagens historicas, catálogos, scripts de teste e ferramentas FDT/BIOS/arte.
+- Preservadas as modificacoes proprias de interface, temas, instalador, SD1/SD2, catalogos e versionamento.
+- Adicionada copia offline integral do catalogo Lira, com fallback apenas quando selecionado e sem dados locais/cache.
+- Desativado com seguranca o importador legado que podia substituir o repositorio inteiro; original arquivado.
+- Publicador do projeto de origem preservado em arquivo, sem comandos de publicacao ativos.
+- Inventario detalhado de 138 arquivos adaptados e 20 arquivos novos, com teste de preservacao no GitHub Actions.
+
 ## [0.0.5-beta] - 2026-11-15
 
 - Organização do versionamento e do histórico de entregas, após as alterações acumuladas na versão 0.0.4-beta.
