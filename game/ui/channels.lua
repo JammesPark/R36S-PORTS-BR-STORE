@@ -84,12 +84,13 @@ end
 -- ---------------------------------------------------------------------------
 local function draw_top(S, self)
   -- logo + tema + versao
-  G.logo(14, 8, "header")
+  local lw = G.logo(14, 8, "header")
+  local name_x = 14 + lw + 9
   local Themes = require("core.themes")
   local th = Themes.by_id and Themes.by_id[Themes.current]
   local name = th and U.upper(th.name) or ""
-  G.text(T.f.pix8, name, 70, 14, T.c.accent)
-  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, 70, 28, T.c.faint)
+  G.text(T.f.pix8, name, name_x, 14, T.c.accent)
+  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, name_x, 28, T.c.faint)
   -- data e hora
   local Clock = require("core.clock")
   local clock = Clock.time()
@@ -100,7 +101,7 @@ local function draw_top(S, self)
   G.text(cf, clock, T.W - 16 - cw, 8, T.c.text)
   G.text(T.f.small, datestr, T.W - 16 - T.f.small:getWidth(datestr), 36, T.c.dim)
   -- aviso de versao nova (faixa deslizante entre o tema e o relogio)
-  local nx = 70 + math.max(T.f.pix8:getWidth(I18N.tr(name)), 90) + 14
+  local nx = name_x + math.max(T.f.pix8:getWidth(I18N.tr(name)), 90) + 14
   S.draw_update_notice(self, T.W - 16 - math.max(cw, T.f.small:getWidth(datestr)) - 12, nx, 14)
 end
 
