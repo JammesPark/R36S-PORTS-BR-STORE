@@ -1,0 +1,22 @@
+name: Proteger arquivos e personalizacoes da STORE
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preservar:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout da branch
+        uses: actions/checkout@v4
+      - name: Verificar arquivos da STORE e originais recuperados
+        run: |
+          set -eu
+          python3 tools/check_preservation.py
+          python3 -m py_compile tools/*.py
+          python3 tools/version.py check
