@@ -1,0 +1,6 @@
+# Pacotes e manifestos gerados durante o build
+/build/
+/dist/
+/update_manifest.json
+__pycache__/
+*.py[cod]
