@@ -602,8 +602,15 @@ end
 
 --- Desenha o logo. variant: "menu" (padrao) | "about" | "header". Devolve largura, altura
 function G.logo(x, y, variant, scale)
-  local img = logo_img(variant or "menu")
+  variant = variant or "menu"
+  local img = logo_img(variant)
   if img then
+    -- Escala configurável por tema, apenas para a variante solicitada;
+    -- mantém os outros tamanhos e todas as imagens existentes.
+    if scale == nil and type(T.style) == "table" then
+      local value = tonumber(T.style["logo_" .. variant .. "_scale"])
+      if value and value > 0 and value <= 3 then scale = value end
+    end
     scale = scale or 1
     lg.setColor(1, 1, 1, 1)
     lg.draw(img, math.floor(x), math.floor(y), 0, scale, scale)

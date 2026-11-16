@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -89,14 +90,25 @@ jobs:
           print("ZIP, versao e manifesto SHA-256: OK")
           PY
 
-      - name: Gerar UPDATE incremental com base 0.0.7-beta verificada
+      - name: Gerar UPDATE incremental contra a versão instalada 0.0.8-beta
         shell: bash
         env:
           STORE_VERSION: ${{ steps.version.outputs.value }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ARGS=()
-          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
+            # Mesma build 0.0.8-beta aprovada; NÃO depende de Release pública.
+            BASE="dist/R36SPORTSBR_STORE_0.0.8-beta_BASE.zip"
+            BASE_SHA="57d7f4ee371d80f437224a00b220a78b6919ba95e67a5443a6b97b637940f92a"
+            mkdir -p dist/base
+            gh run download 43927794437 --repo "$GITHUB_REPOSITORY" \
+              --name "R36SPORTSBR-STORE-0.0.8-beta" --dir dist/base
+            mv dist/base/R36SPORTSBR_STORE_0.0.8-beta.zip "$BASE"
+            printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
+            ARGS=(--baseline "$BASE" --base-version "0.0.8-beta" --base-sha256 "$BASE_SHA")
+          elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
             BASE="dist/R36SPORTSBR_STORE_0.0.7-beta_BASE.zip"
             BASE_SHA="e3412796848ff20f4bac8be06572d3d34623ec99e6d15a114b4acbb7801de812"
             curl -fsSL --retry 3 --connect-timeout 15 \
@@ -111,8 +123,8 @@ jobs:
             --version "$STORE_VERSION" "${ARGS[@]}"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
           unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
-            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local t=io.stdin:read("*a"); local m,err=Rules.parse_manifest(t); assert(m,err); if m.type == "incremental" then assert(Rules.compat(m,"0.0.7-beta")); assert(not Rules.compat(m,"0.0.6-beta")); assert(not Rules.compat(m,"0.0.8-beta")); end; print("Manifesto aceito pelo gerenciador Lua:",m.type,m.version)'
-          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local t=io.stdin:read("*a"); local m,err=Rules.parse_manifest(t); assert(m,err); if m.type == "incremental" then local base = m.version == "0.0.9" and "0.0.8" or "0.0.7"; assert(Rules.compat(m,base.."-beta")); assert(not Rules.compat(m,"0.0.6-beta")); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto de atualizacao validado:",m.type,m.version)'
+          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
             python3 - <<'PY'
           import os, zipfile, json
           p = f"dist/R36SPORTSBR_STORE_{os.environ['STORE_VERSION']}_UPDATE.zip"
@@ -120,9 +132,9 @@ jobs:
               names = set(archive.namelist())
               m = json.loads(archive.read("update_manifest.json"))
               assert m["type"] == "incremental", m["type"]
-              assert m["min_version"] == m["max_version"] == "0.0.7"
+              assert m["min_version"] == m["max_version"] == "0.0.8"
               assert names == {"update_manifest.json", "r36sportsbrstore/game.love"}, names
-          print("UPDATE incremental: somente manifesto e game.love")
+          print("UPDATE incremental online: apenas game.love e manifesto")
           PY
           fi
 
@@ -172,7 +184,9 @@ jobs:
         run: |
           set -euo pipefail
           BASE_ARGS=()
-          if [ "$STORE_VERSION" = "0.0.8-beta" ]; then
+          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
+            BASE_ARGS=(--base-version "0.0.8-beta")
+          elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
             BASE_ARGS=(--base-version "0.0.7-beta")
           fi
           python3 tools/prepare_update_feed.py \

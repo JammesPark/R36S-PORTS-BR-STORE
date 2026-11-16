@@ -50,6 +50,7 @@
       "faint": "#6f7b73",
       "icon": "#ffffff"
     },
-    "list": "grid"
+    "list": "grid",
+    "logo_header_scale": 1.3
   }
 }
