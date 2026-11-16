@@ -90,7 +90,7 @@ jobs:
           print("ZIP, versao e manifesto SHA-256: OK")
           PY
 
-      - name: Gerar UPDATE incremental contra a versão instalada 0.0.8-beta
+      - name: Gerar UPDATE incremental baseado na ultima Release publica
         shell: bash
         env:
           STORE_VERSION: ${{ steps.version.outputs.value }}
@@ -98,43 +98,87 @@ jobs:
         run: |
           set -euo pipefail
           ARGS=()
+          BASE_VERSION=""
           if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
-            # Mesma build 0.0.8-beta aprovada; NÃO depende de Release pública.
+            # Reprodutibilidade historica da 0.0.9-beta.
             BASE="dist/R36SPORTSBR_STORE_0.0.8-beta_BASE.zip"
             BASE_SHA="57d7f4ee371d80f437224a00b220a78b6919ba95e67a5443a6b97b637940f92a"
+            BASE_VERSION="0.0.8-beta"
             mkdir -p dist/base
             gh run download 43927794437 --repo "$GITHUB_REPOSITORY" \
               --name "R36SPORTSBR-STORE-0.0.8-beta" --dir dist/base
             mv dist/base/R36SPORTSBR_STORE_0.0.8-beta.zip "$BASE"
             printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
-            ARGS=(--baseline "$BASE" --base-version "0.0.8-beta" --base-sha256 "$BASE_SHA")
+            ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
           elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
             BASE="dist/R36SPORTSBR_STORE_0.0.7-beta_BASE.zip"
             BASE_SHA="e3412796848ff20f4bac8be06572d3d34623ec99e6d15a114b4acbb7801de812"
+            BASE_VERSION="0.0.7-beta"
             curl -fsSL --retry 3 --connect-timeout 15 \
               "https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.0.7-beta/R36SPORTSBR_STORE_0.0.7-beta.zip" \
               -o "$BASE"
             printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
-            ARGS=(--baseline "$BASE" --base-version "0.0.7-beta" --base-sha256 "$BASE_SHA")
+            ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
+          else
+            # Para as proximas versoes, a referencia e sempre a ultima Release
+            # APROVADA no repositorio publico. Verifica SHA antes de comparar.
+            curl -fsSL --retry 3 --connect-timeout 15 \
+              "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json" \
+              -o dist/feed-publicado.json
+            python3 - "$STORE_VERSION" dist/feed-publicado.json > dist/base-info.txt <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          current=sys.argv[1]
+          data=json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          base=data.get("version", "")
+          pat=r"\d+\.\d+\.\d+(?:-beta)?"
+          if not re.fullmatch(pat, current) or not re.fullmatch(pat, base):
+              raise SystemExit("Feed publico ou versao invalida")
+          def nums(v):
+              return tuple(map(int, v.split("-")[0].split(".")))
+          if nums(current) <= nums(base):
+              print("\n\n",end="")
+          else:
+              sha=data.get("full_sha256","")
+              url=data.get("full_url","")
+              expect=("https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/"
+                      f"releases/download/v{base}/R36SPORTSBR_STORE_{base}.zip")
+              if url != expect or not re.fullmatch(r"[a-f0-9]{64}",sha):
+                  raise SystemExit("A Release publica nao possui URL ou SHA-256 verificavel")
+              print(base)
+              print(sha)
+              print(url)
+          PY
+            mapfile -t BASE_INFO < dist/base-info.txt
+            BASE_VERSION="${BASE_INFO[0]:-}"
+            if [ -n "$BASE_VERSION" ]; then
+              BASE_SHA="${BASE_INFO[1]}"
+              BASE_URL="${BASE_INFO[2]}"
+              BASE="dist/R36SPORTSBR_STORE_${BASE_VERSION}_BASE.zip"
+              curl -fsSL --retry 3 --connect-timeout 15 "$BASE_URL" -o "$BASE"
+              printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
+              ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
+            else
+              echo "A versao do codigo nao e posterior a Release publica; gerando ZIP completo para validacao."
+            fi
           fi
+          echo "STORE_BASE_VERSION=$BASE_VERSION" >> "$GITHUB_ENV"
           python3 tools/make_release_update.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             --version "$STORE_VERSION" "${ARGS[@]}"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
           unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
-            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local t=io.stdin:read("*a"); local m,err=Rules.parse_manifest(t); assert(m,err); if m.type == "incremental" then local base = m.version == "0.0.9" and "0.0.8" or "0.0.7"; assert(Rules.compat(m,base.."-beta")); assert(not Rules.compat(m,"0.0.6-beta")); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto de atualizacao validado:",m.type,m.version)'
-          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
+            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local m,err=Rules.parse_manifest(io.stdin:read("*a")); assert(m,err); if m.type=="incremental" then local base=os.getenv("STORE_BASE_VERSION"); assert(base and base~=""); assert(Rules.compat(m,base)); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto aceito:",m.type,m.version)'
+          if [ "$STORE_VERSION" = "0.0.10-beta" ]; then
             python3 - <<'PY'
-          import os, zipfile, json
-          p = f"dist/R36SPORTSBR_STORE_{os.environ['STORE_VERSION']}_UPDATE.zip"
-          with zipfile.ZipFile(p) as archive:
-              names = set(archive.namelist())
-              m = json.loads(archive.read("update_manifest.json"))
-              assert m["type"] == "incremental", m["type"]
-              assert m["min_version"] == m["max_version"] == "0.0.8"
-              assert names == {"update_manifest.json", "r36sportsbrstore/game.love"}, names
-          print("UPDATE incremental online: apenas game.love e manifesto")
+          import json,zipfile,os
+          p=f"dist/R36SPORTSBR_STORE_{os.environ['STORE_VERSION']}_UPDATE.zip"
+          with zipfile.ZipFile(p) as z:
+              m=json.loads(z.read("update_manifest.json"))
+              assert m["type"]=="incremental" and m["min_version"]==m["max_version"]=="0.0.9"
+              assert set(z.namelist())=={"update_manifest.json","r36sportsbrstore/game.love"}
+          print("0.0.10-beta: popup incremental, somente game.love e manifesto")
           PY
           fi
 
@@ -184,10 +228,8 @@ jobs:
         run: |
           set -euo pipefail
           BASE_ARGS=()
-          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
-            BASE_ARGS=(--base-version "0.0.8-beta")
-          elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
-            BASE_ARGS=(--base-version "0.0.7-beta")
+          if [ -n "${STORE_BASE_VERSION:-}" ]; then
+            BASE_ARGS=(--base-version "$STORE_BASE_VERSION")
           fi
           python3 tools/prepare_update_feed.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
