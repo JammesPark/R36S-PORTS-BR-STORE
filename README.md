@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.0.9-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
+**Status:** versão 0.0.10-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
 
 ## Downloads de cada versao
 
@@ -78,3 +78,7 @@ A build gera os três pacotes, mas a publicação da Release pública continua *
 ## Correção das logos — 0.0.9-beta
 
 Ajustada a posição vertical de `dev_logo` em **Sobre** e ampliado o cabeçalho inicial dos temas Neon Grid Edition, Wii Blue Edition e Pastel Pop Edition, sem trocar suas imagens originais. A atualização online usa o canal público `R36SPORTSBR-STORE-UPDATES`; o pacote incremental requer a versão instalada **0.0.8-beta** e troca somente `game.love`, preservando catálogos, configurações e SD1/SD2.
+
+## Popup de atualizações (0.0.10-beta)
+
+A STORE verifica o canal online em segundo plano. Se encontrar versão nova, exibe uma janela na tela inicial com **Atualizar agora** (inicia o download pela internet) e **Agora não** (retorna ao menu). A instalação exige confirmação; nenhum pacote é instalado automaticamente. O banner deslizante continua como lembrete. O workflow de distribuição online gera o UPDATE a partir do último instalador oficial publicado, preserva catálogos, configurações e SD1/SD2, e publica os três pacotes com código-fonte.
