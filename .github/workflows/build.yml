@@ -89,6 +89,20 @@ jobs:
           print("ZIP, versao e manifesto SHA-256: OK")
           PY
 
+      - name: Gerar pacote UPDATE compatível com o console
+        shell: bash
+        env:
+          STORE_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          python3 tools/make_release_update.py \
+            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
+            --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
+            --version "$STORE_VERSION"
+          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
+            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local t=io.stdin:read("*a"); local m,err=Rules.parse_manifest(t); assert(m,err); assert(m.type=="full"); print("Manifesto aceito pelo gerenciador Lua da STORE:",m.version)'
+
       - name: Gerar ZIP do codigo-fonte completo
         shell: bash
         env:
@@ -137,9 +151,17 @@ jobs:
           python3 tools/prepare_update_feed.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
+            --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             --version "${STORE_VERSION}" \
             --out dist/update.json
           python3 -m json.tool dist/update.json >/dev/null
+
+      - name: Publicar ZIP de atualizacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-UPDATE
+          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}_UPDATE.zip
+          if-no-files-found: error
 
       - name: Publicar codigo-fonte completo
         uses: actions/upload-artifact@v4
