@@ -151,7 +151,9 @@ local function parse_info(text, from_github, want_name)
   end
   if not d.version or not d.url then return nil, L("o JSON precisa ter os campos \"version\" e \"url\"") end
   return { version = tostring(d.version), url = tostring(d.url), size = tonumber(d.size),
-    sha256 = d.sha256 and tostring(d.sha256):lower() or nil, notes = tostring(d.notes or d.changelog or "") }
+    sha256 = d.sha256 and tostring(d.sha256):lower() or nil, notes = tostring(d.notes or d.changelog or ""),
+    min_version = d.min_version and tostring(d.min_version) or nil,
+    max_version = d.max_version and tostring(d.max_version) or nil }
 end
 
 --- conclui a verificacao com as informacoes obtidas
