@@ -9,6 +9,8 @@ on:
       - 'NOTICE.md'
       - 'README.md'
       - 'R36SPORTSBR STORE.sh'
+      - 'tools/**'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -45,9 +47,21 @@ jobs:
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
+          python3 tools/make_update.py full .
           mkdir -p dist
           zip -q -r dist/R36SPORTSBR_STORE_0.0.4-beta.zip r36sportsbrstore "R36SPORTSBR STORE.sh" README.md NOTICE.md LICENSE update_manifest.json
           unzip -tq dist/R36SPORTSBR_STORE_0.0.4-beta.zip
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          p = 'dist/R36SPORTSBR_STORE_0.0.4-beta.zip'
+          with zipfile.ZipFile(p) as z:
+              manifest = json.loads(z.read('update_manifest.json'))
+              for entry in manifest['files']:
+                  data = z.read(entry['path'])
+                  assert len(data) == entry['size'], entry['path']
+                  assert hashlib.sha256(data).hexdigest() == entry['sha256'], entry['path']
+          print("Manifesto SHA-256: OK")
+          PY
 
       - name: Publicar artefato
         uses: actions/upload-artifact@v4
