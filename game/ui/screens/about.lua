@@ -157,7 +157,9 @@ function S:draw()
   if img then
     lg.setColor(1, 1, 1, 1)
     local ds = 1.18
-    lg.draw(img, T.W - 24 - img:getWidth() * ds, 57, 0, ds, ds)
+    local panel_y, panel_h = 50, 96
+    local iy = panel_y + math.floor((panel_h - img:getHeight() * ds) / 2) - 3
+    lg.draw(img, T.W - 24 - img:getWidth() * ds, iy, 0, ds, ds)
   end
 
   -- Cartao proprio do Telegram; o botao A abre o QR Code na tela.
