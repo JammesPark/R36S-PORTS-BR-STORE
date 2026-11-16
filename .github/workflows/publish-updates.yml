@@ -1,6 +1,12 @@
 name: Publicar atualizacao na STORE (repositorio publico)
 
 on:
+  # Publicação online UMA VEZ da 0.0.9-beta, somente após build aprovada
+  # do merge com identificador [online-0.0.9].
+  workflow_run:
+    workflows: ["Validar e empacotar R36SPORTSBR STORE"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_run_id:
@@ -8,8 +14,9 @@ on:
         type: string
         required: true
 
-# Publicacao sempre manual nesta primeira etapa. O token usado para publicar
-# e guardado em Settings > Secrets and variables > Actions > STORE_UPDATES_TOKEN.
+# A primeira publicação da 0.0.9-beta é disparada pela build aprovada
+# do merge [online-0.0.9]; publicações seguintes continuam manuais.
+# O token fica em Settings > Secrets and variables > Actions > STORE_UPDATES_TOKEN.
 # Nao inserir tokens em arquivos, URLs ou logs.
 permissions:
   actions: read
@@ -17,11 +24,16 @@ permissions:
 
 jobs:
   publicar:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(github.event.workflow_run.head_commit.message, '[online-0.0.9]')))
     runs-on: ubuntu-24.04
     env:
       PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
-      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+      BUILD_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.build_run_id }}
     steps:
       - name: Checkout de um commit revisado da main
         uses: actions/checkout@v4
