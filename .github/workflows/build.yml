@@ -128,6 +128,19 @@ jobs:
           print("Codigo-fonte completo: OK, arquivos:", len(tracked), "ZIP:", src)
           PY
 
+      - name: Validar feed de atualizacoes antes da publicacao
+        shell: bash
+        env:
+          STORE_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_update_feed.py \
+            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
+            --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
+            --version "${STORE_VERSION}" \
+            --out dist/update.json
+          python3 -m json.tool dist/update.json >/dev/null
+
       - name: Publicar codigo-fonte completo
         uses: actions/upload-artifact@v4
         with:
