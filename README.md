@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.0.5-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
+**Status:** versão 0.0.6-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
 
 ## Instalação (SD1)
 
@@ -35,6 +35,10 @@ As rotinas preservam leitura de alguns marcadores legados para reconhecer temas 
 Autores dos temas e ferramentas herdados continuam creditados.
 
 **Pendencias visuais, a pedido do responsavel pela loja:** alterar depois o rotulo `PORT HUB` na tela de informacoes do console e revisar as imagens que ainda exibam a marca antiga.
+
+## Recuperacao de arquivos 0.0.6-beta
+
+Os 30 arquivos do projeto-base que estavam ausentes foram restaurados, preservando as personalizacoes da STORE. A copia integral do catalogo do Lira esta disponivel como contingencia offline, sem modificar o catalogo proprio. O fluxo de importacao destrutiva foi desativado, mantendo o historico. Inventario completo: [docs/preservacao/AUDITORIA.md](docs/preservacao/AUDITORIA.md).
 
 ## Versionamento e entregas
 
