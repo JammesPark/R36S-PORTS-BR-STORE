@@ -30,7 +30,8 @@ def sha256_file(path):
 
 
 def create_feed(package: Path, source: Path, version: str,
-                repo: str = DEFAULT_REPO, notes: str = "", update: Path = None):
+                repo: str = DEFAULT_REPO, notes: str = "", update: Path = None,
+                base_version: str = None):
     if not VERSION.fullmatch(version):
         raise ValueError(f"Versão inválida: {version}")
     if repo != DEFAULT_REPO:
@@ -101,8 +102,14 @@ def create_feed(package: Path, source: Path, version: str,
                 updated_manifest = json.loads(z.read("update_manifest.json"))
                 if updated_manifest.get("name") != "R36SPORTSBR STORE":
                     raise ValueError("UPDATE de identidade incorreta")
-                if updated_manifest.get("type") != "full":
-                    raise ValueError("O UPDATE inicial deve ser completo e seguro")
+                if updated_manifest.get("type") not in ("full", "incremental"):
+                    raise ValueError("Tipo de UPDATE desconhecido")
+                if updated_manifest.get("type") == "incremental":
+                    if not base_version or not VERSION.fullmatch(base_version):
+                        raise ValueError("UPDATE incremental exige versão-base explícita")
+                    base_num = base_version.split("-")[0]
+                    if updated_manifest.get("min_version") != base_num or updated_manifest.get("max_version") != base_num:
+                        raise ValueError("Limites de versão-base do UPDATE incorretos")
                 if updated_manifest.get("version_label") != version:
                     raise ValueError("Versão exibida no UPDATE incorreta")
                 if updated_manifest.get("version") != version.split("-")[0]:
@@ -112,10 +119,19 @@ def create_feed(package: Path, source: Path, version: str,
                     raise ValueError("UPDATE com arquivos duplicados")
                 if update_names != set(updated_paths) | {"update_manifest.json"}:
                     raise ValueError("UPDATE com arquivos ausentes ou extras")
-                # Conferir se o UPDATE tem exatamente o mesmo conjunto
-                # de arquivos que constam do manifesto instalável do full.
-                if sorted(updated_paths) != sorted(paths):
-                    raise ValueError("UPDATE diferente dos arquivos instaláveis do full")
+                # UPDATE completo inclui todos os arquivos instaláveis.
+                # UPDATE incremental aceita apenas um SUBCONJUNTO idêntico aos
+                # arquivos do instalador da mesma versão. O SHA evita divergência.
+                if updated_manifest.get("type") == "full":
+                    if sorted(updated_paths) != sorted(paths):
+                        raise ValueError("UPDATE completo diverge do instalador")
+                elif not updated_paths or not set(updated_paths).issubset(paths):
+                    raise ValueError("UPDATE incremental vazio ou fora do instalador")
+                full_files = {entry["path"]: entry for entry in entries}
+                for entry in updated_manifest["files"]:
+                    full = full_files[entry["path"]]
+                    if entry["sha256"] != full["sha256"] or entry["size"] != full["size"]:
+                        raise ValueError("UPDATE não corresponde à versão completa: " + entry["path"])
                 for entry in updated_manifest["files"]:
                     data = z.read(entry["path"])
                     if len(data) != entry["size"] or sha256_bytes(data) != entry["sha256"]:
@@ -142,6 +158,9 @@ def create_feed(package: Path, source: Path, version: str,
         feed["full_url"] = f"{release_path}/{wanted_package}"
         feed["full_sha256"] = sha256_file(package)
         feed["full_size"] = package.stat().st_size
+        if base_version:
+            feed["min_version"] = base_version.split("-")[0]
+            feed["max_version"] = base_version.split("-")[0]
     return feed
 
 
@@ -150,12 +169,14 @@ def main():
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--update", type=Path, help="ZIP de atualização para o console")
+    parser.add_argument("--base-version", help="Versão-base exigida pelo UPDATE incremental")
     parser.add_argument("--version", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--notes", default="")
     args = parser.parse_args()
     try:
-        feed = create_feed(args.package, args.source, args.version, notes=args.notes, update=args.update)
+        feed = create_feed(args.package, args.source, args.version, notes=args.notes,
+                           update=args.update, base_version=args.base_version)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")
