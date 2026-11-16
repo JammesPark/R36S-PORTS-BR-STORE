@@ -31,9 +31,51 @@ python3 tools/make_system_icons.py
 
 A geração de incrementais não habilita, por si só, atualizações remotas no console: a publicação de releases, URL própria de atualização e integração de download serão configuradas separadamente.
 
-## Ferramentas do projeto original não importadas
+## Geradores de hardware, BIOS e artes — adaptados (0.0.7-beta)
+
+Os seis scripts recuperados foram adaptados, sem modificar as funções existentes na STORE. As cópias originais estão em `docs/preservacao/original/tools/` (Lag do Lira, GPL-3.0).
+
+**Requisitos no computador:** Python 3.9+ (recomendado Python 3.11+), Pillow somente para as artes, arquivos DTB de projetos de firmware que você tenha obtido legitimamente. Os scripts não usam a rede e não clonam repositórios.
+
+Para gerar assinaturas DTB de fontes obtidas separadamente:
+
+```sh
+python3 tools/fdt2.py /caminho/darkosre/files/BOOT/dtb --out build/generated-data/darkosre_sigs.json
+python3 tools/fdt2.py /caminho/aeolus --out build/generated-data/aeolus_sigs.json
+python3 tools/fdt3.py /caminho/a4c/boot/dArkOS/consoles --out build/generated-data/a4c_sigs.json
+python3 tools/mkconsoledb.py \
+  --ini /caminho/darkosre/files/BOOT/dtb/r36_devices.ini \
+  --dk-commit SHA_DARKOSRE --a4-commit SHA_ARKOS4CLONE --ae-commit SHA_AEOLUS \
+  --out build/generated-data/console_signatures.json
+```
+
+**Importante:** informar os SHAs reais dos commits das três fontes; não inventar identificação de placa. Comparar a base gerada com `game/data/console_signatures.json` antes de adotar novas assinaturas. O script não substitui a base ativa.
+
+Para gerar a base de BIOS a partir do `System.dat` preservado:
+
+```sh
+python3 tools/mkbiosdb.py --source tools/ref/System.dat \
+  --out build/generated-data/bios_db.lua
+```
+
+A base ativa `game/core/bios_db.lua` não é alterada. O arquivo DAT é uma referência de hashes, **não** distribui ROMs/BIOS protegidas.
+
+Para gerar capas de prévia no estilo moderno da STORE:
+
+```sh
+python3 -m pip install Pillow
+python3 tools/mkart.py --out build/generated-assets/art
+```
+
+Saídas: `cover.png` (640×480) e `fanart.png` (1280×720), utilizando a logo existente em `r36sportsbrstore/logo.png`. Isso não altera o tema nem substitui imagens já aprovadas.
+
+Testes isolados, inclusive um DTB sintético e validação de destinos protegidos:
+
+```sh
+python3 -m unittest discover -s tools/tests -p 'test_*.py' -v
+```
+
+## Ferramentas preservadas e não ativadas automaticamente
 
 - `publicar.sh`: manipula publicação/lançamentos e URLs do projeto original; exige redesenho seguro antes de usar no nosso repositório.
-- `mkart.py`: gera arte com identidade antiga e alteraria o conceito visual.
-- `mkbiosdb.py`: processa base de BIOS; fora do escopo das ferramentas recuperadas nesta etapa.
-- `fdt2.py`, `fdt3.py`, `fdtparse.py`, `mkconsoledb.py`: pipeline de identificação de hardware com fontes externas e caminhos antigos; precisa de uma adaptação própria antes de integrar.
+- Os scripts adaptados de hardware/BIOS/artes são **ferramentas offline de desenvolvimento**: não executam automaticamente no console nem substituem arquivos da STORE. A aplicação continua com as bases já aprovadas.

@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.0.6-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
+**Status:** versão 0.0.7-beta com identificadores internos R36SBR; o catálogo próprio e a URL de atualizações da nova loja ainda precisam ser configurados. Não é uma versão oficial do projeto original.
 
 ## Instalação (SD1)
 
@@ -54,3 +54,7 @@ O comando de incremento atualiza a configuracao, o status dos READMEs e o `CHANG
 Isso **nao habilita atualizacao online** sem configurar uma fonte de distribuicao acessivel ao console.
 
 Historico: [CHANGELOG.md](CHANGELOG.md).
+
+## Ferramentas auxiliares adaptadas (0.0.7-beta)
+
+Os geradores de assinaturas DTB, BIOS e artes foram adaptados para a estrutura da STORE. **Executam apenas no ambiente de desenvolvimento** e seus resultados são salvos em `build/`, sem sobrescrever a interface, os catálogos, o launcher, as bases de hardware e BIOS atuais ou as regras de SD1/SD2. Originais e autoria preservados em `docs/preservacao/original/tools/`. Consulte `tools/README.md`.

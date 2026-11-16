@@ -20,3 +20,20 @@ jobs:
           python3 tools/check_preservation.py
           python3 -m py_compile tools/*.py
           python3 tools/version.py check
+
+  validar-geradores-auxiliares:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Instalar Pillow apenas para os testes de artes
+        run: python3 -m pip install Pillow
+      - name: Validar scripts e geradores com dados sinteticos
+        run: |
+          set -eu
+          python3 -m py_compile tools/fdtparse.py tools/fdt2.py tools/fdt3.py tools/mkconsoledb.py tools/mkbiosdb.py tools/mkart.py
+          python3 -m unittest discover -s tools/tests -p 'test_*.py' -v
+      - name: Confirmar que geradores nao mudaram o aplicativo
+        run: |
+          set -eu
+          git diff --exit-code -- game/ r36sportsbrstore/ "R36SPORTSBR STORE.sh"

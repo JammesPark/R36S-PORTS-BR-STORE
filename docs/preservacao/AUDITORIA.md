@@ -246,3 +246,9 @@
 - Alterações antigas nos 138 arquivos modificados ainda devem ser revisadas por comportamento em testes específicos; esta operação não tenta desfazê-las.
 - Novos ajustes de fluxo seguro podem alterar de modo aditivo `game/core/catalog.lua` e `.github/workflows/import-source.yml`; o resto dos caminhos originais da STORE deve permanecer byte a byte igual ao início da recuperação.
 
+
+## Adaptação posterior — 0.0.7-beta
+
+Os seis scripts de desenvolvimento que estavam recuperados em sua forma original receberam interfaces de execução atualizadas. Antes de alterá-los, suas versões completas foram arquivadas em `docs/preservacao/original/tools/`. Os geradores atualizados salvam resultados somente em pastas de desenvolvimento por padrão, sem modificar `game/` ou `r36sportsbrstore/`.
+
+São eles: `fdtparse.py`, `fdt2.py`, `fdt3.py`, `mkconsoledb.py`, `mkbiosdb.py` e `mkart.py`. As bases ativas, logos, capas, cores de tema e regras de SD1/SD2 não foram alteradas. Testes de geração são executados pelo GitHub Actions.
