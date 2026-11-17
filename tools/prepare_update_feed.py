@@ -31,7 +31,7 @@ def sha256_file(path):
 
 def create_feed(package: Path, source: Path, version: str,
                 repo: str = DEFAULT_REPO, notes: str = "", update: Path = None,
-                base_version: str = None):
+                base_version: str = None, full_update: Path = None):
     if not VERSION.fullmatch(version):
         raise ValueError(f"Versão inválida: {version}")
     if repo != DEFAULT_REPO:
@@ -141,6 +141,34 @@ def create_feed(package: Path, source: Path, version: str,
         except (zipfile.BadZipFile, json.JSONDecodeError, KeyError) as error:
             raise ValueError(f"UPDATE inválido: {error}") from error
 
+    # Fallback cumulativo real: manifesto numerico aceito inclusive pelos hubs
+    # instalados anteriormente, sem documentos avulsos na raiz do ZIP.
+    if full_update is not None:
+        expected = f"{PACKAGE_PREFIX}{version}_UPDATE_FULL.zip"
+        if full_update.name != expected or not full_update.is_file():
+            raise ValueError("UPDATE_FULL ausente ou nome incorreto")
+        with zipfile.ZipFile(full_update) as z:
+            bad = z.testzip()
+            if bad:
+                raise ValueError("UPDATE_FULL corrompido: " + bad)
+            manifest_full = json.loads(z.read("update_manifest.json"))
+            if (manifest_full.get("type") != "full" or
+                manifest_full.get("name") != "R36SPORTSBR STORE" or
+                manifest_full.get("version") != version.split("-")[0] or
+                manifest_full.get("version_label") != version or
+                "min_version" in manifest_full or "max_version" in manifest_full):
+                raise ValueError("Manifesto do UPDATE_FULL incompatível com versões antigas")
+            full_entries = manifest_full.get("files") or []
+            if ({e["path"]: (e["size"], e["sha256"]) for e in full_entries} !=
+                {e["path"]: (e["size"], e["sha256"]) for e in entries}):
+                raise ValueError("UPDATE_FULL difere dos arquivos instaláveis do ZIP completo")
+            if set(z.namelist()) != {e["path"] for e in full_entries} | {"update_manifest.json"}:
+                raise ValueError("UPDATE_FULL contém arquivos extras ou faltantes")
+            for e in full_entries:
+                blob = z.read(e["path"])
+                if len(blob) != e["size"] or sha256_bytes(blob) != e["sha256"]:
+                    raise ValueError("Falha de SHA-256 no UPDATE_FULL: " + e["path"])
+
     release_path = f"https://github.com/{repo}/releases/download/v{version}"
     feed = {
         "channel": "beta",
@@ -157,9 +185,10 @@ def create_feed(package: Path, source: Path, version: str,
         # url/sha256/size SEMPRE apontam ao ZIP COMPLETO: consoles antigos
         # (incluindo 0.0.10-beta) nao conhecem campos novos de fallback.
         # Isso torna a atualizacao cumulativa segura sem exigir versoes-pontes.
-        feed["full_url"] = f"{release_path}/{wanted_package}"
-        feed["full_sha256"] = sha256_file(package)
-        feed["full_size"] = package.stat().st_size
+        fallback = full_update if full_update is not None else package
+        feed["full_url"] = f"{release_path}/{fallback.name}"
+        feed["full_sha256"] = sha256_file(fallback)
+        feed["full_size"] = fallback.stat().st_size
         if update_is_incremental:
             # Consoles novos podem selecionar o menor pacote pela versao-base.
             # NUNCA aplicar limites do incremental ao pacote completo.
@@ -178,13 +207,15 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--update", type=Path, help="ZIP de atualização para o console")
     parser.add_argument("--base-version", help="Versão-base exigida pelo UPDATE incremental")
+    parser.add_argument("--full-update", type=Path, help="ZIP completo de atualização, sem arquivos de distribuição extras")
     parser.add_argument("--version", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--notes", default="")
     args = parser.parse_args()
     try:
         feed = create_feed(args.package, args.source, args.version, notes=args.notes,
-                           update=args.update, base_version=args.base_version)
+                           update=args.update, base_version=args.base_version,
+                           full_update=args.full_update)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")

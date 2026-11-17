@@ -54,7 +54,8 @@ class RequestedUICleanupTests(unittest.TestCase):
 
     def test_boot_must_match_installed_version(self):
         source = (ROOT / "game/core/updater/manager.lua").read_text(encoding="utf-8")
-        self.assertIn('tostring(j.to) ~= C.VERSION_NUM', source)
+        self.assertIn('require("core.updater.rules").compare(tostring(j.to), C.VERSION_NUM) ~= 0', source)
+        self.assertNotIn('tostring(j.to) ~= C.VERSION_NUM', source)
         self.assertIn('Backup.journal_clear(C.APP_DIR)', source)
 
 if __name__ == "__main__":
