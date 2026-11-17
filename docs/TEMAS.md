@@ -249,3 +249,14 @@ não foram modificados.
 As logos horizontais dos menus, abertura e Sobre continuam completas. O cabeçalho
 compacto exibe somente o console/nuvem maior e o nome textual da loja ao lado, pois
 uma imagem com toda a marca seria ilegível numa faixa de 40px.
+
+
+## Cabeçalhos afastados da logo (STORE 0.0.25-beta; Jedi/Sith 1.0.10)
+
+O nome e a versão do tema não devem sobrepor o ícone no canto esquerdo.
+Force começa o texto em x=116, demais cabeçalhos da STORE em x>=112,
+incluindo G.header, channels, Neon Grid e xdash. A divisória do cabeçalho
+se desloca junto e os avisos de atualização respeitam a nova posição.
+O HTML dos temas Force também foi atualizado com 60px de margem após o
+ícone, para correspondência com a renderização Lua em 640x480.
+A logo oficial com bandeira brasileira não foi substituída.

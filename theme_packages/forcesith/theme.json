@@ -1,8 +1,8 @@
 {
   "id": "forcesith",
   "name": "Force Nexus — Sith",
-  "description": "Sith vermelho — logo oficial maior, azul e legível no cabeçalho, inclusive ao atualizar temas antigos.",
-  "version": "1.0.9",
+  "description": "Sith vermelho — nome e versão mais ao centro para destacar a logo à esquerda, preservando layout aprovado.",
+  "version": "1.0.10",
   "author": "R36SPORTSBR STORE",
   "preview": "preview.png",
   "colors": {

@@ -67,8 +67,19 @@ class BrandLogoTests(unittest.TestCase):
         theme_img=lua.index('dir .. "/logo_" .. variant .. ".png"')
         self.assertLess(global_img,theme_img)
         self.assertIn('pill and 4 or 1, "header"',lua)
+        self.assertIn('local tx = math.max(112, 12 + lw + 30)',lua)
+        self.assertIn('G.rect(tx - 12, 10, 1, 20',lua)
+        self.assertGreaterEqual(112-(12+42),40)
+        for path,marker in (
+            ("game/ui/channels.lua","local name_x = math.max(112, 14 + lw + 28)"),
+            ("game/ui/neon_dash.lua","local title_x = math.max(112, 12 + lw + 30)"),
+            ("game/ui/xdash.lua","local title_x = math.max(112, 14 + lw + 30)"),
+        ):
+            self.assertIn(marker,(ROOT/path).read_text(encoding="utf-8"))
         force=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
         self.assertIn('G.logo(14,3,"header",1)',force)
+        self.assertIn('local tx=math.max(116,18+(lw or 0)+28)',force)
+        self.assertGreaterEqual(116-(14+42),50)
         self.assertNotIn('if not templ then\n    G.rect(0,0,640,46,P.header)',force)
         self.assertIn('(bottom - y - 2) / img:getHeight()', lua)
         self.assertIn('elseif variant == "menu" then', lua)
@@ -101,6 +112,8 @@ class BrandLogoTests(unittest.TestCase):
             html=(ROOT/"design/force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
             self.assertIn('.brandlogo{width:42px;height:38px;',html)
             self.assertNotIn('filter:hue-rotate(239deg)',html)
+            self.assertIn('.brand{margin-left:60px;',html)
+            self.assertIn('EDITION · v1.0.10',html)
 
 if __name__=="__main__":
     unittest.main()
