@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.32-beta] - 2026-11-17
+
+- Implementada detecção automática da resolução física da tela ao abrir o Hub, pela janela LÖVE/SDL2, com leitura de modo alternativo e fallback seguro 640x480.
+- A interface mantém o layout lógico 640x480 e adapta a escala proporcionalmente para telas 4:3, quadradas, widescreen e outras proporções, com centralização sem cortes ou distorções.
+- Mudanças de resolução durante a execução são identificadas, inclusive em firmwares que não emitem o evento de redimensionamento.
+- Se a GPU não aceitar canvas interno, o renderizador usa escala direta para continuar exibindo a interface no centro da tela.
+- Em Informações do console, a resolução física exibida passa a priorizar o framebuffer ativo, não apenas a lista de modos disponíveis do kernel.
+- Testes de 640x480, 720x720, 1280x720, 800x480, 1024x600, fallback e mudança dinâmica; sem modificar modo de vídeo, jogos, PortMaster ou catálogos.
+
 ## [0.0.31-beta] - 2026-11-17
 
 - A opcao BAIXAR NOVOS TEMAS (catalogo online/atualizador de temas) passa a ocupar sempre a primeira posicao na lista de Configuracoes > Temas.
