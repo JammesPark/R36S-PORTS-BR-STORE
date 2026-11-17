@@ -1,6 +1,49 @@
 {
   "catalog_version": 1,
   "title": "R36SPORTSBR STORE & HUB",
-  "updated": "2026-11-15",
-  "ports": []
+  "updated": "2026-11-17",
+  "ports": [
+    {
+      "id": "aestheta",
+      "name": "Aestheta",
+      "short": "Estratégia roguelike de cartas com batalhas táticas.",
+      "description": "Jogo de estratégia com cartas, unidades e construções. Enfrente adversários e avance rumo à Estrela de Aestheta. Desenvolvido originalmente por AploveStudio.",
+      "category": "estrategia",
+      "section": "games",
+      "version": "1.0",
+      "cover": "https://archive.org/services/img/aestheta.-7z",
+      "sha256": "57e4a35b1eefc3e238acad4258c356aaf1284f1027a6ae72468cb5db86f1adba",
+      "author": "AploveStudio (jogo original; autor do port não identificado)",
+      "source_page": "https://archive.org/details/aestheta.-7z",
+      "notes": "Link direto do arquivo do port ainda não confirmado; verifique os requisitos e os direitos de distribuição antes de habilitar o download.",
+      "featured": false,
+      "added": "2026-11-17"
+    },
+    {
+      "id": "alice-in-clicheland",
+      "name": "Alice in Clicheland",
+      "short": "RPG de ação 2D em um mundo de fantasia.",
+      "description": "RPG de ação com combates em tempo real e perspectiva superior. Alice enfrenta uma nova guerra em um mundo de fantasia. Criado por Matheus Silva Vilela, Thiago Silva Vilela e Vinicius Graciano Santos. Port atribuído a Cebion no PortMaster.",
+      "category": "rpg",
+      "section": "games",
+      "version": "1.0",
+      "cover": "https://archive.org/services/img/alice-in-clicheland",
+      "sha256": "3ecd8bf4a9ae52c2164ef54ead7b954c971cf9c442246b9d1a5df2a779fa6802",
+      "author": "Cebion (port); Matheus Silva Vilela, Thiago Silva Vilela e Vinicius Graciano Santos (jogo original)",
+      "source_page": "https://archive.org/details/alice-in-clicheland",
+      "notes": "Link direto do arquivo ZIP/RAR/7z ainda não confirmado; download não habilitado até verificar o arquivo.",
+      "featured": false,
+      "added": "2026-11-17"
+    }
+  ],
+  "categories": [
+    {
+      "id": "estrategia",
+      "name": "Estratégia"
+    },
+    {
+      "id": "rpg",
+      "name": "RPG"
+    }
+  ]
 }
