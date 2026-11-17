@@ -72,13 +72,22 @@ jobs:
           node --test services/download-stats/test.mjs
           node --check services/download-stats/src/worker.mjs
 
+      - name: Preparar renderizador HTML V4 no build
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            python3 -m playwright install --with-deps chromium
+          fi
+
       - name: Gerar ZIP com versao dinamica e manifesto atualizado
         shell: bash
         env:
           STORE_VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
-          python3 tools/build_force_themes.py
+          python3 tools/render_force_v4.py
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
