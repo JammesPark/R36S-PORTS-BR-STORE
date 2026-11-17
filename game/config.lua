@@ -45,7 +45,7 @@ C.TAGLINE = L("Ports de jogos e utilit√°rios para o console R36S, criados por f√
 -- Catalogo oficial no GitHub do projeto (link "raw"). O ultimo baixado fica em
 -- cache para uso sem internet. Pode ser trocado por <pasta do app>/catalog_url.txt.
 -- Ambos os catalogos continuam disponiveis; a escolha fica nas Configuracoes.
-C.CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-HUB/main/catalog/catalog.json"
+C.CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/catalog/catalog.json"
 C.LIRA_CATALOG_URL = "https://raw.githubusercontent.com/liralflsti-wq/r36s-port-hub/main/ports.json"
 
 -- Central de Conteudo > BIOS do Sistema: pacote de BIOS (link direto do arquivo).
