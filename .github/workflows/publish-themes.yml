@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - name: Preparar Chrome para reproduzir os HTMLs V4
         run: |
-          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0 pillow
           if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
             python3 -m playwright install --with-deps chromium
           fi
@@ -49,8 +49,9 @@ jobs:
                   z.write(p/'theme.json','theme.json')
                   z.write(p/'preview.png','preview.png')
                   z.write(p/'background_v4.png','background_v4.png')
+                  z.write(p/'selected_tiles_v4.png','selected_tiles_v4.png')
               with zipfile.ZipFile(out) as z:
-                  assert set(z.namelist())=={'theme.json','preview.png','background_v4.png'}
+                  assert set(z.namelist())=={'theme.json','preview.png','background_v4.png','selected_tiles_v4.png'}
                   assert json.loads(z.read('theme.json'))['id']==id
               print(id,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
           PY
