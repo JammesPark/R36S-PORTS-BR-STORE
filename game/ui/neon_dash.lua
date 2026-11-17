@@ -171,7 +171,7 @@ local function draw_header(S, self)
   G.rect(0, HEAD_H, 180, 1, T.c.accent, 0, 0.9)
   G.rect(180, HEAD_H, 90, 1, T.c.accent2, 0, 0.6)
   local lw = G.logo(12, 1, "header")
-  local title_x = math.max(170, 12 + lw + 20)
+  local title_x = math.max(190, 12 + lw + 30)
   G.text(T.f.pix8, C.OS_MODE and "R36 HUB OS" or "NEON GRID", title_x, 9, T.c.accent)
   G.text(T.f.pix8, C.VERSION, title_x, 22, T.c.faint)
   -- direita: hora, data, bateria, Wi-Fi
