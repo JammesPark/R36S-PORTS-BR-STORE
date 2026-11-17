@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.0.19-beta] - 2026-11-17
+
+- Force Nexus V6 aplicado nos dois temas Jedi/Sith: atalhos Meus Ports, Favoritos e Downloads mais altos e melhor alinhados, com folga inferior.
+- Favoritos usa uma estrela vazada fixa, inclusive ao selecionar.
+- Cabeçalho: R36S PORTS BR STORE HUB; edicao Jedi/Sith com sua versao 1.0.5 na mesma fonte/cor.
+- Removidas as setas laterais do carrossel; indicadores e controle L1/R1 preservados.
+- Top 5 Downloads na Central de Conteudo agora mostra miniaturas reais e capa ampliada do port selecionado (apenas nesses dois temas).
+- Dados de ranking continuam reais, com isolamento entre catalogos do Lira e R36SPORTSBR STORE, incluindo fallback para capas ainda nao baixadas.
+- Outros layouts, jogos, Cloudflare, SD1/SD2, licencas e creditos preservados.
+
 ## [0.0.18-beta] - 2026-11-17
 
 - Temas Jedi e Sith com layout aprovado V3 (HTML demonstrativo).

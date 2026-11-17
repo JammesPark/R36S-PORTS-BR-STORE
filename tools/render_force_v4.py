@@ -30,7 +30,7 @@ def render(page,filename,theme,preview):
     page.set_content(filename.read_text(encoding="utf-8"),wait_until="load")
     page.add_style_tag(content=STYLE)
     page.evaluate("""(arg) => {
-      document.querySelector('.brand span').textContent = arg.name + ' EDITION';
+      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.5';
       const footer=document.querySelector('.footer-right');
       footer.textContent = arg.name + (arg.preview ? ' · PRÉVIA VISUAL' : ' · R36SPORTSBR STORE');
       if (!arg.preview) {

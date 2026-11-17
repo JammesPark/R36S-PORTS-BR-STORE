@@ -48,6 +48,12 @@ function S:draw()
     return
   end
 
+  if T.style.layout == "force" then
+    require("ui.force_ranking").draw(self,list,catalog)
+    G.hints({ { "dpad", L("Navegar") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
+    return
+  end
+
   for i = 1, math.min(5, #list) do
     local item = list[i]
     -- O servidor e o cache ja validam a fonte; protege tambem contra dados antigos.
