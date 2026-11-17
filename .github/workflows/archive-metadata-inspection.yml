@@ -1,0 +1,35 @@
+name: Inspect Archive.org package filenames
+on:
+  push:
+    paths:
+      - .github/workflows/archive-metadata-inspection.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: List candidate archives and covers
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import json, urllib.request
+          for item in ['aestheta.-7z', 'alice-in-clicheland']:
+              print('ITEM:', item, flush=True)
+              try:
+                  req = urllib.request.Request('https://archive.org/metadata/'+item, headers={'User-Agent':'R36SPORTSBR-Catalog-Metadata/1.0'})
+                  with urllib.request.urlopen(req, timeout=35) as response:
+                      data = json.load(response)
+                  md = data.get('metadata') or {}
+                  print('TITLE:', md.get('title'), 'SUBJECT:', md.get('subject'), flush=True)
+                  files = data.get('files', [])
+                  print('FILE COUNT:', len(files), flush=True)
+                  for f in files:
+                      name = str(f.get('name',''))
+                      if any(name.lower().endswith(x) for x in ['.zip','.rar','.7z','.png','.jpg','.jpeg','.webp']):
+                          print('FILE:', json.dumps({'name':name,'size':f.get('size'),'source':f.get('source'),'md5':f.get('md5')},ensure_ascii=False),flush=True)
+              except Exception as error:
+                  print('ERROR:', repr(error), flush=True)
+          PYCODE
