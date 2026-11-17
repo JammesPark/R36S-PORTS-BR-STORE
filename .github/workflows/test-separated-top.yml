@@ -1,0 +1,36 @@
+name: Test separated Top 5
+on:
+  push:
+    paths:
+      - .github/workflows/test-separated-top.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4
+      - name: Syntax check and separation assertions
+        shell: bash
+        run: |
+          luac5.4 -p game/core/download_stats.lua
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path('game/core/download_stats.lua').read_text()
+          assert '"/v1/top?catalog=" .. source' in s
+          assert 'top_file(source)' in s
+          assert 'body.catalog ~= source' in s
+          assert 'entry.catalog ~= source' in s
+          assert '"/v1/top?catalog=all"' not in s
+          print("TOP5_SEPARADO_OK")
+          import re
+          users=[]
+          for p in Path('game').rglob('*.lua'):
+              if p.name=='download_stats.lua': continue
+              if re.search(r'(get_top|refresh_top)\s*\(',p.read_text(errors='replace')):
+                  users.append(str(p))
+          print('RANKING_UI_CALLERS:',users)
+          PY
