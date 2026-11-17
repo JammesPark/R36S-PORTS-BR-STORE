@@ -25,7 +25,8 @@ local ROOT=job.save_dir .. "/theme_store_work"
 local ZIP=ROOT .. "/theme.zip"
 local STAGE=ROOT .. "/stage"
 local DST=job.save_dir .. "/user_themes/" .. job.id
-local BACK=ROOT .. "/old_theme"
+local BACKUP_DIR=job.save_dir .. "/theme_store_backups"
+local BACK=BACKUP_DIR .. "/" .. job.id .. "-" .. tostring(os.time())
 local allowed={["theme.json"]=true,["preview.png"]=true,
   ["logo_header.png"]=true,["logo_menu.png"]=true,["logo_splash.png"]=true,
   ["logo_about.png"]=true}
@@ -119,7 +120,12 @@ local function run()
   valid_manifest(staged.."/theme.json")
   OUT:push({t="phase",phase="install"})
   local has_old=cmd("test -d "..shq(DST))
-  if has_old and not cmd("mv "..shq(DST).." "..shq(BACK)) then fail("Falha no backup do tema antigo") end
+  if has_old then
+    if not cmd("mkdir -p "..shq(BACKUP_DIR)) or cmd("test -e "..shq(BACK)) then
+      fail("Não foi possível reservar backup individual para o tema antigo")
+    end
+    if not cmd("mv "..shq(DST).." "..shq(BACK)) then fail("Falha no backup do tema antigo") end
+  end
   if not cmd("mv "..shq(staged).." "..shq(DST)) then
     if has_old then cmd("mv "..shq(BACK).." "..shq(DST)) end
     fail("Instalação não concluída; backup restaurado")
