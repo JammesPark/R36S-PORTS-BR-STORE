@@ -30,7 +30,7 @@ def render(page,filename,theme,preview):
     page.set_content(filename.read_text(encoding="utf-8"),wait_until="load")
     page.add_style_tag(content=STYLE)
     page.evaluate("""(arg) => {
-      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.5';
+      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.6';
       const footer=document.querySelector('.footer-right');
       footer.textContent = arg.name + (arg.preview ? ' · PRÉVIA VISUAL' : ' · R36SPORTSBR STORE');
       if (!arg.preview) {
@@ -72,6 +72,9 @@ def render_selected_sprites(page,source,theme):
     result.save(path,optimize=True)
 
 def main():
+    # Branding universal (base, temas inclusos e Jedi/Sith) antes das capturas.
+    from make_brand_logos import main as build_brand
+    build_brand()
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as exc:
