@@ -171,8 +171,9 @@ local function draw_header(S, self)
   G.rect(0, HEAD_H, 180, 1, T.c.accent, 0, 0.9)
   G.rect(180, HEAD_H, 90, 1, T.c.accent2, 0, 0.6)
   local lw = G.logo(12, 3, "header")
-  G.text(T.f.pix8, C.OS_MODE and "R36 HUB OS" or "NEON GRID", 12 + lw + 10, 9, T.c.accent)
-  G.text(T.f.pix8, C.VERSION, 12 + lw + 10, 22, T.c.faint)
+  local title_x = math.max(112, 12 + lw + 30)
+  G.text(T.f.pix8, C.OS_MODE and "R36 HUB OS" or "NEON GRID", title_x, 9, T.c.accent)
+  G.text(T.f.pix8, C.VERSION, title_x, 22, T.c.faint)
   -- direita: hora, data, bateria, Wi-Fi
   local Clock = require("core.clock")
   local clock = Clock.time()
@@ -189,7 +190,7 @@ local function draw_header(S, self)
   local wx = dx - 12 - bw - 26
   S.wifi_icon(wx, 10, wc, off)
   -- aviso de versao nova (faixa deslizante), entre o nome e o Wi-Fi
-  self:draw_update_notice(wx - 10, 12 + lw + 10 + T.f.pix8:getWidth(C.VERSION) + 14, 9)
+  self:draw_update_notice(wx - 10, title_x + T.f.pix8:getWidth(C.VERSION) + 14, 9)
 end
 
 local function draw_hero(S, self)
