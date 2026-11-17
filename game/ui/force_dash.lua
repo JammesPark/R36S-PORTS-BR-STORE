@@ -15,21 +15,37 @@ local Icons=require("ui.icons")
 local Clock=require("core.clock")
 local lg=love.graphics
 local M={}
-local TEMPLATE={id=nil,image=nil}
+local TEMPLATE={id=nil,image=nil,tiles=nil,quads=nil,stamp=nil}
 local function draw_template()
   local Themes=require("core.themes")
   local id=Themes.current
   local theme=Themes.by_id and Themes.by_id[id]
   local path=theme and (theme.dir.."/background_v4.png") or nil
-  if id~=TEMPLATE.id then
+  local tilepath=theme and (theme.dir.."/selected_tiles_v4.png") or nil
+  local info=path and love.filesystem.getInfo(path,"file") or nil
+  local stamp=info and info.modtime or 0
+  if id~=TEMPLATE.id or TEMPLATE.stamp~=stamp then
     if TEMPLATE.image and TEMPLATE.image.release then TEMPLATE.image:release() end
-    TEMPLATE.id,TEMPLATE.image=id,nil
-    if path and love.filesystem.getInfo(path,"file") then
+    if TEMPLATE.tiles and TEMPLATE.tiles.release then TEMPLATE.tiles:release() end
+    TEMPLATE.id,TEMPLATE.stamp,TEMPLATE.image,TEMPLATE.tiles,TEMPLATE.quads=id,stamp,nil,nil,nil
+    if info then
       local ok,img=pcall(lg.newImage,path)
       if ok and img then
         img:setFilter("linear","linear")
         TEMPLATE.image=img
       end
+    end
+    if tilepath and love.filesystem.getInfo(tilepath,"file") then
+      local ok,img=pcall(lg.newImage,tilepath)
+      if ok and img and img:getWidth()==402 and img:getHeight()==196 then
+        img:setFilter("linear","linear")
+        TEMPLATE.tiles=img
+        TEMPLATE.quads={}
+        for i=1,6 do
+          TEMPLATE.quads[i]=lg.newQuad(((i-1)%3)*134,math.floor((i-1)/3)*98,
+            134,98,402,196)
+        end
+      elseif ok and img and img.release then img:release() end
     end
   end
   if TEMPLATE.image then
@@ -366,7 +382,11 @@ local function tiles(self,P,templ)
     local row=math.floor((i-1)/3)
     local x,y=208+col*142,226+row*106
     local selected=self.fn_zone=="tiles" and self.fn_tile==i
-    if selected or not templ then
+    if templ and selected and TEMPLATE.tiles and TEMPLATE.quads then
+      lg.setColor(1,1,1,1)
+      lg.draw(TEMPLATE.tiles,TEMPLATE.quads[i],x,y)
+      G.frame(x,y,134,98,P.selectline,9,1,.60)
+    elseif selected or not templ then
       panel(x,y,134,98,
         selected and P.select1 or P.tile1,
         selected and P.select2 or P.tile2,
