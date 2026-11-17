@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 VARIANTS = {
-    "logo_header.png": (46, 32),
+    "logo_header.png": (42, 38),
     "logo_menu.png": (218, 74),
     "logo_about.png": (132, 62),
     "logo_splash.png": (252, 170),
@@ -35,6 +35,11 @@ class BrandLogoTests(unittest.TestCase):
                 self.assertEqual(image.mode, "RGBA")
                 bbox = image.getchannel("A").getbbox()
                 self.assertIsNotNone(bbox, filename)
+                if filename=="logo_header.png":
+                    self.assertGreaterEqual(bbox[2]-bbox[0], 32,
+                        "Icone oficial pequeno demais no cabecalho")
+                    self.assertGreaterEqual(bbox[3]-bbox[1], 32,
+                        "Icone oficial pequeno demais no cabecalho")
                 # O antigo header tinha bbox y=0..32, com halo visivelmente cortado.
                 self.assertGreaterEqual(bbox[0], 2, filename)
                 self.assertGreaterEqual(bbox[1], 2, filename)
@@ -57,6 +62,14 @@ class BrandLogoTests(unittest.TestCase):
     def test_lua_prevents_theme_scaling_cuts(self):
         lua = (ROOT/"game"/"ui"/"gfx.lua").read_text(encoding="utf-8")
         self.assertIn('if variant == "header" then', lua)
+        # A logo global tem que ser tentada ANTES da imagem do tema instalado.
+        global_img=lua.index('"assets/logo/logo_" .. variant .. ".png"')
+        theme_img=lua.index('dir .. "/logo_" .. variant .. ".png"')
+        self.assertLess(global_img,theme_img)
+        self.assertIn('pill and 4 or 1, "header"',lua)
+        force=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
+        self.assertIn('G.logo(14,3,"header",1)',force)
+        self.assertNotIn('if not templ then\n    G.rect(0,0,640,46,P.header)',force)
         self.assertIn('(bottom - y - 2) / img:getHeight()', lua)
         self.assertIn('elseif variant == "menu" then', lua)
         self.assertIn('elseif variant == "about" then', lua)
@@ -72,8 +85,8 @@ class BrandLogoTests(unittest.TestCase):
         self.assertIn('(84 - y) / img:getHeight()', lua)
         self.assertIn('elseif variant == "splash" then', lua)
         self.assertIn('(142 - y) / img:getHeight()', lua)
-        # Valores dos temas que causavam o corte na borda inferior do header.
-        y, image_h = 4, 32
+        # A nova logo 42x38 ocupa ~35x36 pixels e respeita a faixa de 40px.
+        y, image_h = 1, 38
         scale = min(1.3, (39-y-2)/image_h)
         self.assertLess(y + image_h*scale, 40)
         # Menu: logo termina antes da versao que comeca em y=86.
@@ -84,6 +97,10 @@ class BrandLogoTests(unittest.TestCase):
         script=(ROOT/"tools"/"render_force_v4.py").read_text(encoding="utf-8")
         self.assertIn('ROOT/"game/assets/logo/logo_header.png"',script)
         self.assertIn('await logo.decode()',script)
+        for side in ("jedi","sith"):
+            html=(ROOT/"design/force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
+            self.assertIn('.brandlogo{width:42px;height:38px;',html)
+            self.assertNotIn('filter:hue-rotate(239deg)',html)
 
 if __name__=="__main__":
     unittest.main()

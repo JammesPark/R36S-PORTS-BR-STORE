@@ -23,7 +23,7 @@ class ForceV4Tests(unittest.TestCase):
             self.assertNotIn('id="prev"',src)
             self.assertNotIn('id="next"',src)
             self.assertIn('R36S PORTS BR STORE HUB',src)
-            self.assertIn('EDITION · v1.0.8',src)
+            self.assertIn('EDITION · v1.0.9',src)
             self.assertIn('m12 2.4 3 6.1 6.8 1',src)
             self.assertIn('#stage .left .short-label{margin-top:0;margin-bottom:6px}',src)
             self.assertIn('#stage .left .quicklinks{gap:4px}',src)
@@ -74,14 +74,14 @@ class ForceV4Tests(unittest.TestCase):
         custom_title=ranking.index('G.text_fit(T.f.h3,L("TOP 5 DOWNLOADS")')
         self.assertLess(custom_header,custom_title)
 
-    def test_sith_and_jedi_independent_108(self):
+    def test_sith_and_jedi_independent_109(self):
         j=json.loads((ROOT/"game/themes/forcejedi/theme.json").read_text())
         for side in ("jedi","sith"):
             d=json.loads((ROOT/"theme_packages"/("force"+side)/"theme.json").read_text())
             self.assertEqual(d["id"],"force"+side)
-            self.assertEqual(d["version"],"1.0.8")
+            self.assertEqual(d["version"],"1.0.9")
             self.assertEqual(d["style"]["layout"],"force")
-        self.assertEqual(j["version"],"1.0.8")
+        self.assertEqual(j["version"],"1.0.9")
         themes=(ROOT/"game/core/themes.lua").read_text()
         self.assertIn('M.FIRST = "forcejedi"',themes)
         for preserved in ("default","wiiblue","neongrid","pastel"):
@@ -102,7 +102,7 @@ class ForceV4Tests(unittest.TestCase):
         for side in ("jedi","sith"):
             html=(ROOT/"design"/"force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
             self.assertIn("const LOGO_DATA = 'data:image/png;base64,",html)
-            self.assertIn("EDITION · v1.0.8",html)
+            self.assertIn("EDITION · v1.0.9",html)
 
     def test_zip_whitelist_background_and_selected_tiles(self):
         for file in ("game/threads/theme_store_thread.lua","game/core/theme_store.lua"):

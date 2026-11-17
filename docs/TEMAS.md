@@ -226,3 +226,26 @@ A tela **Sobre** usa a variante `logo_about.png` com escala 1.04 e posição
 esquerdo, sem invadir o cartão do Telegram. O renderizador `ui/gfx.lua` limita
 a escala para evitar cortes. A variante de cabeçalho usa apenas o ícone do
 console com nuvem e mantém 46x32.
+
+
+## Correção da logo pequena em todos os temas (STORE 0.0.24-beta / Force 1.0.9)
+
+As fotos do console revelaram que o logo de cabeçalho renderizava apenas ~23x24 pixels
+visíveis devido ao formato 46x32 com margem de 4px e escala forçada. O gerador passa a
+criar `logo_header.png` **42x38** com apenas 1px de margem externa, mantendo o console
+com nuvem de download e azul oficial. A área útil cresce para aproximadamente 35x36px.
+
+Em `ui/gfx.lua`, a logo global `assets/logo/logo_<variant>.png` passa a ter prioridade
+sobre `themes/<id>/logo_<variant>.png`, para evitar que pacotes antigos reinstalem
+identidade visual ultrapassada. Os arquivos dos próprios temas ficam disponíveis como
+fallback caso a logo global esteja ausente.
+
+O cabeçalho da tela Force é redesenhado a cada quadro, por cima do background do tema:
+assim a cor/versão da marca também são corrigidas mesmo com o pacote Sith 1.0.7 antigo.
+Foi removido o `hue-rotate(239deg)` do logo nos HTMLs Jedi/Sith; a marca mantém o azul
+oficial em qualquer paleta de cores. Os elementos do menu, dos catálogos e do Top 5
+não foram modificados.
+
+As logos horizontais dos menus, abertura e Sobre continuam completas. O cabeçalho
+compacto exibe somente o console/nuvem maior e o nome textual da loja ao lado, pois
+uma imagem com toda a marca seria ilegível numa faixa de 40px.
