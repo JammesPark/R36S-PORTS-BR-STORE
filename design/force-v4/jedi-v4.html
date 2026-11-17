@@ -205,6 +205,16 @@
     #stage .carousel-nav .feature-control,#stage .carousel-nav #prev,#stage .carousel-nav #next{
       position:static;left:auto;right:auto;top:auto;bottom:auto;
       flex:none;width:20px;height:21px;font-size:13px;border-radius:5px}
+
+    /* V6: atalhos mais altos e alinhados, sem setas no carrossel. */
+    #stage .left .short-label{margin-top:0;margin-bottom:6px}
+    #stage .left .quicklinks{gap:4px}
+    #stage .carousel-nav{justify-content:center}
+    #stage .carousel-nav .rail{flex:none;width:auto;min-width:88px;
+      max-width:155px;display:flex;justify-content:center;gap:7px}
+    #stage .carousel-nav .rail button{height:5px}
+    #stage .quick[data-action="Favoritos"] svg{stroke:var(--r4);fill:none}
+    #stage .brand strong{font-size:10px;letter-spacing:.15px;white-space:nowrap}
   </style>
 </head>
 <body>
@@ -213,7 +223,7 @@
     <div id="stage">
       <header class="header">
         <img class="brandlogo" id="brandLogo" alt="Logo da STORE — protótipo JEDI">
-        <div class="brand"><strong>R36SPORTSBR STORE</strong><span>JEDI EDITION · CONCEITO</span></div>
+        <div class="brand"><strong>R36S PORTS BR STORE HUB</strong><span>JEDI EDITION · v1.0.5</span></div>
         <div class="header-right"><span id="time">21:34</span><svg class="wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none"/></svg><div class="batt"><span></span></div></div>
       </header>
       <section class="left" aria-label="Carrossel de novidades e lançamentos em breve">
@@ -226,13 +236,11 @@
         </div>
         <nav class="carousel-nav" aria-label="Controle de novidades e próximos ports">
           <div class="rail" id="rail" aria-label="Indicadores do carrossel de lançamentos"></div>
-          <button class="feature-control" id="prev" type="button" title="Item anterior" aria-label="Item anterior">←</button>
-          <button class="feature-control" id="next" type="button" title="Próximo item" aria-label="Próximo item">→</button>
         </nav>
         <div class="short-label">ATALHOS</div>
         <div class="quicklinks">
           <button class="quick" data-action="Meus Ports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M7 10h5M9.5 7.5v5"/></svg>Meus Ports</button>
-          <button class="quick" data-action="Favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21 3.5 13a5 5 0 0 1 7.2-7l1.3 1.3L13.3 6a5 5 0 0 1 7.2 7Z"/></svg>Favoritos</button>
+          <button class="quick" data-action="Favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2.4 3 6.1 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1Z"/></svg>Favoritos</button>
           <button class="quick" data-action="Downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg>Downloads</button>
         </div>
       </section>
@@ -301,8 +309,6 @@
     function gotoFeature(i){selectedFeature=(i+features.length)%features.length;track.style.transform=`translateY(-${selectedFeature*100}%)`;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===selectedFeature));}
     function moveFeature(n){gotoFeature(selectedFeature+n);resetAuto();}
     function resetAuto(){clearInterval(autoTimer);autoTimer=setInterval(()=>gotoFeature(selectedFeature+1),5500)}resetAuto();
-    document.getElementById('prev').onclick=()=>moveFeature(-1);
-    document.getElementById('next').onclick=()=>moveFeature(1);
     rail.querySelectorAll('button').forEach(b=>b.onclick=()=>{gotoFeature(+b.dataset.index);resetAuto()});
     const row=document.getElementById('recentRow');
     row.innerHTML=topDownloads.map((p,i)=>`<button type="button" class="recent-card ${i===0?'active':''}" data-index="${i}" title="Posição ${i+1}: ${p.title} (simulação)" aria-label="Top ${i+1}: ${p.title}">${poster(p.art)}<span class="recent-index">0${i+1}</span><span class="port-label">${p.title}</span></button>`).join('');
