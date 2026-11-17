@@ -89,6 +89,7 @@ def create_feed(package: Path, source: Path, version: str,
     except (zipfile.BadZipFile, json.JSONDecodeError, KeyError) as error:
         raise ValueError(f"Pacote inválido: {error}") from error
 
+    update_is_incremental = False
     if update is not None:
         wanted_update = f"{PACKAGE_PREFIX}{version}_UPDATE.zip"
         if update.name != wanted_update or not update.is_file():
@@ -104,7 +105,8 @@ def create_feed(package: Path, source: Path, version: str,
                     raise ValueError("UPDATE de identidade incorreta")
                 if updated_manifest.get("type") not in ("full", "incremental"):
                     raise ValueError("Tipo de UPDATE desconhecido")
-                if updated_manifest.get("type") == "incremental":
+                update_is_incremental = updated_manifest.get("type") == "incremental"
+                if update_is_incremental:
                     if not base_version or not VERSION.fullmatch(base_version):
                         raise ValueError("UPDATE incremental exige versão-base explícita")
                     base_num = base_version.split("-")[0]
@@ -152,15 +154,21 @@ def create_feed(package: Path, source: Path, version: str,
         "source_sha256": sha256_file(source),
     }
     if update is not None:
-        feed["url"] = f"{release_path}/{wanted_update}"
-        feed["sha256"] = sha256_file(update)
-        feed["size"] = update.stat().st_size
+        # url/sha256/size SEMPRE apontam ao ZIP COMPLETO: consoles antigos
+        # (incluindo 0.0.10-beta) nao conhecem campos novos de fallback.
+        # Isso torna a atualizacao cumulativa segura sem exigir versoes-pontes.
         feed["full_url"] = f"{release_path}/{wanted_package}"
         feed["full_sha256"] = sha256_file(package)
         feed["full_size"] = package.stat().st_size
-        if base_version:
-            feed["min_version"] = base_version.split("-")[0]
-            feed["max_version"] = base_version.split("-")[0]
+        if update_is_incremental:
+            # Consoles novos podem selecionar o menor pacote pela versao-base.
+            # NUNCA aplicar limites do incremental ao pacote completo.
+            feed["incremental_url"] = f"{release_path}/{wanted_update}"
+            feed["incremental_sha256"] = sha256_file(update)
+            feed["incremental_size"] = update.stat().st_size
+            base_num = base_version.split("-")[0]
+            feed["incremental_min_version"] = base_num
+            feed["incremental_max_version"] = base_num
     return feed
 
 

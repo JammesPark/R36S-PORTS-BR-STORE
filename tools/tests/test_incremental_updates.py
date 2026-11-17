@@ -83,17 +83,32 @@ class IncrementalTests(unittest.TestCase):
                              {"update_manifest.json", "r36sportsbrstore/game.love"})
             self.assertEqual(z.read("r36sportsbrstore/game.love"), b"game 0.0.8 novo")
 
-    def test_feed_uses_incremental_and_retains_full_and_source_urls(self):
+    def test_feed_offers_cumulative_full_and_optional_incremental(self):
         self.generate()
         feed = create_feed(self.new, self.source, "0.0.8-beta",
                            update=self.update, base_version="0.0.7-beta")
-        self.assertTrue(feed["url"].endswith("_UPDATE.zip"))
+        # Campos legados sao consumidos por clientes 0.0.10 e anteriores.
+        self.assertTrue(feed["url"].endswith("0.0.8-beta.zip"))
+        self.assertEqual(feed["sha256"], hashlib.sha256(self.new.read_bytes()).hexdigest())
+        self.assertEqual(feed["size"], self.new.stat().st_size)
+        self.assertNotIn("min_version", feed)
+        self.assertNotIn("max_version", feed)
+        # Clientes novos economizam bytes quando a versao-base for compativel.
+        self.assertTrue(feed["incremental_url"].endswith("_UPDATE.zip"))
+        self.assertEqual(feed["incremental_sha256"],
+                         hashlib.sha256(self.update.read_bytes()).hexdigest())
+        self.assertEqual(feed["incremental_min_version"], "0.0.7")
+        self.assertEqual(feed["incremental_max_version"], "0.0.7")
         self.assertTrue(feed["full_url"].endswith("0.0.8-beta.zip"))
         self.assertTrue(feed["source_url"].endswith("_CODIGO_FONTE.zip"))
-        self.assertEqual(feed["sha256"], hashlib.sha256(self.update.read_bytes()).hexdigest())
-        self.assertEqual(feed["min_version"], "0.0.7")
         with self.assertRaisesRegex(ValueError, "exige versão-base"):
             create_feed(self.new, self.source, "0.0.8-beta", update=self.update)
+
+    def test_full_feed_works_without_incremental(self):
+        feed = create_feed(self.new, self.source, "0.0.8-beta")
+        self.assertTrue(feed["url"].endswith("0.0.8-beta.zip"))
+        self.assertNotIn("incremental_url", feed)
+        self.assertNotIn("min_version", feed)
 
     def test_bad_base_sha256_is_rejected_without_writing_output(self):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
