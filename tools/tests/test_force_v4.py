@@ -63,6 +63,16 @@ class ForceV4Tests(unittest.TestCase):
         standard=(ROOT/"game/ui/screens/ranking.lua").read_text()
         self.assertIn('T.style.layout == "force"',standard)
         self.assertIn('ui.force_ranking',standard)
+        # Regressao: a tela Force precisa retornar ANTES de G.header legado.
+        # Caso contrario os dois nomes ficam sobrepostos.
+        force_branch=standard.index('if T.style.layout == "force" and #list > 0 then')
+        classic_header=standard.index('G.header(L("Top Downloads")')
+        self.assertLess(force_branch,classic_header)
+        self.assertEqual(standard.count('require("ui.force_ranking").draw('),1)
+        self.assertEqual(standard.count('G.header(L("Top Downloads")'),1)
+        custom_header=ranking.index('G.header(L("Central de Conteúdo")')
+        custom_title=ranking.index('G.text_fit(T.f.h3,L("TOP 5 DOWNLOADS")')
+        self.assertLess(custom_header,custom_title)
 
     def test_sith_and_jedi_independent_105(self):
         j=json.loads((ROOT/"game/themes/forcejedi/theme.json").read_text())
