@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.29-beta] - 2026-11-17
+
+- Corrigida regressao visual nos temas Jedi e Sith: vitrine de jogos mostra somente a capa, sem nome, data ou selo de inclusao no catalogo.
+- Top 5 Downloads mostra capas, posicoes e quantidade de downloads, sem nome dos jogos sobre as imagens.
+- Sobre > Licencas abre uma tela dedicada somente leitura, com todas as licencas e avisos, retornando por B a pagina anterior.
+- PNGs dos temas gerados sem metadados de jogos; prototipos HTML e screenshots usam a mesma regra.
+- Valida os arquivos dentro do game.love e dos ZIPs FULL/UPDATE antes de liberar a versao para o console.
+- O atualizador so confirma a instalacao quando a versao realmente iniciada coincide com a versao que o pacote declara, mantendo a restauracao de seguranca.
+
 ## [0.0.28-beta] - 2026-11-17
 
 - Adicionado idioma Espanhol (Español) como quarta escolha no primeiro acesso e nas configuracoes, com bandeira da Espanha e persistencia em settings.txt.

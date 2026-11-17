@@ -302,7 +302,7 @@
       return `<svg class="art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${common}${art}</svg>`;
     }
     const track=document.getElementById('verticalTrack'),rail=document.getElementById('rail');
-    track.innerHTML=features.map(f=>`<div class="feature-slide">${poster(f.art)}<div class="feature-info"><div class="mini">${f.eyebrow}</div><b>${f.title}</b><small>${f.sub}</small></div></div>`).join('');
+    track.innerHTML=features.map(f=>`<div class="feature-slide">${poster(f.art)}</div>`).join('');
     rail.innerHTML=features.map((f,i)=>`<button type="button" aria-label="Ir para port recente ${i+1}" data-index="${i}" ${i===0?'class="active"':''}></button>`).join('');
     let selectedFeature=0,selectedTop=0,autoTimer;
 
@@ -311,7 +311,7 @@
     function resetAuto(){clearInterval(autoTimer);autoTimer=setInterval(()=>gotoFeature(selectedFeature+1),5500)}resetAuto();
     rail.querySelectorAll('button').forEach(b=>b.onclick=()=>{gotoFeature(+b.dataset.index);resetAuto()});
     const row=document.getElementById('recentRow');
-    row.innerHTML=topDownloads.map((p,i)=>`<button type="button" class="recent-card ${i===0?'active':''}" data-index="${i}" title="Posição ${i+1}: ${p.title} (simulação)" aria-label="Top ${i+1}: ${p.title}">${poster(p.art)}<span class="recent-index">0${i+1}</span><span class="port-label">${p.title}</span></button>`).join('');
+    row.innerHTML=topDownloads.map((p,i)=>`<button type="button" class="recent-card ${i===0?'active':''}" data-index="${i}" title="Posição ${i+1}: ${p.title} (simulação)" aria-label="Top ${i+1}: ${p.title}">${poster(p.art)}<span class="recent-index">0${i+1}</span></button>`).join('');
     function markTop(i){selectedTop=(i+topDownloads.length)%topDownloads.length;row.querySelectorAll('.recent-card').forEach((el,j)=>el.classList.toggle('active',selectedTop===j))}
     const toast=document.getElementById('toast');let timeout;
     function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(timeout);timeout=setTimeout(()=>toast.classList.remove('show'),2100)}

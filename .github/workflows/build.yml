@@ -118,6 +118,8 @@ jobs:
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
+          # Confere os textos e a navegacao DENTRO do binario que vai ao console.
+          python3 tools/tests/test_release_behavior.py r36sportsbrstore/game.love
           python3 - <<'PY'
           import json,zipfile
           from pathlib import Path
@@ -149,6 +151,7 @@ jobs:
           PACKAGE="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
           zip -q -r "$PACKAGE" r36sportsbrstore "R36SPORTSBR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json
           unzip -tq "$PACKAGE"
+          python3 tools/tests/test_release_behavior.py "$PACKAGE"
           python3 - <<'PY'
           import hashlib, json, os, zipfile
           from pathlib import Path
@@ -247,6 +250,7 @@ jobs:
             --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             --version "$STORE_VERSION" "${ARGS[@]}"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          python3 tools/tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
           unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
             | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local m,err=Rules.parse_manifest(io.stdin:read("*a")); assert(m,err); if m.type=="incremental" then local base=os.getenv("STORE_BASE_VERSION"); assert(base and base~=""); assert(Rules.compat(m,base)); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto aceito:",m.type,m.version)'
           if [ "$STORE_VERSION" = "0.0.10-beta" ]; then

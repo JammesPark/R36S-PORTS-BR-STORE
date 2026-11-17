@@ -237,8 +237,13 @@ function M.on_boot()
   end
   local j = Backup.journal_read(C.APP_DIR)
   if j then
-    if j.state == "booting" or j.state == "pending" then
-      -- a versao nova abriu: confirma
+    if (j.state == "booting" or j.state == "pending") and j.to and tostring(j.to) ~= C.VERSION_NUM then
+      -- Nao confirmar uma atualizacao se o launcher iniciou um game.love antigo.
+      -- O diario fica intacto para que o launcher restaure o backup com seguranca.
+      U.log("Atualizações: VERSAO INCORRETA; esperado", tostring(j.to), "executando", C.VERSION_NUM)
+      notice = { L("Falha na atualização: o aplicativo iniciado não corresponde à versão instalada. O backup será preservado."), "warn" }
+    elseif j.state == "booting" or j.state == "pending" then
+      -- a versao nova abriu E sua versao corresponde ao manifesto: confirma
       Backup.journal_clear(C.APP_DIR)
       U.log("Atualizações: versão", C.VERSION_NUM, "confirmada na abertura")
       if j.state == "booting" then notice = notice or { L("Atualização concluída: R36SPORTSBR STORE ") .. C.VERSION .. ".", "ok" } end

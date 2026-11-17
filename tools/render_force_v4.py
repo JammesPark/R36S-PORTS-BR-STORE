@@ -16,6 +16,8 @@ padding:0!important;margin:0!important;overflow:hidden!important;display:block!i
 .viewport{width:640px!important;height:480px!important;position:absolute!important;
 inset:0!important;box-shadow:none!important;border-radius:0!important}
 #stage{top:0!important;left:0!important;transform:none!important}
+/* Nunca gravar metadados dos jogos ou nomes do Top 5 na arte de fundo. */
+.feature-info,.release-badge,.recent-card .port-label{display:none!important}
 """
 
 def check_png(path):

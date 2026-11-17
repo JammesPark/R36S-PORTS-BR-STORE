@@ -29,13 +29,33 @@ class RequestedUICleanupTests(unittest.TestCase):
         defs = (ROOT / "game/ui/settings_extra.lua").read_text(encoding="utf-8")
         lic = defs.split('label = L("Licenças")', 1)[1].split(
             'label = L("Aviso importante")', 1)[0]
-        self.assertIn('App.push("infolist"', lic)
+        self.assertIn('App.push("licenses")', lic)
         self.assertNotIn('App.push("files"', lic)
+        main = (ROOT / "game/main.lua").read_text(encoding="utf-8")
+        self.assertIn('"licenses"', main)
+        page = (ROOT / "game/ui/screens/licenses.lua").read_text(encoding="utf-8")
+        self.assertIn('local Base = require("ui.screens.infolist")', page)
+        self.assertIn('action = Base.action', page)
+        self.assertNotIn('App.push("files"', page)
         for name in ("GPL-3.0", "7-Zip", "LÖVE", "LuaQRCode", "Inter",
                      "Chakra Petch", "Press Start 2P", "NOTICE.md"):
-            self.assertIn(name, lic)
+            self.assertIn(name, page)
         infolist = (ROOT / "game/ui/screens/infolist.lua").read_text(encoding="utf-8")
         self.assertIn('if act == "b" then App.pop(); return end', infolist)
+
+    def test_force_template_has_no_fake_labels(self):
+        from pathlib import Path
+        for theme in ("jedi", "sith"):
+            source = (ROOT / "design/force-v4" / (theme + "-v4.html")).read_text(encoding="utf-8")
+            self.assertNotIn('<div class="feature-info">', source)
+            self.assertNotIn('<span class="port-label">${p.title}</span>', source)
+        renderer = (ROOT / "tools/render_force_v4.py").read_text(encoding="utf-8")
+        self.assertIn(".feature-info,.release-badge,.recent-card .port-label{display:none!important}", renderer)
+
+    def test_boot_must_match_installed_version(self):
+        source = (ROOT / "game/core/updater/manager.lua").read_text(encoding="utf-8")
+        self.assertIn('tostring(j.to) ~= C.VERSION_NUM', source)
+        self.assertIn('Backup.journal_clear(C.APP_DIR)', source)
 
 if __name__ == "__main__":
     unittest.main()
