@@ -10,14 +10,13 @@ local RH, GAP, TOP, VISIBLE=58,6,50,5
 
 function S:enter()
   Themes.scan()
-  self.items={}
+  -- O atualizador/loja de temas permanece sempre como primeira opcao
+  -- em qualquer tema selecionado ou quantidade de temas instalados.
+  self.items={{download=true}}
   for _,th in ipairs(Themes.list) do self.items[#self.items+1]={theme=th} end
-  self.items[#self.items+1]={download=true}
+  -- Ao abrir ou voltar da loja, o atalho permanece visivel e selecionado.
   self.sel=1
-  for i,it in ipairs(self.items) do
-    if it.theme and it.theme.id==Themes.current then self.sel=i; break end
-  end
-  self.scroll=math.max(0,self.sel-VISIBLE)
+  self.scroll=0
   self.preview,self.preview_for=nil,nil
 end
 function S:resume() self:enter() end
