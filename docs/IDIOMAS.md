@@ -29,7 +29,7 @@ Trocar o idioma não mexe em downloads, histórico, ports, configuração do FTP
 
 ## Onde fica salvo
 
-Fica no arquivo `settings.txt`, na pasta de dados do app (`conf/love/r36sporthub/`). As linhas usam o formato `chave=valor`:
+Fica no arquivo `settings.txt`, na pasta de dados do app (`conf/` do R36SPORTSBR STORE). As linhas usam o formato `chave=valor`:
 
 ```
 disclaimer_ok=1
@@ -54,7 +54,7 @@ music=1
 - **A chave é o próprio texto em português.**
   - O código chama `L("Configurações")`.
   - Em pt-BR, o texto volta igual.
-  - Nos outros idiomas, volta a tradução. Sem tradução, volta o português.
+  - Nos outros idiomas, volta a tradução. No espanhol, quando uma chave ainda não tem tradução própria, usa o texto inglês de referência; se também não existir em inglês, mantém o português.
 - **Na hora de desenhar**, `G.text`, `G.text_fit`, `G.wrap` e `G.tag`, além de `Font:getWidth` e `getWrap`, passam o texto por `tr()`.
   - Um texto montado num idioma é trocado pelo do idioma atual.
   - Isso também vale para a versão em MAIÚSCULAS.
