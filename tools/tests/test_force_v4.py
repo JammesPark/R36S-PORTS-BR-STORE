@@ -12,11 +12,20 @@ class ForceV4Tests(unittest.TestCase):
                          'class="tile-grid"','TOP 5 DOWNLOADS','PORTS RECENTES'):
                 self.assertIn(part,src)
             self.assertEqual(src.count('class="tile'),7)  # 1 grid + 6 buttons
+            self.assertNotIn('<h2 class="page-title">INÍCIO</h2>',src)
+            self.assertNotIn('class="section-counter"',src)
+            self.assertIn('top:58px;width:418px;height:158px',src)
+            self.assertIn('.recent-card{height:106px;',src)
+            self.assertIn('.recent-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}',src)
 
     def test_force_dash_has_no_highlight_hero(self):
         lua=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
         self.assertNotIn("draw_hero",lua)
         self.assertNotIn('"EM DESTAQUE"',lua)
+        self.assertNotIn('txt(L("INÍCIO")',lua)
+        self.assertNotIn('txt("LAYOUT 640×480"',lua)
+        self.assertIn('panel(208,58,418,158',lua)
+        self.assertIn('local x,y,w,h=219+(i-1)*80,90,78,106',lua)
         self.assertNotIn('fn_zone="hero"',lua)
         self.assertIn('self.fn_zone=self.fn_zone or "tiles"',lua)
         self.assertIn("background_v4.png",lua)
@@ -25,14 +34,14 @@ class ForceV4Tests(unittest.TestCase):
         self.assertIn("Covers.get",lua)
         self.assertIn("if #out>=4 then return end",lua)
 
-    def test_sith_and_jedi_independent_101(self):
+    def test_sith_and_jedi_independent_102(self):
         j=json.loads((ROOT/"game/themes/forcejedi/theme.json").read_text())
         for side in ("jedi","sith"):
             d=json.loads((ROOT/"theme_packages"/("force"+side)/"theme.json").read_text())
             self.assertEqual(d["id"],"force"+side)
-            self.assertEqual(d["version"],"1.0.1")
+            self.assertEqual(d["version"],"1.0.2")
             self.assertEqual(d["style"]["layout"],"force")
-        self.assertEqual(j["version"],"1.0.1")
+        self.assertEqual(j["version"],"1.0.2")
         themes=(ROOT/"game/core/themes.lua").read_text()
         self.assertIn('M.FIRST = "forcejedi"',themes)
         for preserved in ("default","wiiblue","neongrid","pastel"):
