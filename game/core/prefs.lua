@@ -1,7 +1,7 @@
 -- =============================================================================
 --  Preferencias do usuario em settings.txt (pasta de dados do app), formato
 --  chave=valor, uma por linha. Mesmo arquivo ja usado pela musica.
---  Chaves: music (1/0), language (pt-BR|en|ru), disclaimer_ok (1)
+--  Chaves: music (1/0), language (pt-BR|en|es|ru), disclaimer_ok (1)
 -- =============================================================================
 local P = { data = nil }
 local FILE = "settings.txt"
