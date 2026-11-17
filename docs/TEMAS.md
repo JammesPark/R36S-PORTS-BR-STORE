@@ -164,3 +164,12 @@ Top 5 Downloads (y=242, h=188; capas 78x134) abaixo dos botoes, sem mudancas no 
 Abas `NOVOS` e `EM BREVE`, sem contador numerico nem selo sobre a capa.
 Indicadores centralizados com barra ativa longa, setas ao lado. HTML fonte em `design/force-v4/`, assets 640x480 e atlas selecionado 405x168 gerados via `tools/render_force_v4.py`.
 O layout geométrico usa `ui/force_dash.lua`; a versao 0.0.18-beta da STORE e necessaria para aplicar a nova geometria. Depois, assets de temas posteriores podem ser atualizados individualmente conforme o catalogo de temas.
+
+
+## Force Nexus V6 aprovado (0.0.19-beta; Jedi/Sith 1.0.5)
+
+- Atalhos inferiores da coluna esquerda alinhados com 14px de respiro inferior, estrela vazada permanente no Favoritos.
+- Titulo exibido: `R36S PORTS BR STORE HUB`, e `JEDI/SITH EDITION · v1.0.5` na fonte/cor do tema.
+- Setas graficas do carrossel removidas; L1/R1 e indicadores continuam funcionando.
+- Nova variacao de Top Downloads (`ui/force_ranking.lua`) na Central de Conteudo, com cinco miniaturas de capas reais e capa ampliada, restrita aos temas Force e respeitando a fonte do catalogo.
+- Os arquivos de referencia `design/force-v4/*.html` e o renderizador geram as novas previews e fundos de 640x480; a geometria dos atalhos e a tela de ranking pertencem ao Lua, exigindo STORE 0.0.19-beta. Temas 1.0.5 ficam disponiveis individualmente na Loja de Temas.

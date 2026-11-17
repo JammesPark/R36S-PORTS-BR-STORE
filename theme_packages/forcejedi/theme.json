@@ -1,8 +1,8 @@
 {
   "id": "forcejedi",
   "name": "Force Nexus — Jedi",
-  "description": "Jedi azul — menu superior compacto, Top 5 ampliado embaixo, aba NOVOS e carrossel sem numeração.",
-  "version": "1.0.4",
+  "description": "Jedi azul — layout V6 aprovado: atalhos alinhados, estrela Favoritos, sem setas, marca R36S PORTS BR STORE HUB e ranking com capas.",
+  "version": "1.0.5",
   "author": "R36SPORTSBR STORE",
   "preview": "preview.png",
   "colors": {
