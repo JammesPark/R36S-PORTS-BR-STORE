@@ -1,0 +1,9 @@
+name = "r36sportsbr-download-stats"
+main = "src/worker.mjs"
+compatibility_date = "2026-11-01"
+
+# Criar banco antes de publicar e substituir pelo ID verdadeiro.
+[[d1_databases]]
+binding = "DB"
+database_name = "r36sportsbr-download-stats"
+database_id = "SUBSTITUIR_PELO_DATABASE_ID"
