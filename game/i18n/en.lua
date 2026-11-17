@@ -3484,7 +3484,7 @@ return {
   ["PortMaster e runtimes"] = "PortMaster and runtimes",
   ["Instalar, atualizar e reparar o PortMaster e os runtimes dos ports."] = "Install, update and repair PortMaster and the ports' runtimes.",
   ["Relatório completo do console: sistema, armazenamento, memória RAM e PortMaster."] = "Full console report: system, storage, RAM and PortMaster.",
-  ["Idioma de todo o aplicativo: Português (Brasil), English e Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."] = "Language of the whole app: Português (Brasil), English and Русский. A opens the selection screen; the change applies right away, without restarting.",
+  ["Idioma de todo o aplicativo: Português (Brasil), English, Español e Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."] = "App language: Português (Brasil), English, Español and Русский. Press A to choose; changes apply immediately without restarting.",
   ["Cache (último baixado)"] = "Cache (last downloaded)",
   ["Jogos dos emuladores"] = "Emulator games",
   ["%d no console"] = "%d on the console",
