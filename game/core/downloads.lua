@@ -108,6 +108,7 @@ function D.enqueue(p, opts)
   end
   D.seq = D.seq + 1
   local e = { key = D.seq, pid = p.id, port = p, opts = opts or {}, name = p.name, section = p.section or "games",
+    catalog_source = require("core.catalog").catalog_source(),
     state = "waiting", total = p.size, dl_total = p.size, done = 0, date = os.date("%d/%m/%Y %H:%M"),
     op = D.op_label(opts, p.section)
       .. ((opts and opts.dest_dir == "/roms2/ports") and " • SD2"
@@ -229,6 +230,16 @@ function D.on_finished(j)
     if t1 > e.dl_t0 then e.avg = e.dl_total / (t1 - e.dl_t0) end
   end
   e.date = os.date("%d/%m/%Y %H:%M")
+  -- So jogos baixados pela STORE e finalizados com sucesso entram no
+  -- contador. Instalacao local, utilitarios e operacoes externas nao contam.
+  if j.result == "done" and not e.ext and e.port and e.section == "games"
+      and not (e.opts and e.opts.local_file)
+      and e.stages.download and e.stages.download.state == "ok" then
+    local ok, err = pcall(function()
+      return require("core.download_stats").record(e.catalog_source or "r36sbr", e.pid)
+    end)
+    if not ok then U.log("estatisticas: falha de registro:", tostring(err)) end
+  end
   save()
 end
 
