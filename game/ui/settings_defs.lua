@@ -609,12 +609,13 @@ local function cpu_text()
   return #t > 0 and table.concat(t, "  •  ") or SysInfo.NA
 end
 local function resolution_text()
+  -- A resolucao do framebuffer ativo e mais fiel que o primeiro modo DRM.
+  local display = require("core.display")
+  if display.detected then return display.label() end
   local m = U.capture("cat /sys/class/drm/card*-*/modes 2>/dev/null | head -n 1") or ""
   m = m:match("(%d+x%d+)")
   if m then return m end
-  local okd, w, h = pcall(love.window.getDesktopDimensions)
-  if okd and w and w > 0 then return w .. "x" .. h end
-  return SysInfo.NA
+  return display.label()  -- fallback do Hub: 640x480
 end
 
 -- ---------------------------------------------------------------------------
@@ -667,8 +668,8 @@ local console = {
       { kind = "info", label = L("Dispositivo"), desc = L("Modelo informado pelo sistema."), value = function() return r.model end },
       { kind = "info", label = L("Processador"), desc = L("Processador informado pelo sistema (nome identificado pelo Analisador de Console, quando já usado)."),
         value = function() if not scr.cpu then scr.cpu = cpu_text() end return scr.cpu end },
-      { kind = "info", label = L("Resolução da tela"), desc = L("Resolução informada pelo sistema de vídeo."),
-        value = function() if not scr.res then scr.res = resolution_text() end return scr.res end },
+      { kind = "info", label = L("Resolução da tela"), desc = L("Resolução física detectada automaticamente pelo LÖVE/SDL2; interface ajustada sem distorcer."),
+        value = function() return resolution_text() end },
       { kind = "info", label = L("Arquitetura"), desc = L("Arquitetura do processador."), value = function() return r.arch end },
       { kind = "info", label = L("Sistema"), desc = L("Sistema operacional (firmware) instalado."),
         value = function()
