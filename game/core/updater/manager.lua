@@ -237,7 +237,7 @@ function M.on_boot()
   end
   local j = Backup.journal_read(C.APP_DIR)
   if j then
-    if (j.state == "booting" or j.state == "pending") and j.to and tostring(j.to) ~= C.VERSION_NUM then
+    if (j.state == "booting" or j.state == "pending") and (not j.to or require("core.updater.rules").compare(tostring(j.to), C.VERSION_NUM) ~= 0) then
       -- Nao confirmar uma atualizacao se o launcher iniciou um game.love antigo.
       -- O diario fica intacto para que o launcher restaure o backup com seguranca.
       U.log("Atualizações: VERSAO INCORRETA; esperado", tostring(j.to), "executando", C.VERSION_NUM)
@@ -250,7 +250,7 @@ function M.on_boot()
       -- novidades da versao que acabou de abrir (mostradas depois do aviso inicial)
       local okr, txt = pcall(love.filesystem.read, NOTES_FILE)
       local n = okr and txt and require("lib.json").decode(txt) or nil
-      if type(n) == "table" and tostring(n.to) == C.VERSION_NUM and M.has_notes(n) then M.boot_notes = n end
+      if type(n) == "table" and require("core.updater.rules").compare(tostring(n.to), C.VERSION_NUM) == 0 and M.has_notes(n) then M.boot_notes = n end
       -- sem o arquivo de notas (ex.: instalada por uma versao anterior do hub):
       -- le as notas direto do manifesto do pacote que ficou na pasta update
       if not M.boot_notes and j.package and j.origin ~= "backup" and not j.package:find("/", 1, true) then
@@ -260,7 +260,7 @@ function M.on_boot()
           local tool = fmt and M.tools()[fmt]
           if not tool then return end
           local m = require("core.updater.rules").parse_manifest(Formats.cat(tool, path, "update_manifest.json", 2 * 1024 * 1024))
-          if m and m.version == C.VERSION_NUM and M.has_notes(m) then
+          if m and require("core.updater.rules").compare(m.version, C.VERSION_NUM) == 0 and M.has_notes(m) then
             M.boot_notes = { to = m.version, to_label = m.version_label, description = m.description, changes = m.changes, fixes = m.fixes }
           end
         end)
