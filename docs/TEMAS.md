@@ -260,3 +260,20 @@ se desloca junto e os avisos de atualização respeitam a nova posição.
 O HTML dos temas Force também foi atualizado com 60px de margem após o
 ícone, para correspondência com a renderização Lua em 640x480.
 A logo oficial com bandeira brasileira não foi substituída.
+
+
+## Logo oficial completa e sincronizacao geral (STORE 0.0.26-beta; Jedi/Sith 1.0.11)
+
+O arquivo `tools/brand/logo_oficial_cloud.webp` e agora a arte completa
+aprovada de **1000x298** com BR prateado e pequena bandeira brasileira.
+O `logo_header.png` exibe a marca inteira em **140x40**, com
+letterbox e proporcao **3,36:1**. Nao existe mais o recorte `logo.crop(...0.29)`
+para o cabecalho; o recorte do console continua apenas no icone do launcher.
+Os nomes das telas comecam depois da largura efetivamente desenhada.
+
+O game.love leva todos os temas incluidos (Jedi, Padrao, Neon Grid, Wii Blue,
+Pastel). O build tambem inclui `theme_updates/forcesith` para atualizar
+automaticamente o Sith quando ele **ja estiver instalado**; temas opcionais nao
+sao instalados sem escolha do usuario, nem rebaixados quando a copia local for
+mais recente. A versao de `theme.json` e gravada por ultimo para permitir
+nova tentativa caso a copia dos assets falhe.
