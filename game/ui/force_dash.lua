@@ -212,7 +212,7 @@ local function head(S,self,P,templ)
   local lw=G.logo(14,2,"header",1)
   -- A marca horizontal 3,36:1 e desenhada inteira, incluindo BR/bandeira.
   -- O texto inicia somente apos o comprimento REAL calculado da imagem.
-  local tx=math.max(180,14+(lw or 0)+22)
+  local tx=math.max(196,14+(lw or 0)+32)
   txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
   local Themes=require("core.themes")
   local def=Themes.by_id and Themes.by_id[Themes.current]
