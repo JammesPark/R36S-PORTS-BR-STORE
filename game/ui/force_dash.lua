@@ -260,27 +260,8 @@ local function recent_slide(self,P)
       lg.circle("fill",x+w*.86,y+45,55)
       Icons.draw("games",x+55,y+64,P.label,46/24)
     end
-    -- Gradiente para garantir contraste com a capa original do catalogo.
-    for i=0,21 do
-      local yy=y+95+math.floor(i*105/22)
-      color(P.bg,math.min(.93,(i/21)*.88))
-      lg.rectangle("fill",x,yy,w,6)
-    end
-    local soon=self.fn_tab=="breve"
-    -- Sem selo NOVO sobre a capa, como no HTML V3 aprovado.
-    txt(soon and "LANÇAMENTO FUTURO" or "ADICIONADO AO CATÁLOGO",
-      x+12,y+113,9,P.label,true,139)
-    local f=font(17,true)
-    local upper=string.upper(tostring(p.name or ""))
-    local _,lines=f:getWrap(upper,137)
-    local count=math.min(3,#lines)
-    local sy=y+169-count*17
-    for i=1,count do
-      G.text_fit(f,lines[i],x+12,sy+(i-1)*17,137,P.text)
-    end
-    local sub=fmt_date(item.date)
-    if sub=="" then sub=tostring(p.category or "") end
-    txt(sub,x+12,y+178,10,P.subtle,false,137)
+    -- A vitrine mostra somente a arte do jogo, sem titulo, data ou selo.
+
   else
     gradient(x,y,w,h,P.side1,P.poster)
     if self.fn_tab=="breve" then
@@ -389,11 +370,6 @@ local function top(self,P,templ)
     G.rect(x,y,w,h,P.poster,6)
     G.clip(x+1,y+1,w-2,h-2)
     cover(p,x+1,y+1,w-2,h-2,P)
-    for k=0,13 do
-      local yy=y+90+k*3
-      color(P.bg,.10+k*.061)
-      lg.rectangle("fill",x,yy,w,3)
-    end
     G.unclip()
     G.frame(x,y,w,h,on and P.selectline or P.sideedge,6,on and 2 or 1)
     if on then G.frame(x-1,y-1,w+2,h+2,P.accent,6,1,.40) end
@@ -401,11 +377,7 @@ local function top(self,P,templ)
     G.frame(x+5,y+6,20,14,P.label,4,1)
     txt(string.format("%02d",i),x+7,y+8,9,P.text,true)
     if p then
-      local f=font(9,true)
-      local rows=wrap_text(p.name,f,w-10,2)
-      for k=1,#rows do
-        G.text_fit(f,rows[k],x+5,y+126-(#rows-k+1)*10,w-10,P.text)
-      end
+      -- Sem nome: exibimos somente a capa, posição e total de downloads.
       txt(tostring(item.downloads or 0).."↓",x+51,y+7,9,P.text,true,22)
     else
       if limit==0 and i==1 then

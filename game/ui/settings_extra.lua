@@ -1002,7 +1002,24 @@ function X.about_category()
         on_a = function() App.push("about") end },
       { kind = "action", label = L("Licenças"),
         desc = L("GNU GPL-3.0 e licenças dos componentes de terceiros."),
-        on_a = function() App.push("files", { path = C.APP_DIR .. "/licenses" }) end },
+        on_a = function()
+          -- Lista de leitura: sem navegador, exclusao ou operacoes de arquivos.
+          -- O B da tela infolist faz App.pop() para a categoria Sobre.
+          App.push("infolist", {
+            title = L("Licenças"),
+            sub = L("Licenças e avisos preservados"),
+            items = {
+              { tag = "GPL", text = "GNU GPL-3.0", sub = L("Licença do código derivado") },
+              { tag = "7-Zip", text = "7-Zip", sub = L("GNU LGPL e restrições unRAR aplicáveis") },
+              { tag = "LÖVE", text = "LÖVE 2D", sub = L("Licenças dos componentes do motor") },
+              { tag = "Lua", text = "LuaQRCode", sub = L("Licença do componente QR Code") },
+              { tag = "FONT", text = "Inter", sub = L("Licenças da fonte Inter") },
+              { tag = "FONT", text = "Chakra Petch", sub = "SIL Open Font License" },
+              { tag = "FONT", text = "Press Start 2P", sub = "SIL Open Font License" },
+              { tag = "INFO", text = L("Avisos de autoria"), sub = "NOTICE.md — Lag do Lira e componentes de terceiros" },
+            },
+          })
+        end },
       { kind = "action", label = L("Aviso importante"),
         desc = L("O aviso legal mostrado ao abrir o hub: jogos, ports e BIOS pertencem aos seus autores."),
         on_a = function() App.push("disclaimer", { view_only = true }) end },
