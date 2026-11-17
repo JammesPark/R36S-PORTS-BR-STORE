@@ -135,7 +135,8 @@ end
 
 -- Nao remove temas inclusos, em uso, nem pastas com conteudo desconhecido.
 local ALLOWED = { ["theme.json"]=true, ["preview.png"]=true, ["logo_header.png"]=true,
-  ["logo_menu.png"]=true, ["logo_splash.png"]=true, ["logo_about.png"]=true }
+  ["logo_menu.png"]=true, ["logo_splash.png"]=true, ["logo_about.png"]=true,
+  ["background_v4.png"]=true, ["selected_tiles_v4.png"]=true }
 function M.remove(id)
   local th = Themes.by_id and Themes.by_id[id]
   if not th or th.builtin then return false, "Tema incluso não pode ser removido" end

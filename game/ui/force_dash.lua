@@ -1,191 +1,454 @@
--- Force Nexus Jedi/Sith (640x480): porta os conceitos HTML V4 ao LÖVE.
--- Os dados do carrossel, ranking e botoes sao reais, nunca mockados.
+-- =============================================================================
+-- FORCE NEXUS (Jedi/Sith) — reproducao do HTML V4 aprovado, em 640x480.
+-- Referencia: NEON_GRID_JEDI/SITH_CONCEITO_V4_640x480.html
+-- SEM vitrine "Em destaque": a tela possui somente carrossel vertical real,
+-- Top 5 real, 6 atalhos e rodape. Nao altera nenhum outro layout.
+-- =============================================================================
 local L=require("lib.i18n").L
 local T=require("ui.theme")
 local G=require("ui.gfx")
-local U=require("lib.util")
 local C=require("config")
 local Catalog=require("core.catalog")
 local Covers=require("core.covers")
 local Stats=require("core.download_stats")
 local Icons=require("ui.icons")
+local Clock=require("core.clock")
 local lg=love.graphics
 local M={}
-local LINKS={
+local TEMPLATE={id=nil,image=nil,tiles=nil,quads=nil,stamp=nil}
+local function draw_template()
+  local Themes=require("core.themes")
+  local id=Themes.current
+  local theme=Themes.by_id and Themes.by_id[id]
+  local path=theme and (theme.dir.."/background_v4.png") or nil
+  local tilepath=theme and (theme.dir.."/selected_tiles_v4.png") or nil
+  local info=path and love.filesystem.getInfo(path,"file") or nil
+  local stamp=info and info.modtime or 0
+  if id~=TEMPLATE.id or TEMPLATE.stamp~=stamp then
+    if TEMPLATE.image and TEMPLATE.image.release then TEMPLATE.image:release() end
+    if TEMPLATE.tiles and TEMPLATE.tiles.release then TEMPLATE.tiles:release() end
+    TEMPLATE.id,TEMPLATE.stamp,TEMPLATE.image,TEMPLATE.tiles,TEMPLATE.quads=id,stamp,nil,nil,nil
+    if info then
+      local ok,img=pcall(lg.newImage,path)
+      if ok and img then
+        img:setFilter("linear","linear")
+        TEMPLATE.image=img
+      end
+    end
+    if tilepath and love.filesystem.getInfo(tilepath,"file") then
+      local ok,img=pcall(lg.newImage,tilepath)
+      if ok and img and img:getWidth()==402 and img:getHeight()==196 then
+        img:setFilter("linear","linear")
+        TEMPLATE.tiles=img
+        TEMPLATE.quads={}
+        for i=1,6 do
+          TEMPLATE.quads[i]=lg.newQuad(((i-1)%3)*134,math.floor((i-1)/3)*98,
+            134,98,402,196)
+        end
+      elseif ok and img and img.release then img:release() end
+    end
+  end
+  if TEMPLATE.image then
+    lg.setColor(1,1,1,1)
+    lg.draw(TEMPLATE.image,0,0)
+    return true
+  end
+  return false
+end
+local LINK={
   {id="installed",label=L("Meus Ports"),icon="set_myports"},
   {id="favorites",label=L("Favoritos"),icon="set_favorites"},
   {id="downloads",label=L("Downloads"),icon="download"},
 }
-local TILES={
+local TILE={
   {id="store",label=L("Central de Conteúdo"),icon="set_store"},
   {id="library",label=L("Biblioteca"),icon="games"},
   {id="categories",label=L("Categorias"),icon="set_grid"},
   {id="settings",label=L("Configurações"),icon="settings"},
-  {id="about",label=L("Sobre"),icon="set_about"},
+  {id="about",label=L("Sobre o Projeto"),icon="set_about"},
   {id="exit",label=C.OS_MODE and L("Energia") or L("Sair"),icon="set_exit"},
 }
-local function recent_ports()
+local function hex(s) return T.parse_hex(s) end
+local function skin()
+  if require("core.themes").current=="forcesith" then
+    return {
+      name="SITH", bg=hex("#090609"), header=hex("#0F090E"), side1=hex("#42101E"),
+      side2=hex("#180810"), side3=hex("#340A1B"), sideedge=hex("#9F2841"),
+      rank1=hex("#40101F"), rank2=hex("#160811"), rankedge=hex("#92263D"),
+      tile1=hex("#3B1020"), tile2=hex("#1E0A13"), tileedge=hex("#8C2B41"),
+      select1=hex("#F5002E"), select2=hex("#B80028"), selectline=hex("#FF6973"),
+      glow=hex("#F5002E"), accent=hex("#FF1744"), label=hex("#FF6973"),
+      text=hex("#FFF0F1"), subtle=hex("#C09AA4"), faint=hex("#906875"),
+      footer=hex("#0D070B"), poster=hex("#230A15"),
+      index=hex("#620D24"), shadow=hex("#000000")
+    }
+  end
+  return {
+    name="JEDI", bg=hex("#081522"), header=hex("#071827"), side1=hex("#1D3B55"),
+    side2=hex("#0D1B2C"), side3=hex("#133049"), sideedge=hex("#386688"),
+    rank1=hex("#1B3951"), rank2=hex("#0C1E30"), rankedge=hex("#376D92"),
+    tile1=hex("#1C3951"), tile2=hex("#112439"), tileedge=hex("#365E7A"),
+    select1=hex("#266DB5"), select2=hex("#214A84"), selectline=hex("#81DFFF"),
+    glow=hex("#349FFF"), accent=hex("#5FD0FF"), label=hex("#B0E9FF"),
+    text=hex("#F1F9FF"), subtle=hex("#A3C7D8"), faint=hex("#729CAD"),
+    footer=hex("#071A2A"), poster=hex("#0C2134"),
+    index=hex("#09354C"), shadow=hex("#000000")
+  }
+end
+local FONTS={}
+local function font(px,bold)
+  local key=(bold and "b" or "r")..px
+  if FONTS[key] then return FONTS[key] end
+  local path=bold and "assets/fonts/Inter-SemiBold-Cyrillic.otf"
+    or "assets/fonts/Inter-Regular-Cyrillic.otf"
+  local ok,res=pcall(lg.newFont,path,px)
+  if ok and res then
+    res:setFilter("linear","linear")
+    -- Fallback para glifos ausentes em fontes locais, inclusive PT-BR.
+    pcall(function() res:setFallbacks(bold and T.f.bodyb or T.f.body) end)
+    FONTS[key]=res
+  else
+    FONTS[key]=T.text_font(bold and "bodyb" or "body",px)
+  end
+  return FONTS[key]
+end
+local function color(c,alpha)
+  if alpha then lg.setColor(c[1],c[2],c[3],alpha) else lg.setColor(c) end
+end
+local function mix(a,b,t)
+  return {a[1]*(1-t)+b[1]*t,a[2]*(1-t)+b[2]*t,a[3]*(1-t)+b[3]*t,1}
+end
+local function gradient(x,y,w,h,one,two,steps)
+  steps=steps or 18
+  for i=0,steps-1 do
+    local yy=y+math.floor(h*i/steps)
+    local last=y+math.floor(h*(i+1)/steps)
+    G.rect(x,yy,w,last-yy,mix(one,two,(i+.5)/steps))
+  end
+end
+local function panel(x,y,w,h,a,b,edge,selected,P,rad)
+  local rr=rad or 9
+  G.rect(x+1,y+3,w,h,P.shadow,rr,.35)
+  G.rect(x,y,w,h,b,rr)
+  -- Gradiente CSS do HTML V4; moldura arredondada e contorno precisos.
+  gradient(x+2,y+2,w-4,h-4,a,b,22)
+  G.frame(x,y,w,h,selected and P.selectline or edge,rr,selected and 2 or 1)
+  if selected then
+    for i=3,1,-1 do G.frame(x-i,y-i,w+2*i,h+2*i,P.glow,rr+i,1,.05) end
+  end
+end
+local function txt(s,x,y,px,c,bold,maxw)
+  local f=font(px,bold)
+  if maxw then G.text_fit(f,s,x,y,maxw,c)
+  else G.text(f,s,x,y,c) end
+end
+local function background(P)
+  G.rect(0,0,640,480,P.bg)
+  -- Halo radial semelhante ao HTML; baixo custo e sem textura externa.
+  for i=12,1,-1 do
+    local k=i/12
+    color(P.accent,.0065)
+    lg.ellipse("fill",552,89,244*k,171*k,28)
+    color(P.accent,.0048)
+    lg.ellipse("fill",12,408,190*k,153*k,28)
+  end
+end
+local function current_recent()
   local out,seen={},{}
   local function add(id)
-    local p=Catalog.by_id[id]
-    if p and not p.builtin and not seen[id] then
-      seen[id]=true;out[#out+1]=p
+    if #out>=4 then return end -- O HTML V4 exibe quatro posicoes no carrossel.
+    local p=Catalog.by_id and Catalog.by_id[id]
+    if p and p.section=="games" and not p.builtin and not seen[id] then
+      seen[id]=true
+      out[#out+1]=p
     end
   end
   for id in (require("core.prefs").get("recent_ports") or ""):gmatch("[^,]+") do add(id) end
-  local data=require("core.manifest").data or {}
   local installed={}
-  for id,rec in pairs(data) do installed[#installed+1]={id=id,date=rec.date or ""} end
-  table.sort(installed,function(a,b)return a.date>b.date end)
-  for _,rec in ipairs(installed) do add(rec.id) end
-  if #out==0 then
-    -- Primeira abertura: lista ports reais do catalogo, nao nomes ficticios.
-    for _,p in ipairs(Catalog.ports) do if p.section=="games" then add(p.id) end end
+  for id,rec in pairs(require("core.manifest").data or {}) do
+    installed[#installed+1]={id=id,date=tostring(rec.date or "")}
   end
+  table.sort(installed,function(a,b) return a.date>b.date end)
+  for _,v in ipairs(installed) do add(v.id) end
+  -- Sem inventar historico: se nunca houve jogo aberto, mostra somente uma
+  -- mensagem de vazio. O ranking e as capas nao utilizam exemplos falsos.
   return out
 end
-local function cover(p,x,y,w,h)
-  G.cover(Covers.get(p),p,x,y,w,h,Covers.is_loading(p),App.t)
+local function recent_move(self,n)
+  local list=self.fn_recent or {}
+  if #list==0 then return end
+  self.fn_i=((self.fn_i or 1)-1+n)%#list+1
+  self.fn_elapsed=0
 end
-local function panel(x,y,w,h,selected)
-  G.rect(x+2,y+3,w,h,T.c.shadow,8)
-  G.rect(x,y,w,h,selected and T.c.bg3 or T.c.bg1,8,.98)
-  G.frame(x,y,w,h,selected and (T.style.focus or T.c.accent) or T.c.line,8,selected and 2 or 1)
-end
-function M.update(S,self,dt)
-  if self.dash_dirty or not self.fn_recent then
-    self.fn_recent=recent_ports()
-    self.fn_i=math.min(self.fn_i or 1,math.max(1,#self.fn_recent))
-    self.dash_dirty=false
-  end
+function M.update(_,self,dt)
   local source=Catalog.catalog_source()
-  if self.fn_source~=source then
+  if self.dash_dirty or not self.fn_recent or self.fn_source~=source then
+    self.fn_recent=current_recent()
+    self.fn_i=math.min(self.fn_i or 1,math.max(#self.fn_recent,1))
     self.fn_source=source
+    self.dash_dirty=false
+    self.fn_elapsed=0
     Stats.refresh_top(source)
   end
-  self.fn_zone=self.fn_zone or "hero"
-  self.fn_link=self.fn_link or 1
+  self.fn_zone=self.fn_zone or "tiles" -- HTML V4: Central de Conteudo selecionada
   self.fn_tile=self.fn_tile or 1
+  self.fn_link=self.fn_link or 1
   self.fn_top=self.fn_top or 1
-end
-local function draw_head(S,self)
-  G.rect(8,6,624,42,T.c.bg1,6,.95)
-  G.frame(8,6,624,42,T.c.line,6)
-  local width=G.logo(16,10,"header")
-  local th=require("core.themes").by_id[require("core.themes").current]
-  local label=th and th.name or "Force Nexus"
-  G.text_fit(T.f.bodyb,label,20+width,13,222,T.c.text)
-  G.text(T.f.pix8,C.VERSION,20+width,31,T.c.faint)
-  local bw=S.draw_battery(self,17,T.W-19)
-  local wx=T.W-19-bw-27
-  local _,wc,off=S.wifi_state()
-  S.wifi_icon(wx,16,wc,off)
-  local clk=require("core.clock").time()
-  G.text(T.f.small,clk,wx-63,20,T.c.text)
-end
-local function draw_left(S,self)
-  local x,y,w,h=14,55,183,383
-  panel(x,y,w,h,self.fn_zone=="recent")
-  G.text(T.f.pix8,L("PORTS RECENTES"),x+12,y+13,T.c.accent)
-  local arr=self.fn_recent or {}
-  local p=arr[self.fn_i or 1]
-  if p then
-    local cx=x+43
-    cover(p,cx,y+37,98,131)
-    if self.fn_zone=="recent" then G.frame(cx-2,y+35,102,135,T.c.accent,5,2) end
-    G.text_fit(T.f.bodyb,p.name,x+10,y+177,w-20,T.c.text)
-    G.text_fit(T.f.small,p.category or "",x+10,y+197,w-20,T.c.dim)
-  else
-    G.text(T.f.small,L("Nenhum port recente"),x+14,y+120,T.c.dim,"center",w-28)
-  end
-  G.text(T.f.bodyb,"<",x+15,y+116,T.c.accent)
-  G.text(T.f.bodyb,">",x+w-28,y+116,T.c.accent)
-  local frac=(self.fn_i or 1).."/"..math.max(1,#arr)
-  G.text(T.f.small,frac,x+10,y+221,T.c.faint,"center",w-20)
-  G.text(T.f.pix8,L("ATALHOS"),x+12,y+249,T.c.accent2)
-  for i,it in ipairs(LINKS) do
-    local yy=y+272+(i-1)*30
-    local on=self.fn_zone=="links" and self.fn_link==i
-    if on then G.rect(x+6,yy-4,w-12,27,T.c.bg3,4);G.frame(x+6,yy-4,w-12,27,T.c.accent,4) end
-    Icons.draw(it.icon,x+15,yy,on and T.c.accent or T.c.dim,19/24)
-    G.text_fit(T.f.bodyb,it.label,x+43,yy-1,w-50,on and T.c.text or T.c.dim)
+  self.fn_elapsed=(self.fn_elapsed or 0)+(dt or 0)
+  if self.fn_elapsed>=5.5 and #self.fn_recent>1 and (not App.animations or App.animations()) then
+    recent_move(self,1)
   end
 end
-local function hero(self)
-  local f=self.featured and self.featured[self.feat_i]
-  if f then return f end
-  return self.fn_recent and self.fn_recent[1] or nil
+local function battery(x,y,P)
+  local b=require("core.battery").get()
+  local fraction=(b and b.ok and tonumber(b.pct)) and math.max(0,math.min(1,b.pct/100)) or .45
+  G.frame(x,y,26,12,P.label,3,1)
+  G.rect(x+26,y+4,2,4,P.label,1)
+  G.rect(x+3,y+3,math.floor(20*fraction),6,P.accent,2)
+  if b and b.charging then txt("+",x+7,y-3,10,P.text,true) end
 end
-local function draw_hero(S,self)
-  local x,y,w,h=210,81,416,126
-  local selected=self.fn_zone=="hero"
-  panel(x,y,w,h,selected)
-  local p=hero(self)
-  G.text_fit(T.f.pix8,L("EM DESTAQUE"),x+136,y+13,w-150,T.c.accent)
-  if not p then
-    G.text_fit(T.f.bodyb,L("Escolha um jogo no catálogo"),x+24,y+59,w-48,T.c.text)
-    return
+local function head(S,self,P,templ)
+  if not templ then
+    G.rect(0,0,640,46,P.header)
+    G.rect(0,45,640,1,P.sideedge)
+    local lw=G.logo(14,6,"header",1)
+    local tx=70
+    if lw and lw>54 then tx=18+lw end
+    txt("R36SPORTSBR STORE",tx,11,11,P.text,true,235)
+    txt(P.name.." EDITION",tx,27,9,P.label,true,220)
   end
-  G.clip(x+7,y+7,113,h-14)
-  cover(p,x+7,y+7,113,151)
-  G.unclip()
-  G.text_fit(T.f.h3,p.name,x+136,y+35,w-152,T.c.text)
-  G.text_fit(T.f.small,p.category or "",x+136,y+65,w-152,T.c.dim)
-  G.text_fit(T.f.small,L("A  •  Ver detalhes"),x+136,y+93,w-152,T.c.accent2)
+  local clock=Clock.time()
+  txt(clock,519,16,11,P.text,true,50)
+  local _,c,off=S.wifi_state()
+  S.wifi_icon(568,13,c,off)
+  battery(601,17,P)
 end
-local function draw_top(self)
-  local x,y,w,h=210,215,416,119
-  panel(x,y,w,h,self.fn_zone=="top")
-  G.text(T.f.pix8,L("TOP 5 DOWNLOADS"),x+12,y+10,T.c.accent)
-  local list=Stats.get_top(Catalog.catalog_source()) or {}
-  if #list==0 then
-    G.text(T.f.body,L("Nenhum download confirmado ainda"),x+20,y+65,T.c.dim)
-    return
-  end
-  for i=1,math.min(5,#list) do
-    local item=list[i]
-    local p=item and Catalog.by_id[item.port_id]
-    local cx=x+12+(i-1)*80
-    if p then
-      cover(p,cx,y+28,55,65)
+local function recent_slide(self,P)
+  local x,y,w,h=26,91,160,200
+  G.rect(x,y,w,h,P.poster,8)
+  local rec=(self.fn_recent or {})[self.fn_i]
+  G.clip(x+1,y+1,w-2,h-2)
+  if rec then
+    local img=Covers.get(rec)
+    if img then
+      -- A capa preenche o carrossel vertical; sem cortinhos ou miniatura central.
+      local iw,ih=img:getDimensions()
+      local scale=math.max(w/iw,h/ih)
+      color(hex("#FFFFFF"))
+      lg.draw(img,x+(w-iw*scale)/2,y+(h-ih*scale)/2,0,scale,scale)
     else
-      G.rect(cx,y+28,55,65,T.c.bg2,4)
-      G.text(T.f.small,tostring(i),cx,y+43,T.c.faint,"center",55)
+      gradient(x,y,w,h,P.side1,P.poster)
+      color(P.accent,.16)
+      lg.circle("fill",x+w*.86,y+45,55)
+      Icons.draw("games",x+55,y+64,P.label,46/24)
     end
-    local selected=self.fn_zone=="top" and self.fn_top==i
-    if selected then G.frame(cx-2,y+26,59,69,T.c.accent,4,2) end
-    local total=tostring(item.downloads or 0)
-    G.text(T.f.pix8,tostring(i)..". "..total,cx+2,y+98,selected and T.c.accent or T.c.dim)
+    -- Degrade escuro como no poster HTML, garantindo legibilidade.
+    for i=0,21 do
+      local yy=y+95+math.floor(i*105/22)
+      color(P.bg,math.min(.93,(i/21)*.88))
+      lg.rectangle("fill",x,yy,w,6)
+    end
+    local n=math.min(#(self.fn_recent or {}),99)
+    txt(string.format("PORT RECENTE · %02d",math.min(self.fn_i,n)),x+12,y+105,9,P.label,true,142)
+    local f=font(17,true)
+    local upper=string.upper(tostring(rec.name or ""))
+    local _,lines=f:getWrap(upper,137)
+    -- Nome em caixa alta, ate tres linhas; sobe o bloco quando for longo.
+    local count=math.min(3,#lines)
+    local line_h=17
+    local sy=y+163-count*line_h
+    for i=1,count do
+      G.text_fit(f,lines[i],x+12,sy+(i-1)*line_h,137,P.text)
+    end
+    local sub=tostring(rec.category or "")
+    txt(sub~="" and sub or L("Port recente"),x+12,y+179,10,P.subtle,false,137)
+  else
+    gradient(x,y,w,h,P.side1,P.poster)
+    txt(L("NENHUM PORT"),x+12,y+82,14,P.text,true,138)
+    txt(L("RECENTE"),x+12,y+100,14,P.text,true,138)
+    txt(L("Abra um jogo para"),x+12,y+158,10,P.subtle,false,138)
+    txt(L("exibir aqui"),x+12,y+171,10,P.subtle,false,138)
+  end
+  G.unclip()
+  G.frame(x,y,w,h,P.accent,8,self.fn_zone=="recent" and 2 or 1)
+end
+local function shortcuts(self,P,templ)
+  if not templ then txt(L("ATALHOS"),26,335,11,P.text,true) end
+  for i,it in ipairs(LINK) do
+    local x,y,w,h=26,356+(i-1)*24,160,23
+    local on=self.fn_zone=="links" and self.fn_link==i
+    if on then G.rect(x,y,w,h,P.rank1,5);G.frame(x,y,w,h,P.accent,5,1) end
+    if on or not templ then
+      Icons.draw(it.icon,x+6,y+4,P.accent,15/24)
+      txt(it.label,x+32,y+5,10,on and P.text or P.subtle,true,123)
+    end
   end
 end
-local function draw_tiles(self)
-  local x,y,w,h,gap=210,342,133,43,8
-  for i,it in ipairs(TILES) do
+local function left(self,P,templ)
+  if not templ then
+    panel(14,54,182,382,P.side1,P.side2,P.sideedge,false,P,12)
+    txt(L("PORTS RECENTES"),26,71,11,P.label,true)
+  end
+  recent_slide(self,P)
+  local len=#(self.fn_recent or {})
+  txt(string.format("%02d / %02d",len>0 and self.fn_i or 0,len),26,307,9,P.label,true)
+  local dots=math.min(6,len)
+  if dots>0 then
+    for i=1,dots do
+      local active=i==self.fn_i
+      G.rect(75+(i-1)*13,309,active and 16 or 7,4,
+        active and P.accent or P.faint,3)
+    end
+  end
+  if not templ then
+    for i,symbol in ipairs({"←","→"}) do
+      local xx=141+(i-1)*25
+      G.rect(xx,301,21,22,P.rank2,5)
+      G.frame(xx,301,21,22,P.label,5,1)
+      txt(symbol,xx+5,304,12,P.text,true)
+    end
+  end
+  shortcuts(self,P,templ)
+end
+local function wrap_text(text,font_,width,maxlines)
+  local _,lines=font_:getWrap(tostring(text or ""),width)
+  local out={}
+  for i=1,math.min(maxlines,#lines) do out[i]=lines[i] end
+  return out
+end
+local function cover(p,x,y,w,h,P)
+  if not p then
+    gradient(x,y,w,h,P.side1,P.poster)
+    txt("—",x+27,y+28,20,P.faint,true)
+    return
+  end
+  local image=Covers.get(p)
+  if image then
+    local iw,ih=image:getDimensions()
+    local scale=math.max(w/iw,h/ih)
+    G.clip(x,y,w,h)
+    color(hex("#FFFFFF"))
+    lg.draw(image,x+(w-iw*scale)/2,y+(h-ih*scale)/2,0,scale,scale)
+    G.unclip()
+  else
+    gradient(x,y,w,h,P.side1,P.poster)
+    Icons.draw("games",x+18,y+24,P.label,40/24)
+  end
+end
+local function top(self,P,templ)
+  if not templ then
+    panel(208,92,418,124,P.rank1,P.rank2,P.rankedge,false,P,11)
+    txt("TOP 5 DOWNLOADS",221,105,11,P.text,true)
+    txt(L("5 CAPAS · 1 LINHA"),534,106,9,P.subtle,false,85)
+  end
+  local ranked=Stats.get_top(Catalog.catalog_source()) or {}
+  local limit=math.min(5,#ranked)
+  for i=1,5 do
+    local item=ranked[i]
+    local p=item and Catalog.by_id and Catalog.by_id[item.port_id]
+    local x,y,w,h=221+(i-1)*80,125,74,82
+    local on=self.fn_zone=="top" and self.fn_top==i
+    G.rect(x,y,w,h,P.poster,6)
+    G.clip(x+1,y+1,w-2,h-2)
+    cover(p,x+1,y+1,w-2,h-2,P)
+    for k=0,9 do
+      local yy=y+52+k*3
+      color(P.bg,.11+k*.077)
+      lg.rectangle("fill",x,yy,w,3)
+    end
+    G.unclip()
+    G.frame(x,y,w,h,on and P.selectline or P.sideedge,6,on and 2 or 1)
+    if on then G.frame(x-1,y-1,w+2,h+2,P.accent,6,1,.40) end
+    G.rect(x+5,y+6,20,14,P.index,4)
+    G.frame(x+5,y+6,20,14,P.label,4,1)
+    txt(string.format("%02d",i),x+7,y+8,9,P.text,true)
+    if p then
+      local f=font(9,true)
+      local rows=wrap_text(p.name,f,w-10,2)
+      for k=1,#rows do
+        G.text_fit(f,rows[k],x+5,y+68-(#rows-k+1)*10,w-10,P.text)
+      end
+      txt(tostring(item.downloads or 0).."↓",x+49,y+7,9,P.text,true,22)
+    else
+      if limit==0 and i==1 then
+        txt("0",x+5,y+65,11,P.subtle,true)
+      end
+      txt("—",x+5,y+66,10,P.faint,true)
+    end
+  end
+end
+local function tiles(self,P,templ)
+  for i,item in ipairs(TILE) do
     local col=(i-1)%3
     local row=math.floor((i-1)/3)
-    local xx=x+col*(w+gap)
-    local yy=y+row*(h+gap)
+    local x,y=208+col*142,226+row*106
     local selected=self.fn_zone=="tiles" and self.fn_tile==i
-    panel(xx,yy,w,h,selected)
-    Icons.draw(it.icon,xx+10,yy+11,selected and T.c.accent or T.c.dim,20/24)
-    G.text_fit(T.f.small,it.label,xx+37,yy+14,w-44,selected and T.c.text or T.c.dim)
+    if templ and selected and TEMPLATE.tiles and TEMPLATE.quads then
+      lg.setColor(1,1,1,1)
+      lg.draw(TEMPLATE.tiles,TEMPLATE.quads[i],x,y)
+      G.frame(x,y,134,98,P.selectline,9,1,.60)
+    elseif selected or not templ then
+      panel(x,y,134,98,
+        selected and P.select1 or P.tile1,
+        selected and P.select2 or P.tile2,
+        P.tileedge,selected,P,9)
+      Icons.draw(item.icon,x+14,y+16,selected and P.text or P.label,29/24)
+      txt("↗",x+112,y+8,15,selected and P.label or P.faint,true,20)
+      local upper=string.upper(tostring(item.label))
+      local f=font(11,true)
+      local rows=wrap_text(upper,f,108,2)
+      for k=1,#rows do
+        G.text_fit(f,rows[k],x+14,y+98-13*#rows-10+(k-1)*13,108,P.text)
+      end
+    end
   end
+end
+local function footer(P,templ)
+  if templ then return end
+  G.rect(0,446,640,34,P.footer)
+  G.rect(0,446,640,1,P.sideedge)
+  local segments={
+    {x=18,w=18,key="A",text=L("Selecionar")},
+    {x=107,w=32,key="← →",text=L("Carrossel")},
+    {x=204,w=34,key="L1/R1",text=L("Navegar")},
+  }
+  for _,b in ipairs(segments) do
+    G.rect(b.x,457,b.w,17,P.accent,3)
+    G.frame(b.x,457,b.w,17,P.label,3,1)
+    txt(b.key,b.x+3,459,9,P.text,true,b.w-4)
+    txt(b.text,b.x+b.w+6,460,10,P.subtle,false)
+  end
+  txt(P.name.." · R36SPORTSBR STORE",500,460,9,P.faint,false,132)
 end
 function M.draw(S,self)
   M.update(S,self,0)
-  draw_head(S,self)
-  draw_left(S,self)
-  G.text(T.f.h2,L("INÍCIO"),210,54,T.c.text)
-  draw_hero(S,self)
-  draw_top(self)
-  draw_tiles(self)
-  local hints={{"dpad",L("Navegar")},{"a",L("Selecionar")},{"b",L("Sair")},{"y",L("Pesquisar")}}
-  if require("core.updnotice").pending() then hints[#hints+1]={"select",L("Atualizar")} end
-  G.hints(hints)
+  local P=skin()
+  -- O PNG e construido diretamente do HTML V4 do usuario; nunca contem nomes,
+  -- capas ou contadores ficticios. Dados reais sao desenhados por cima.
+  local templ=draw_template()
+  if not templ then background(P) end
+  head(S,self,P,templ)
+  left(self,P,templ)
+  if not templ then
+    txt(L("INÍCIO"),208,56,23,P.text,true)
+    gradient(295,67,28,3,P.accent,P.label,5)
+    txt("LAYOUT 640×480",535,63,9,P.faint,true,90)
+  end
+  top(self,P,templ)
+  tiles(self,P,templ)
+  footer(P,templ)
+end
+local function show_recent(self)
+  local item=(self.fn_recent or {})[self.fn_i]
+  if item then App.push("details",{port=item}) else require("ui.screens.menu").open("store") end
+end
+local function show_top(self)
+  local item=(Stats.get_top(Catalog.catalog_source()) or {})[self.fn_top]
+  local p=item and Catalog.by_id and Catalog.by_id[item.port_id]
+  if p then App.push("details",{port=p}) else App.push("ranking") end
 end
 function M.action(S,self,act)
   M.update(S,self,0)
-  local z=self.fn_zone
   if act=="b" then
     if require("core.prefs").get("exit_mode")=="quit" and not C.OS_MODE then App.quit()
     else S.exit_dialog() end
@@ -193,52 +456,20 @@ function M.action(S,self,act)
   elseif act=="select" and require("core.updnotice").pending() then App.push("update");return
   elseif act=="y" then App.push("search");return
   elseif act=="l1" or act=="r1" then
-    if z=="recent" then
-      local n=#(self.fn_recent or {})
-      if n>0 then self.fn_i=(self.fn_i-1+(act=="r1" and 1 or -1))%n+1 end
-    else S.feat_go(self,act=="r1" and 1 or -1,true) end
+    -- HTML V4: os controles laterais mudam o carrossel de recentes.
+    recent_move(self,act=="r1" and 1 or -1)
+    self.fn_zone="recent"
     return
   end
+  local z=self.fn_zone
   if act=="a" then
-    if z=="hero" then
-      local p=hero(self)
-      if p then App.push("details",{port=p}) else S.open("store") end
-    elseif z=="recent" then
-      local p=(self.fn_recent or {})[self.fn_i]
-      if p then App.push("details",{port=p}) else S.open("store") end
-    elseif z=="links" then S.open(LINKS[self.fn_link].id)
-    elseif z=="tiles" then S.open(TILES[self.fn_tile].id)
-    elseif z=="top" then
-      local item=(Stats.get_top(Catalog.catalog_source()) or {})[self.fn_top]
-      local p=item and Catalog.by_id[item.port_id]
-      if p then App.push("details",{port=p}) else S.open("store") end
-    end
+    if z=="recent" then show_recent(self)
+    elseif z=="top" then show_top(self)
+    elseif z=="links" then S.open(LINK[self.fn_link].id)
+    else S.open(TILE[self.fn_tile].id) end
     return
   end
-  if z=="hero" then
-    if act=="down" then self.fn_zone="top"
-    elseif act=="left" then self.fn_zone="recent"
-    end
-  elseif z=="recent" then
-    local n=#(self.fn_recent or {})
-    if act=="up" and n>0 then self.fn_i=(self.fn_i-2)%n+1
-    elseif act=="down" and n>0 then self.fn_i=self.fn_i%n+1
-    elseif act=="right" then self.fn_zone="hero"
-    elseif act=="left" then self.fn_zone="links"
-    end
-  elseif z=="links" then
-    if act=="up" then self.fn_link=math.max(1,self.fn_link-1)
-    elseif act=="down" then self.fn_link=math.min(#LINKS,self.fn_link+1)
-    elseif act=="right" then self.fn_zone="tiles"
-    elseif act=="left" then self.fn_zone="recent" end
-  elseif z=="top" then
-    local n=math.min(5,#(Stats.get_top(Catalog.catalog_source()) or {}))
-    if act=="left" then
-      if self.fn_top>1 then self.fn_top=self.fn_top-1 else self.fn_zone="recent" end
-    elseif act=="right" then self.fn_top=math.min(math.max(1,n),self.fn_top+1)
-    elseif act=="up" then self.fn_zone="hero"
-    elseif act=="down" then self.fn_zone="tiles";self.fn_tile=math.min(6,self.fn_top) end
-  elseif z=="tiles" then
+  if z=="tiles" then
     local i=self.fn_tile
     local col=(i-1)%3
     local row=math.floor((i-1)/3)
@@ -246,8 +477,26 @@ function M.action(S,self,act)
       if col>0 then self.fn_tile=i-1 else self.fn_zone="links" end
     elseif act=="right" and col<2 then self.fn_tile=i+1
     elseif act=="up" then
-      if row==1 then self.fn_tile=i-3 else self.fn_zone="top";self.fn_top=math.min(5,col+1) end
+      if row==1 then self.fn_tile=i-3
+      else self.fn_zone="top";self.fn_top=math.min(5,col*2+1) end
     elseif act=="down" and row==0 then self.fn_tile=i+3 end
+  elseif z=="top" then
+    if act=="left" then
+      if self.fn_top>1 then self.fn_top=self.fn_top-1 else self.fn_zone="recent" end
+    elseif act=="right" then self.fn_top=math.min(5,self.fn_top+1)
+    elseif act=="down" then
+      self.fn_zone="tiles";self.fn_tile=math.min(3,math.floor((self.fn_top-1)*3/5)+1)
+    end
+  elseif z=="recent" then
+    if act=="left" then recent_move(self,-1)
+    elseif act=="right" then recent_move(self,1)
+    elseif act=="down" then self.fn_zone="links"
+    elseif act=="up" then self.fn_zone="top";self.fn_top=1 end
+  elseif z=="links" then
+    if act=="up" then
+      if self.fn_link>1 then self.fn_link=self.fn_link-1 else self.fn_zone="recent" end
+    elseif act=="down" then self.fn_link=math.min(#LINK,self.fn_link+1)
+    elseif act=="right" then self.fn_zone="tiles";self.fn_tile=4 end
   end
 end
 return M

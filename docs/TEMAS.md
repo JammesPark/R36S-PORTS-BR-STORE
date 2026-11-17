@@ -133,3 +133,14 @@ permanece separado em `incremental_url`, `incremental_sha256`, `incremental_size
 `incremental_min_version` e `incremental_max_version`. O cliente 0.0.14-beta escolhe
 automaticamente o menor pacote apenas quando a versao-base corresponde; caso contrario
 utiliza o ZIP completo. A instalacao sempre verifica integridade e cria backup para restauracao.
+
+
+## Fidelidade visual Force Nexus (0.0.15-beta)
+
+A tela inicial dos temas `forcejedi` e `forcesith` e baseada **diretamente** nos
+HTMLs aprovados em `design/force-v4/jedi-v4.html` e `design/force-v4/sith-v4.html`.
+O script `tools/render_force_v4.py` renderiza backgrounds 640x480 sem dados de
+exemplo, previews ilustrativas 640x480 e um atlas de seis selecoes 402x196.
+Na execucao, `ui/force_dash.lua` sobrepoe exclusivamente dados reais do console e
+do Cloudflare. A vitrine `Em destaque` nao integra esses temas. O tema Sith 1.0.1
+pode ser instalado independentemente; os outros temas nao mudam.

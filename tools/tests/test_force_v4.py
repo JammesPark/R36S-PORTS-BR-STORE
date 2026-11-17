@@ -1,0 +1,47 @@
+"""Garante fidelidade de estrutura dos temas Force Nexus ao HTML V4 aprovado."""
+import json
+import unittest
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[2]
+class ForceV4Tests(unittest.TestCase):
+    def test_source_html_kept_for_both(self):
+        for side in ("jedi","sith"):
+            src=(ROOT/"design"/"force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
+            for part in ('class="vertical-carousel"','class="recent-panel"',
+                         'class="tile-grid"','TOP 5 DOWNLOADS','PORTS RECENTES'):
+                self.assertIn(part,src)
+            self.assertEqual(src.count('class="tile'),7)  # 1 grid + 6 buttons
+
+    def test_force_dash_has_no_highlight_hero(self):
+        lua=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
+        self.assertNotIn("draw_hero",lua)
+        self.assertNotIn('"EM DESTAQUE"',lua)
+        self.assertNotIn('fn_zone="hero"',lua)
+        self.assertIn('self.fn_zone=self.fn_zone or "tiles"',lua)
+        self.assertIn("background_v4.png",lua)
+        self.assertIn("selected_tiles_v4.png",lua)
+        self.assertIn("Stats.get_top",lua)
+        self.assertIn("Covers.get",lua)
+        self.assertIn("if #out>=4 then return end",lua)
+
+    def test_sith_and_jedi_independent_101(self):
+        j=json.loads((ROOT/"game/themes/forcejedi/theme.json").read_text())
+        for side in ("jedi","sith"):
+            d=json.loads((ROOT/"theme_packages"/("force"+side)/"theme.json").read_text())
+            self.assertEqual(d["id"],"force"+side)
+            self.assertEqual(d["version"],"1.0.1")
+            self.assertEqual(d["style"]["layout"],"force")
+        self.assertEqual(j["version"],"1.0.1")
+        themes=(ROOT/"game/core/themes.lua").read_text()
+        self.assertIn('M.FIRST = "forcejedi"',themes)
+        for preserved in ("default","wiiblue","neongrid","pastel"):
+            self.assertTrue((ROOT/"game/themes"/preserved/"theme.json").exists())
+
+    def test_zip_whitelist_background_and_selected_tiles(self):
+        for file in ("game/threads/theme_store_thread.lua","game/core/theme_store.lua"):
+            text=(ROOT/file).read_text()
+            self.assertIn("background_v4.png",text)
+            self.assertIn("selected_tiles_v4.png",text)
+
+if __name__=="__main__":unittest.main()
