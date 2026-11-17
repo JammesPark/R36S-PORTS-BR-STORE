@@ -51,7 +51,7 @@ local App = {
 }
 _G.App = App
 
-local SCREEN_NAMES = { "disclaimer", "menu", "store", "categories", "details", "about", "settings", "files", "sections", "search", "downloads", "news", "ranking", "console", "ftp", "ftp_activity", "ftp_help", "textinput", "sdanalyzer", "integrity", "netdiag", "update", "themes", "sdcheck", "esthemes", "splash", "language", "settings_cat", "tester", "consoleid", "wifi", "wifi_connect", "r36control", "sdmaint", "sdmaint_run", "compat", "datetime", "tzpicker", "datetime_edit", "pmmanager", "streamrec", "recordings", "updmgr", "upd_local", "upd_pkg", "upd_history", "upd_backups", "upd_notes", "bios", "bios_list", "bios_pkg", "bios_hist", "folderpick", "battery", "infolist", "library", "library_games", "textview", "padtest" }
+local SCREEN_NAMES = { "disclaimer", "menu", "store", "categories", "details", "about", "settings", "files", "sections", "search", "downloads", "news", "ranking", "theme_store", "console", "ftp", "ftp_activity", "ftp_help", "textinput", "sdanalyzer", "integrity", "netdiag", "update", "themes", "sdcheck", "esthemes", "splash", "language", "settings_cat", "tester", "consoleid", "wifi", "wifi_connect", "r36control", "sdmaint", "sdmaint_run", "compat", "datetime", "tzpicker", "datetime_edit", "pmmanager", "streamrec", "recordings", "updmgr", "upd_local", "upd_pkg", "upd_history", "upd_backups", "upd_notes", "bios", "bios_list", "bios_pkg", "bios_hist", "folderpick", "battery", "infolist", "library", "library_games", "textview", "padtest" }
 
 ---------------------------------------------------------------------------
 -- Navegacao
@@ -1073,6 +1073,7 @@ function love.update(dt)
   Input.update(dt)
   Fetcher.update()
   DownloadStats.update(dt)
+  require("core.theme_store").update()
   local was_busy = Installer.job and not Installer.job.finished
   Installer.update()
   Downloads.update()
@@ -1251,6 +1252,7 @@ function love.quit()
   Music.stop_all()
   Fetcher.stop()
   DownloadStats.stop()
+  require("core.theme_store").cancel()
   if Runtimes.busy() then Runtimes.cancel() end
   if PM.busy() and PM.can_cancel() then PM.cancel() end
   if Installer.busy() then
