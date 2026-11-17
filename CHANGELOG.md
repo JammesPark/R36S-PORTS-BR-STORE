@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.0.12-beta] - 2026-11-17
+
+- Tela Top 5 na Central de Conteudo, com ranking independente para Lira e R36SPORTSBR.
+- Cada catalogo utiliza seu proprio cache local, sem misturar estatisticas.
+- Descoberta automatica da URL Cloudflare via stats_api.json publico (inicialmente desativada).
+- Catálogo R36SPORTSBR separado, com Aestheta e Alice in Clicheland, versao 1.0 e arquivos SHA-256 verificados.
+- Codigo do Worker reforcado: verificacao de jogos autorizados, deduplicacao, bloqueio de POST por padrao e rate limit ponderado por evento.
+- A publicacao na conta Cloudflare e a ativacao de POST exigem testes adicionais e nao fazem parte desta atualizacao do console.
+- Temas existentes e caminhos de instalacao SD1/SD2 preservados.
+
 ## [0.0.11-beta] - 2026-11-16
 
 - Infraestrutura do contador global de downloads: catalogos separados e ranking Top 5 do servidor.
