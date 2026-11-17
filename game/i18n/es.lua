@@ -1,6 +1,7 @@
 -- Español: interfaz de R36SPORTSBR STORE. Claves originales en portugués.
 -- Las traducciones que falten usan el diccionario inglés como respaldo.
 return {
+  ["Idioma de todo o aplicativo: Português (Brasil), English, Español e Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."] = "Idioma de la aplicación: Português (Brasil), English, Español y Русский. Pulsa A para elegir; los cambios se aplican inmediatamente, sin reiniciar.",
   ["Aventura"] = "Aventura",
   ["Ação"] = "Acción",
   ["Catálogo embutido"] = "Catálogo integrado",
