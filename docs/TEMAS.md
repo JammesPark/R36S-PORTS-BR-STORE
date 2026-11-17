@@ -232,7 +232,7 @@ console com nuvem e mantém 46x32.
 
 As fotos do console revelaram que o logo de cabeçalho renderizava apenas ~23x24 pixels
 visíveis devido ao formato 46x32 com margem de 4px e escala forçada. O gerador passa a
-criar `logo_header.png` **42x38** com apenas 1px de margem externa, mantendo o console
+criar `logo_header.png` **42x38** com 2px de margem externa, mantendo o console
 com nuvem de download e azul oficial. A área útil cresce para aproximadamente 35x36px.
 
 Em `ui/gfx.lua`, a logo global `assets/logo/logo_<variant>.png` passa a ter prioridade
