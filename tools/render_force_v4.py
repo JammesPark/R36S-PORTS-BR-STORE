@@ -22,7 +22,7 @@ def check_png(path):
     data=path.read_bytes()
     if data[:8]!=b"\x89PNG\r\n\x1a\n":raise RuntimeError("PNG invalido: "+str(path))
     w,h=struct.unpack(">II",data[16:24])
-    expected=(402,196) if path.name=="selected_tiles_v4.png" else (640,480)
+    expected=(405,168) if path.name=="selected_tiles_v4.png" else (640,480)
     if (w,h)!=expected:raise RuntimeError(f"PNG com {w}x{h}, deveria ter {expected}")
     print(f"PNG {path.relative_to(ROOT)}: {w}x{h}, {len(data)} bytes")
 
@@ -36,7 +36,8 @@ def render(page,filename,theme,preview):
       if (!arg.preview) {
         document.querySelector('.header-right').style.visibility='hidden';
         document.querySelector('#verticalTrack').style.visibility='hidden';
-        document.querySelector('.carousel-count').style.visibility='hidden';
+        const counter = document.querySelector('.carousel-count');
+        if (counter) counter.style.visibility='hidden';
         document.querySelector('#rail').style.visibility='hidden';
         document.querySelector('#recentRow').style.visibility='hidden';
         document.querySelector('.tile.selected')?.classList.remove('selected');
@@ -51,7 +52,7 @@ def render_selected_sprites(page,source,theme):
     from PIL import Image
     page.set_content(source.read_text(encoding="utf-8"),wait_until="load")
     page.add_style_tag(content=STYLE)
-    result=Image.new("RGBA",(134*3,98*2))
+    result=Image.new("RGBA",(135*3,84*2))
     for i in range(6):
         page.evaluate("""(index) => {
           document.querySelectorAll('.tile').forEach((e,j)=>
@@ -60,9 +61,13 @@ def render_selected_sprites(page,source,theme):
         node=page.locator(".tile").nth(i)
         import io
         pic=Image.open(io.BytesIO(node.screenshot())).convert("RGBA")
-        if pic.size!=(134,98):
-            raise RuntimeError(f"Tile com medida incorreta: {pic.size}")
-        result.paste(pic,((i%3)*134,(i//3)*98))
+        if pic.size!=(135,84):
+            # CSS grid usa 418px com gap 6: colunas fracionarias ~135.33px;
+            # screenshot pode medir 135/136 conforme arredondamento do browser.
+            if pic.size[0] not in (135,136) or pic.size[1]!=84:
+                raise RuntimeError(f"Tile com medida inesperada: {pic.size}")
+            pic=pic.resize((135,84),Image.Resampling.LANCZOS)
+        result.paste(pic,((i%3)*135,(i//3)*84))
     path=ROOT/"theme_packages"/("force"+theme.lower())/"selected_tiles_v4.png"
     result.save(path,optimize=True)
 
