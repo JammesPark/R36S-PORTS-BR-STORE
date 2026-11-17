@@ -37,6 +37,7 @@ local SHORTCUTS = {
   { id = "favs", label = L("Favoritos"), icon = "set_favorites" },
   { id = "news", label = L("Novidades"), icon = "news" },
   { id = "downloads", label = L("Downloads"), icon = "download" },
+  { id = "ranking", label = L("Top 5"), icon = "generic" },
 }
 local function shortcuts() return SHORTCUTS end
 
@@ -56,6 +57,7 @@ function S:shortcut_info(id)
   if id == "search" then return string.format(L("%d ports"), #Catalog.ports) end
   if id == "favs" then local n = Favorites.count(); return n == 0 and "nenhum" or (n .. L(" marcado") .. (n == 1 and "" or "s")) end
   if id == "news" then local n = News.count(App.status); return n == 0 and L("nenhuma") or tostring(n) end
+  if id == "ranking" then return L("Mais baixados") end
   if id == "downloads" then
     local a = Downloads.active()
     if a then
@@ -132,7 +134,9 @@ function S:draw()
     local pal
     pal, x, y, sw, sh = G.card(x, y, sw, sh, on, G.focus_k("secs" .. i, on), 10)
     Icons.draw(sc.icon, x + sw / 2 - 14, y + 10, pal.icon, 28 / 24)
-    G.text(T.f.bodyb, sc.label, x, y + 42, pal.text, "center", sw)
+    local title = sc.label
+    local font = G.fit(T.f.bodyb, require("lib.i18n").tr(title), sw - 12)
+    G.text(font, title, x + 6, y + 42, pal.text, "center", sw - 12)
     G.text_fit(T.f.small, self:shortcut_info(sc.id), x + 8 + math.max(0, (sw - 16 - T.f.small:getWidth(self:shortcut_info(sc.id))) / 2), y + 64, sw - 16, pal.dim)
   end
   G.hints({ { "dpad", L("Navegar") }, { "a", L("Entrar") }, { "b", L("Voltar") } })
@@ -156,6 +160,7 @@ function S:action(act)
       elseif id == "favs" then App.push("store", { favs = true })
       elseif id == "news" then App.push("news")
       elseif id == "downloads" then App.open_downloads(false)
+      elseif id == "ranking" then App.push("ranking")
       end
     end
   elseif act == "b" then App.pop()
