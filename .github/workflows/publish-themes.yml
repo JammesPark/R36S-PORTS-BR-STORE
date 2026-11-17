@@ -1,0 +1,118 @@
+name: Publicar temas Jedi e Sith (catalogo separado)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'theme_packages/**'
+      - 'tools/build_force_themes.py'
+      - '.github/workflows/publish-themes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preparar-e-publicar:
+    runs-on: ubuntu-24.04
+    env:
+      PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
+      THEME_TAG: themes-v1.0.0
+    steps:
+      - name: Checkout do codigo completo
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Gerar previews de forma reproduzivel
+        run: python3 tools/build_force_themes.py
+      - name: Validar e montar os dois ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python3 - <<'PY'
+          import json,hashlib,zipfile
+          from pathlib import Path
+          for id in ('forcejedi','forcesith'):
+              p=Path('theme_packages')/id
+              meta=json.loads((p/'theme.json').read_text(encoding='utf-8'))
+              assert meta['id']==id
+              out=Path('dist')/(id+'-1.0.0.zip')
+              with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+                  z.write(p/'theme.json','theme.json')
+                  z.write(p/'preview.png','preview.png')
+              with zipfile.ZipFile(out) as z:
+                  assert set(z.namelist())=={'theme.json','preview.png'}
+                  assert json.loads(z.read('theme.json'))['id']==id
+              print(id,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
+          PY
+          unzip -tq dist/forcesith-1.0.0.zip
+          unzip -tq dist/forcejedi-1.0.0.zip
+      - name: Publicar Release e indice somente apos integridade
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${GH_TOKEN:-}" || { echo "Secret STORE_UPDATES_TOKEN ausente" >&2; exit 1; }
+          if gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+            echo "Release de temas existente; validar arquivos sem sobrescrever."
+          else
+            gh release create "$THEME_TAG" \
+              dist/forcejedi-1.0.0.zip dist/forcesith-1.0.0.zip \
+              --repo "$PUBLIC_REPO" \
+              --title "Force Nexus — Jedi e Sith 1.0.0" \
+              --notes "Temas visuais 640x480 para R36SPORTSBR STORE. Baseados nos conceitos Jedi/Sith V4; preservam os temas originais. GPL-3.0." \
+              --prerelease
+          fi
+          assets="$(gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
+          grep -Fxq forcejedi-1.0.0.zip <<< "$assets"
+          grep -Fxq forcesith-1.0.0.zip <<< "$assets"
+          mkdir -p dist/published
+          gh release download "$THEME_TAG" --repo "$PUBLIC_REPO" \
+            --pattern 'force*-1.0.0.zip' --dir dist/published
+          python3 - <<'PY'
+          from pathlib import Path
+          for id in ('forcejedi','forcesith'):
+              src=Path('dist')/(id+'-1.0.0.zip')
+              pub=Path('dist/published')/(id+'-1.0.0.zip')
+              if src.read_bytes()!=pub.read_bytes():
+                  raise SystemExit('Release divergente: '+id)
+          PY
+          putfile() {
+            local path="$1" localfile="$2" note="$3"
+            local args=()
+            local sha
+            sha="$(gh api "repos/$PUBLIC_REPO/contents/$path" --jq '.sha' 2>/dev/null || true)"
+            if [ -n "$sha" ]; then args+=(--field "sha=$sha"); fi
+            gh api "repos/$PUBLIC_REPO/contents/$path" --method PUT \
+              --field "message=$note" \
+              --field "content=$(base64 -w0 "$localfile")" "${args[@]}" >/dev/null
+          }
+          for id in forcejedi forcesith; do
+            putfile "themes/previews/${id}.png" "theme_packages/${id}/preview.png" \
+              "Publicar preview oficial ${id} 320x240"
+          done
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          items=[]
+          for id,name in (
+              ('forcejedi','Force Nexus — Jedi'),
+              ('forcesith','Force Nexus — Sith'),
+          ):
+              p=Path('dist/published')/(id+'-1.0.0.zip')
+              items.append({
+                  'id': id, 'name': name, 'version': '1.0.0',
+                  'author':'R36SPORTSBR STORE',
+                  'description':'Tema visual 640x480 baseado no conceito HTML V4.',
+                  'url':'https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/themes-v1.0.0/'+p.name,
+                  'preview_url':'https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/previews/'+id+'.png',
+                  'size':p.stat().st_size,
+                  'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
+              })
+          Path('dist/themes.json').write_text(json.dumps({'catalog_version':1,'themes':items},
+              ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          PY
+          putfile 'themes/themes.json' 'dist/themes.json' \
+            'Publicar catalogo de temas Jedi e Sith com SHA-256 verificado'
+          echo 'Catalogo de temas publicado apos a Release e previews verificados.'
