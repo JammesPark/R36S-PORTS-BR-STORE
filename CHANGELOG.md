@@ -3,7 +3,7 @@
 ## [0.0.24-beta] - 2026-11-17
 
 - Corrigida a logo minuscula do cabecalho em TODOS os temas, confirmada nas fotos reais do console (Force Sith e Neon Grid).
-- Icone do console com nuvem agora usa asset de 42x38 com 1px de margem, ampliando significativamente a arte util (antes 46x32 com 4px de margem).
+- Icone do console com nuvem agora usa asset de 42x38 com 2px de margem, ampliando significativamente a arte util (antes 46x32 com 4px de margem).
 - Em todas as telas, a imagem oficial global (BR cromado com bandeira brasileira) tem prioridade sobre arquivos antigos incluidos nos temas instalados.
 - O cabecalho Force Jedi/Sith e redesenhado em runtime mesmo com fundo HTML de tema antigo, impedindo arte velha ou esverdeada de aparecer.
 - Removido filtro hue-rotate da logo azul no HTML Sith/Jedi, antes responsavel por altera-la de cor.
