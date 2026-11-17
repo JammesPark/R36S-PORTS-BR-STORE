@@ -29,7 +29,7 @@ local BACKUP_DIR=job.save_dir .. "/theme_store_backups"
 local BACK=BACKUP_DIR .. "/" .. job.id .. "-" .. tostring(os.time())
 local allowed={["theme.json"]=true,["preview.png"]=true,
   ["logo_header.png"]=true,["logo_menu.png"]=true,["logo_splash.png"]=true,
-  ["logo_about.png"]=true,["background_v4.png"]=true}
+  ["logo_about.png"]=true,["background_v4.png"]=true,["selected_tiles_v4.png"]=true}
 local keys={"bg0","bg1","bg2","bg3","line","text","dim","faint","accent","accent2",
   "yellow","green","red","orange","black","shadow"}
 local function valid_manifest(path)
