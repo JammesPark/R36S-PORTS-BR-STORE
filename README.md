@@ -7,6 +7,10 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 
 **Status:** versão 0.0.28-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
 
+## Idiomas da interface
+
+A loja permite escolher **Português (Brasil)**, **English**, **Español** e **Русский** na primeira abertura ou em Configurações > Preferências > Idioma. A escolha é salva sem afetar temas, dados ou ports. A tradução espanhola cobre os textos principais; quando uma mensagem ainda não tiver tradução em espanhol, o aplicativo usa a versão inglesa como alternativa. Os catálogos externos podem fornecer descrições em espanhol com `description_es` e `short_es`.
+
 ## Downloads de cada versao
 
 O GitHub Actions publica **tres arquivos separados de cada compilacao**:

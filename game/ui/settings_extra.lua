@@ -110,7 +110,7 @@ function X.prefs_category()
     rows = {
       -- idioma: A abre a tela de escolha (bandeiras), a mesma da primeira abertura
       { kind = "action", label = L("Idioma"),
-        desc = L("Idioma de todo o aplicativo: Português (Brasil), English e Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."),
+        desc = L("Idioma de todo o aplicativo: Português (Brasil), English, Español e Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."),
         value = function()
           for _, l in ipairs(I18N.LANGS) do if l.id == I18N.lang then return l.label end end
           return "?"

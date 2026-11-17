@@ -92,7 +92,7 @@ T.FONT_LEVELS = {
   { id = "large", delta = 2, label = "Grande" },
   { id = "xlarge", delta = 3, label = "Muito grande" },
 }
--- (rotulos traduzidos ao desenhar; as chaves estao em i18n/en.lua e ru.lua)
+-- (rotulos traduzidos ao desenhar; as chaves estao em i18n/en.lua, es.lua e ru.lua)
 T.font_level = "normal"
 
 local CACHE = {}       -- "chave|tamanho" -> fonte

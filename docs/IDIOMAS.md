@@ -1,6 +1,6 @@
-# Idiomas (pt-BR, English, Русский)
+# Idiomas (pt-BR, English, Español, Русский)
 
-O R36S PORT HUB funciona em três idiomas: **Português (Brasil)**, **English** e **Русский**.
+O R36S PORT HUB funciona em quatro idiomas: **Português (Brasil)**, **English**, **Español** e **Русский**.
 
 ## Inicialização
 
@@ -21,7 +21,7 @@ Trocar o idioma depois **não** mostra o aviso de novo.
 Abra **Configurações → Aparência e personalização → Idioma**.
 
 - O item mostra o idioma atual.
-- A tela lista os três idiomas e marca o que está **EM USO**.
+- A tela lista os quatro idiomas e marca o que está **EM USO**.
 - A mudança vale na hora, sem reiniciar. Ao confirmar, você continua na mesma tela.
 - **B** volta.
 
@@ -29,7 +29,7 @@ Trocar o idioma não mexe em downloads, histórico, ports, configuração do FTP
 
 ## Onde fica salvo
 
-Fica no arquivo `settings.txt`, na pasta de dados do app (`conf/love/r36sporthub/`). As linhas usam o formato `chave=valor`:
+Fica no arquivo `settings.txt`, na pasta de dados do app (`conf/` do R36SPORTSBR STORE). As linhas usam o formato `chave=valor`:
 
 ```
 disclaimer_ok=1
@@ -48,12 +48,13 @@ music=1
 | `src/lib/i18n.lua` | Idioma atual, lista de idiomas, `L()` e `tr()`, além do índice reverso |
 | `src/i18n/en.lua` | Dicionário inglês: `["texto em português"] = "tradução"` |
 | `src/i18n/ru.lua` | Dicionário russo, no mesmo formato |
+| `game/i18n/es.lua` | Dicionário espanhol; mensagens ainda sem tradução espanhola utilizam o inglês como fallback |
 | `src/core/prefs.lua` | Leitura e gravação de `settings.txt` |
 
 - **A chave é o próprio texto em português.**
   - O código chama `L("Configurações")`.
   - Em pt-BR, o texto volta igual.
-  - Nos outros idiomas, volta a tradução. Sem tradução, volta o português.
+  - Nos outros idiomas, volta a tradução. No espanhol, quando uma chave ainda não tem tradução própria, usa o texto inglês de referência; se também não existir em inglês, mantém o português.
 - **Na hora de desenhar**, `G.text`, `G.text_fit`, `G.wrap` e `G.tag`, além de `Font:getWidth` e `getWrap`, passam o texto por `tr()`.
   - Um texto montado num idioma é trocado pelo do idioma atual.
   - Isso também vale para a versão em MAIÚSCULAS.
@@ -81,11 +82,11 @@ music=1
 
 Os catálogos podem trazer textos em outros idiomas. Sem eles, aparece o texto original.
 
-- **Ports**: `description_en`, `description_ru`, `short_en`, `short_ru`.
-- **Temas do EmulationStation**: `description_en`, `description_ru`. Os 41 temas do catálogo já têm.
+- **Ports**: `description_en`, `description_es`, `description_ru`, `short_en`, `short_es`, `short_ru`.
+- **Temas do EmulationStation**: `description_en`, `description_ru` (espanhol depende de dados do respectivo catálogo). Os 41 temas do catálogo já têm.
 
 ## Adicionar ou corrigir uma tradução
 
 1. Encontre o texto em português no código, dentro de `L("...")`.
-2. Em `src/i18n/en.lua` e `src/i18n/ru.lua`, adicione ou corrija a linha `["texto em português"] = "tradução"`.
+2. Em `game/i18n/en.lua`, `game/i18n/es.lua` e `game/i18n/ru.lua`, adicione ou corrija a linha `["texto em português"] = "tradução"`.
 3. Mantenha `%s`, `%d` e `%%`, espaços no começo e no fim e `\n` como no original. Partes de frase são juntadas pelo código.

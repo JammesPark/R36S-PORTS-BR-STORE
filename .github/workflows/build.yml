@@ -58,6 +58,13 @@ jobs:
             luajit -b "$f" /dev/null
           done
 
+      - name: Testar idiomas em LuaJIT (PT, EN, ES, RU)
+        shell: bash
+        run: |
+          set -euo pipefail
+          luajit tools/tests/test_spanish_i18n.lua
+          python3 tools/tests/test_spanish_i18n.py
+
       - name: Testar roteamento cumulativo e fallback do atualizador
         shell: bash
         run: |
