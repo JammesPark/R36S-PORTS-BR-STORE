@@ -68,7 +68,7 @@ jobs:
           fi
           echo "Build verificada: $BUILD_RUN_ID, commit $RUN_SHA, versao $VERSION"
 
-      - name: Baixar TRES artefatos da mesma build
+      - name: Baixar QUATRO artefatos da mesma build
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,8 +81,11 @@ jobs:
             --name "R36SPORTSBR-STORE-$STORE_VERSION-CODIGO-FONTE" --dir dist
           gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name "R36SPORTSBR-STORE-$STORE_VERSION-UPDATE" --dir dist
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "R36SPORTSBR-STORE-$STORE_VERSION-UPDATE-FULL" --dir dist
           test -s "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
           test -s "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          test -s "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
           test -s "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
 
       - name: Conferir ZIP, fonte e SHA-256 e preparar indice
@@ -119,13 +122,16 @@ jobs:
             --package "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
             --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
             --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
+            --full-update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
             --version "$STORE_VERSION" "${BASE_ARGS[@]}" --out dist/update.json \
             --notes "$(cat dist/release_notes.txt)"
           sha256sum "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
+            "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
             "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
           unzip -tq "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
 
       - name: Publicar Release no repositorio publico e ATIVAR update.json por ultimo
@@ -142,19 +148,21 @@ jobs:
           PKG="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
           SRC="dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
           UPD="dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          UPDFULL="dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
           if gh release view "$TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
             echo "A Release $TAG ja existe. Nada sera sobrescrito." >&2
             exit 1
           fi
-          gh release create "$TAG" "$PKG" "$UPD" "$SRC" --repo "$PUBLIC_REPO" \
+          gh release create "$TAG" "$PKG" "$UPD" "$UPDFULL" "$SRC" --repo "$PUBLIC_REPO" \
             --title "R36SPORTSBR STORE $STORE_VERSION" \
             --notes-file dist/release_notes.txt \
             --prerelease
 
-          # Não divulgar update.json antes de confirmar que os DOIS ZIPs existem.
+          # Não divulgar update.json antes de confirmar que os pacotes e hashes existem.
           ASSETS="$(gh release view "$TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
           grep -Fxq "R36SPORTSBR_STORE_$STORE_VERSION.zip" <<< "$ASSETS"
           grep -Fxq "R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" <<< "$ASSETS"
+          grep -Fxq "R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" <<< "$ASSETS"
           grep -Fxq "R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" <<< "$ASSETS"
 
           # A atualização vira pública SÓ após o upload e as verificações.
