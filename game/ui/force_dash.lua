@@ -337,23 +337,23 @@ local function cover(p,x,y,w,h,P)
 end
 local function top(self,P,templ)
   if not templ then
-    panel(208,92,418,124,P.rank1,P.rank2,P.rankedge,false,P,11)
-    txt("TOP 5 DOWNLOADS",221,105,11,P.text,true)
-    txt(L("5 CAPAS · 1 LINHA"),534,106,9,P.subtle,false,85)
+    panel(208,58,418,158,P.rank1,P.rank2,P.rankedge,false,P,11)
+    txt("TOP 5 DOWNLOADS",221,70,11,P.text,true)
+    txt(L("5 CAPAS · 1 LINHA"),534,71,9,P.subtle,false,85)
   end
   local ranked=Stats.get_top(Catalog.catalog_source()) or {}
   local limit=math.min(5,#ranked)
   for i=1,5 do
     local item=ranked[i]
     local p=item and Catalog.by_id and Catalog.by_id[item.port_id]
-    local x,y,w,h=221+(i-1)*80,125,74,82
+    local x,y,w,h=219+(i-1)*80,90,78,106
     local on=self.fn_zone=="top" and self.fn_top==i
     G.rect(x,y,w,h,P.poster,6)
     G.clip(x+1,y+1,w-2,h-2)
     cover(p,x+1,y+1,w-2,h-2,P)
-    for k=0,9 do
-      local yy=y+52+k*3
-      color(P.bg,.11+k*.077)
+    for k=0,11 do
+      local yy=y+72+k*3
+      color(P.bg,.10+k*.068)
       lg.rectangle("fill",x,yy,w,3)
     end
     G.unclip()
@@ -366,14 +366,14 @@ local function top(self,P,templ)
       local f=font(9,true)
       local rows=wrap_text(p.name,f,w-10,2)
       for k=1,#rows do
-        G.text_fit(f,rows[k],x+5,y+68-(#rows-k+1)*10,w-10,P.text)
+        G.text_fit(f,rows[k],x+5,y+92-(#rows-k+1)*10,w-10,P.text)
       end
-      txt(tostring(item.downloads or 0).."↓",x+49,y+7,9,P.text,true,22)
+      txt(tostring(item.downloads or 0).."↓",x+51,y+7,9,P.text,true,22)
     else
       if limit==0 and i==1 then
-        txt("0",x+5,y+65,11,P.subtle,true)
+        txt("0",x+5,y+87,11,P.subtle,true)
       end
-      txt("—",x+5,y+66,10,P.faint,true)
+      txt("—",x+5,y+88,10,P.faint,true)
     end
   end
 end
@@ -429,11 +429,6 @@ function M.draw(S,self)
   if not templ then background(P) end
   head(S,self,P,templ)
   left(self,P,templ)
-  if not templ then
-    txt(L("INÍCIO"),208,56,23,P.text,true)
-    gradient(295,67,28,3,P.accent,P.label,5)
-    txt("LAYOUT 640×480",535,63,9,P.faint,true,90)
-  end
   top(self,P,templ)
   tiles(self,P,templ)
   footer(P,templ)

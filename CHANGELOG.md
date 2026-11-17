@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.16-beta] - 2026-11-17
+
+- Temas Force Nexus Jedi e Sith alinhados aos conceitos HTML V4 sem os textos INÍCIO e LAYOUT 640×480.
+- Top 5 Downloads ampliado para ocupar a faixa superior disponível: painel na posição y=58 com altura 158 px (antes y=92 e 124 px).
+- Cinco capas aumentadas para 78×106 px (antes 74×82 px), preservando a grade 5×1 e o restante dos seis atalhos.
+- Os dois HTMLs fonte foram atualizados para que fundos e previews regenerados também reflitam o novo desenho.
+- Temas atualizados para 1.0.2 e publicados separadamente no catálogo de temas, mantendo Jedi padrão inicial e Sith independente.
+- NEON GRID, outros temas, catálogos, integridade de download, atualizador cumulativo, dados SD1/SD2 e créditos preservados.
+
 ## [0.0.15-beta] - 2026-11-17
 
 - Corrigida a aparencia dos temas Force Nexus Jedi/Sith, reproduzindo os conceitos HTML V4 aprovados.
