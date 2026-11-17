@@ -277,3 +277,20 @@ automaticamente o Sith quando ele **ja estiver instalado**; temas opcionais nao
 sao instalados sem escolha do usuario, nem rebaixados quando a copia local for
 mais recente. A versao de `theme.json` e gravada por ultimo para permitir
 nova tentativa caso a copia dos assets falhe.
+
+
+## Atualizacao conjunta de TODOS os temas — STORE 0.0.27-beta
+
+Na atualizacao geral da STORE, os cinco temas internos vao no mesmo game.love.
+`tools/bundle_theme_updates.py` inclui no pacote todos os temas opcionais
+em `theme_packages/`, excluindo os ja internos. `core/themes.lua` so os atualiza
+quando ja estavam instalados em `user_themes/<id>/` e a versao nova for maior.
+Nenhuma instalacao de tema opcional e forçada; arquivos personalizados sao preservados.
+
+Testes de comportamento: `luajit tools/tests/test_theme_sync_runtime.lua` e
+`python3 tools/tests/test_theme_sync.py`. QA visual:
+`python3 tools/tests/test_all_theme_layouts.py` checa seis cabecalhos
+em 640x480, margens e capturas Playwright Jedi/Sith publicadas como artifact.
+Previews HTML nao substituem teste no console fisico.
+
+A logo oficial com BR prateado e bandeira do Brasil continua a mesma.

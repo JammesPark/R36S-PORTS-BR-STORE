@@ -70,6 +70,12 @@ jobs:
           set -euo pipefail
           luajit tools/tests/test_force_feed.lua
 
+      - name: Testar atualização conjunta de temas no LÖVE simulado
+        shell: bash
+        run: |
+          set -euo pipefail
+          luajit tools/tests/test_theme_sync_runtime.lua
+
       - name: Testar contador D1 e idempotencia
         shell: bash
         run: |
@@ -94,24 +100,38 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/render_force_v4.py
+          # Gera o indice de atualizacao de TODOS os temas opcionais presentes.
+          # Instala somente em consoles que ja possuem esses temas.
+          python3 tools/bundle_theme_updates.py
           python3 tools/tests/test_brand_logos.py
           python3 tools/tests/test_force_v4.py
           python3 tools/tests/test_theme_sync.py
-          # Empacota tema opcional no app para atualizar quem ja o tem instalado.
-          # Quem nao instalou o Sith NAO recebe instalacao automatica.
-          mkdir -p game/theme_updates/forcesith
-          cp -a theme_packages/forcesith/. game/theme_updates/forcesith/
+          python3 tools/tests/test_all_theme_layouts.py
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
           python3 - <<'PY'
-          import zipfile
+          import json,zipfile
+          from pathlib import Path
           with zipfile.ZipFile("r36sportsbrstore/game.love") as z:
               entries=set(z.namelist())
-              for f in ("theme.json","background_v4.png","selected_tiles_v4.png",
-                        "preview.png","logo_header.png"):
-                  assert "theme_updates/forcesith/"+f in entries,f
-              assert "themes/forcejedi/logo_header.png" in entries
+              for th in ("default","neongrid","wiiblue","pastel","forcejedi"):
+                  for name in ("theme.json","logo_header.png","logo_menu.png",
+                               "logo_about.png","logo_splash.png"):
+                      entry=f"themes/{th}/{name}"
+                      assert entry in entries,entry
+                      installed=json.loads(z.read(f"themes/{th}/theme.json"))
+                      source=json.loads((Path("game/themes")/th/"theme.json").read_text())
+                      assert installed["version"]==source["version"],th
+              for source in Path("game/theme_updates").glob("*/theme.json"):
+                  th=source.parent.name
+                  for name in ("theme.json","background_v4.png",
+                               "selected_tiles_v4.png","preview.png","logo_header.png"):
+                      entry=f"theme_updates/{th}/{name}"
+                      assert entry in entries,entry
+                  m=json.loads(z.read(f"theme_updates/{th}/theme.json"))
+                  assert m["version"]==json.loads(source.read_text())["version"],th
+          print("Temas internos e opcionais instalados: todos os assets e versoes validados")
           PY
           cd game
           cd ..
@@ -232,6 +252,14 @@ jobs:
           print("0.0.10-beta: popup incremental, somente game.love e manifesto")
           PY
           fi
+
+      - name: Publicar capturas de QA dos dois temas Force
+        uses: actions/upload-artifact@v4
+        with:
+          name: FORCE-640x480-QA
+          path: dist/qa_all_themes/*.png
+          if-no-files-found: error
+          retention-days: 21
 
       - name: Gerar ZIP do codigo-fonte completo
         shell: bash

@@ -1,35 +1,79 @@
-"""Confere que o update geral inclui todos os temas sem impor opcionais."""
+"""QA: toda atualizacao geral da STORE inclui todos os temas internos e opcionais instalados."""
+import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
+ASSETS=("theme.json","preview.png","background_v4.png","selected_tiles_v4.png","logo_header.png")
 
 class ThemeSyncTests(unittest.TestCase):
-    def test_bundled_theme_sync_respects_user_installation(self):
+    def test_runtime_sync_only_installed_and_never_downgrades(self):
         lua=(ROOT/"game/core/themes.lua").read_text(encoding="utf-8")
-        self.assertIn('local function sync_bundled_installed_themes()',lua)
+        self.assertIn("local function sync_bundled_installed_themes()",lua)
         self.assertIn('if love.filesystem.getInfo(dst .. "/theme.json", "file") then',lua)
         self.assertIn('and newer_version(newest.version, current.version)',lua)
         self.assertIn('love.filesystem.write(dst .. "/theme.json", newdata)',lua)
         self.assertIn('sync_bundled_installed_themes()\n  M.list',lua)
-        # Dados individuais e extras nao podem ser apagados.
         self.assertNotIn('love.filesystem.remove(dst)',lua)
         self.assertNotIn('love.filesystem.remove(M.USER_DIR)',lua)
-        # Antes de gravar versao, garante que todos os assets foram copiados.
         self.assertLess(lua.index('for _, name in ipairs(THEME_FILES)'),
                         lua.index('love.filesystem.write(dst .. "/theme.json", newdata)'))
 
-    def test_all_base_themes_shipped_and_sith_bundle_in_package(self):
-        script=(ROOT/".github/workflows/build.yml").read_text(encoding="utf-8")
-        self.assertIn('cp -a theme_packages/forcesith/. game/theme_updates/forcesith/',script)
-        self.assertIn('theme_updates/forcesith/',script)
-        self.assertIn('"logo_header.png"',script)
-        for th in ("default","neongrid","wiiblue","pastel","forcejedi"):
-            p=ROOT/"game/themes"/th/"theme.json"
-            self.assertTrue(p.exists(),str(p))
-        meta=json.loads((ROOT/"theme_packages/forcesith/theme.json").read_text())
-        self.assertEqual(meta["version"],"1.0.11")
+    def test_general_update_includes_all_official_themes(self):
+        workflow=(ROOT/".github/workflows/build.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 tools/bundle_theme_updates.py",workflow)
+        self.assertIn("luajit tools/tests/test_theme_sync_runtime.lua",workflow)
+        self.assertIn("python3 tools/tests/test_all_theme_layouts.py",workflow)
+        self.assertIn("dist/qa_all_themes/*.png",workflow)
+        self.assertIn("theme_updates/{th}/{name}",workflow)
+        expected={
+            "default":"1.0.1",
+            "neongrid":"4.0.1",
+            "wiiblue":"1.0.1",
+            "pastel":"1.0.1",
+            "forcejedi":"1.0.12",
+        }
+        for name,version in expected.items():
+            manifest=ROOT/"game/themes"/name/"theme.json"
+            self.assertTrue(manifest.is_file(),name)
+            meta=json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertEqual(meta["id"],name)
+            self.assertEqual(meta["version"],version)
+            for asset in ("logo_header.png","logo_menu.png","logo_about.png","logo_splash.png"):
+                self.assertTrue((manifest.parent/asset).exists(),(name,asset))
+        for name in ("forcejedi","forcesith"):
+            meta=json.loads((ROOT/"theme_packages"/name/"theme.json").read_text(encoding="utf-8"))
+            self.assertEqual(meta["version"],"1.0.12")
+
+    def test_bundle_supports_all_new_optional_themes_without_installing_them(self):
+        spec=importlib.util.spec_from_file_location(
+            "theme_bundle", ROOT/"tools"/"bundle_theme_updates.py")
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"game/themes/forcejedi").mkdir(parents=True)
+            (root/"game/themes/forcejedi/theme.json").write_text('{"id":"forcejedi"}')
+            for name in ("forcejedi","forcesith","extraoptional"):
+                folder=root/"theme_packages"/name
+                folder.mkdir(parents=True)
+                for filename in ASSETS:
+                    if filename=="theme.json":
+                        (folder/filename).write_text(json.dumps({"id":name,"version":"2.0.0"}))
+                    else:
+                        (folder/filename).write_bytes(("data-"+filename).encode())
+            count=module.bundle(root)
+            self.assertEqual(count,2)
+            self.assertFalse((root/"game/theme_updates/forcejedi").exists())
+            for name in ("forcesith","extraoptional"):
+                for filename in ASSETS:
+                    self.assertTrue((root/"game/theme_updates"/name/filename).is_file())
+            self.assertFalse((root/"game/user_themes").exists())
+            # Novo empacotamento nunca depende de uma versao antiga em cache.
+            count=module.bundle(root)
+            self.assertEqual(count,2)
 
 if __name__=="__main__":
     unittest.main()
