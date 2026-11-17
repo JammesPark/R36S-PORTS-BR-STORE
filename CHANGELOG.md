@@ -2,6 +2,10 @@
 
 ## [0.0.28-beta] - 2026-11-17
 
+- Adicionado idioma Espanhol (Español) como quarta escolha no primeiro acesso e nas configuracoes, com bandeira da Espanha e persistencia em settings.txt.
+- Incluidas mais de 1200 traducoes para telas principais, menus, downloads, atualizacoes, temas, rede, backups e avisos; mensagens ainda nao traduzidas em espanhol usam texto ingles como alternativa.
+- Catalogos agora aceitam description_es e short_es sem misturar os dois catalogos existentes; PT-BR, EN e RU permanecem ativos.
+- Testes automatizados de idioma e de traducao adicionados ao CI; expectativas antigas de posicionamento da logo corrigidas nos testes, sem alterar o layout.
 - Corrigido espaco do cabecalho e separacao entre logo com bandeira e textos em todos os layouts e temas, mantendo 640x480.
 - Tema Force Jedi/Sith: slide de Novos/Em Breve exibe apenas capa, sem nome do jogo, data ou selo Adicionado ao catalogo.
 - Tema Force Jedi/Sith: Top 5 Downloads exibe capas, posicoes e contagens, sem nomes dos jogos sobre as capas.
