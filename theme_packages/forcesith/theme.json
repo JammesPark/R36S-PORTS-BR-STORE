@@ -1,8 +1,8 @@
 {
   "id": "forcesith",
   "name": "Force Nexus — Sith",
-  "description": "Sith vermelho — vitrines Novidades e Em Breve com dados reais do catálogo e Top 5 Downloads.",
-  "version": "1.0.3",
+  "description": "Sith vermelho — menu superior compacto, Top 5 ampliado embaixo, aba NOVOS e carrossel sem numeração.",
+  "version": "1.0.4",
   "author": "R36SPORTSBR STORE",
   "preview": "preview.png",
   "colors": {

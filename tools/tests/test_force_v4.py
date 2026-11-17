@@ -10,14 +10,16 @@ class ForceV4Tests(unittest.TestCase):
             src=(ROOT/"design"/"force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
             for part in ('class="vertical-carousel"','class="recent-panel"',
                          'class="tile-grid"','TOP 5 DOWNLOADS',
-                         'NOVIDADES','EM BREVE','class="release-switch"'):
+                         'NOVOS','EM BREVE','class="release-switch"'):
                 self.assertIn(part,src)
             self.assertEqual(src.count('class="tile'),7)  # 1 grid + 6 buttons
             self.assertNotIn('<h2 class="page-title">INÍCIO</h2>',src)
             self.assertNotIn('class="section-counter"',src)
-            self.assertIn('top:58px;width:418px;height:158px',src)
-            self.assertIn('.recent-card{height:106px;',src)
-            self.assertIn('.recent-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}',src)
+            self.assertIn('top:58px;left:208px;width:418px;height:174px;',src)
+            self.assertIn('top:242px;left:208px;width:418px;height:188px;',src)
+            self.assertIn('grid-template-rows:repeat(2,84px);gap:6px',src)
+            self.assertIn('#stage .recent-card{height:134px}',src)
+            self.assertNotIn('id="carouselCount"',src)
 
     def test_force_dash_has_no_highlight_hero(self):
         lua=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
@@ -25,8 +27,14 @@ class ForceV4Tests(unittest.TestCase):
         self.assertNotIn('"EM DESTAQUE"',lua)
         self.assertNotIn('txt(L("INÍCIO")',lua)
         self.assertNotIn('txt("LAYOUT 640×480"',lua)
-        self.assertIn('panel(208,58,418,158',lua)
-        self.assertIn('local x,y,w,h=219+(i-1)*80,90,78,106',lua)
+        self.assertIn('panel(208,242,418,188',lua)
+        self.assertIn('local x,y,w,h=219+(i-1)*80,274,78,134',lua)
+        self.assertIn('{"novos","NOVOS"}',lua)
+        self.assertNotIn('local label=soon and "EM BREVE" or "NOVO"',lua)
+        self.assertNotIn('txt(string.format("%02d / %02d"',lua)
+        self.assertIn('G.rect(x,312,bar_w,4',lua)
+        self.assertIn('local x,y=208+col*141,58+row*90',lua)
+        self.assertIn('135,84,405,168',lua)
         self.assertNotIn('fn_zone="hero"',lua)
         self.assertIn('self.fn_zone=self.fn_zone or "tiles"',lua)
         self.assertIn("background_v4.png",lua)
@@ -38,14 +46,14 @@ class ForceV4Tests(unittest.TestCase):
         self.assertIn('feed_tabs(self,P)',lua)
         self.assertNotIn("PORT RECENTE ·",lua)
 
-    def test_sith_and_jedi_independent_103(self):
+    def test_sith_and_jedi_independent_104(self):
         j=json.loads((ROOT/"game/themes/forcejedi/theme.json").read_text())
         for side in ("jedi","sith"):
             d=json.loads((ROOT/"theme_packages"/("force"+side)/"theme.json").read_text())
             self.assertEqual(d["id"],"force"+side)
-            self.assertEqual(d["version"],"1.0.3")
+            self.assertEqual(d["version"],"1.0.4")
             self.assertEqual(d["style"]["layout"],"force")
-        self.assertEqual(j["version"],"1.0.3")
+        self.assertEqual(j["version"],"1.0.4")
         themes=(ROOT/"game/core/themes.lua").read_text()
         self.assertIn('M.FIRST = "forcejedi"',themes)
         for preserved in ("default","wiiblue","neongrid","pastel"):

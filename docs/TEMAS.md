@@ -155,3 +155,12 @@ A lista reflete o catálogo ativo e é atualizada quando o JSON remoto muda, sem
 Os HTMLs das duas variantes são regenerados no build. Não use nomes de jogos fictícios no pacote final.
 O Jedi aceita agora sobreposição por pacotes de temas mais novos em `user_themes/forcejedi`:
 a versão incluída é preservada como fallback e pode ser restaurada removendo o pacote baixado.
+
+
+## Force Nexus V3 final (0.0.18-beta; Jedi/Sith 1.0.4)
+
+Grade de seis botoes compactos (direita, y=58 e 148; 135x84) acima do ranking.
+Top 5 Downloads (y=242, h=188; capas 78x134) abaixo dos botoes, sem mudancas no Top 5 real.
+Abas `NOVOS` e `EM BREVE`, sem contador numerico nem selo sobre a capa.
+Indicadores centralizados com barra ativa longa, setas ao lado. HTML fonte em `design/force-v4/`, assets 640x480 e atlas selecionado 405x168 gerados via `tools/render_force_v4.py`.
+O layout geométrico usa `ui/force_dash.lua`; a versao 0.0.18-beta da STORE e necessaria para aplicar a nova geometria. Depois, assets de temas posteriores podem ser atualizados individualmente conforme o catalogo de temas.

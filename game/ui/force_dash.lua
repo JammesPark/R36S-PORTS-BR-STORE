@@ -38,13 +38,13 @@ local function draw_template()
     end
     if tilepath and love.filesystem.getInfo(tilepath,"file") then
       local ok,img=pcall(lg.newImage,tilepath)
-      if ok and img and img:getWidth()==402 and img:getHeight()==196 then
+      if ok and img and img:getWidth()==405 and img:getHeight()==168 then
         img:setFilter("linear","linear")
         TEMPLATE.tiles=img
         TEMPLATE.quads={}
         for i=1,6 do
-          TEMPLATE.quads[i]=lg.newQuad(((i-1)%3)*134,math.floor((i-1)/3)*98,
-            134,98,402,196)
+          TEMPLATE.quads[i]=lg.newQuad(((i-1)%3)*135,math.floor((i-1)/3)*84,
+            135,84,405,168)
         end
       elseif ok and img and img.release then img:release() end
     end
@@ -226,7 +226,7 @@ end
 local function feed_tabs(self,P)
   -- Exatamente duas abas, no lugar do antigo titulo PORTS RECENTES.
   -- Desenhadas tambem quando o fundo HTML esta ativo para refletir mudanca real.
-  for i,it in ipairs({{"novos","NOVIDADES"},{"breve","EM BREVE"}}) do
+  for i,it in ipairs({{"novos","NOVOS"},{"breve","EM BREVE"}}) do
     local x,y,w,h=26+(i-1)*83,68,77,18
     local active=self.fn_tab==it[1]
     G.rect(x,y,w,h,active and P.select2 or P.side2,4)
@@ -262,11 +262,7 @@ local function recent_slide(self,P)
       lg.rectangle("fill",x,yy,w,6)
     end
     local soon=self.fn_tab=="breve"
-    local label=soon and "EM BREVE" or "NOVO"
-    local badge_w=soon and 70 or 44
-    G.rect(x+9,y+11,badge_w,20,soon and P.index or P.side3,4,.95)
-    G.frame(x+9,y+11,badge_w,20,soon and P.yellow or P.accent,4,1)
-    txt(label,x+14,y+16,9,soon and P.yellow or P.text,true,badge_w-10)
+    -- Sem selo NOVO sobre a capa, como no HTML V3 aprovado.
     txt(soon and "LANÇAMENTO FUTURO" or "ADICIONADO AO CATÁLOGO",
       x+12,y+113,9,P.label,true,139)
     local f=font(17,true)
@@ -288,7 +284,7 @@ local function recent_slide(self,P)
       txt("Quando houver ports",x+12,y+159,10,P.subtle,false,139)
       txt("anunciados, aparecerão aqui",x+12,y+173,9,P.subtle,false,139)
     else
-      txt("SEM NOVIDADES",x+12,y+89,14,P.text,true,139)
+      txt("SEM NOVOS",x+12,y+89,14,P.text,true,139)
       txt("Novos ports datados",x+12,y+159,10,P.subtle,false,139)
       txt("aparecerão aqui",x+12,y+173,10,P.subtle,false,139)
     end
@@ -315,13 +311,16 @@ local function left(self,P,templ)
   feed_tabs(self,P)
   recent_slide(self,P)
   local len=#active_feed(self)
-  txt(string.format("%02d / %02d",len>0 and self.fn_i or 0,len),26,307,9,P.label,true)
   local dots=math.min(6,len)
   if dots>0 then
+    -- Indicadores centralizados, sem contador numerico; ativo mais comprido.
+    local width=dots*10+12+(dots-1)*5
+    local x=26+math.floor((109-width)/2)
     for i=1,dots do
       local active=i==self.fn_i
-      G.rect(75+(i-1)*13,309,active and 16 or 7,4,
-        active and P.accent or P.faint,3)
+      local bar_w=active and 22 or 10
+      G.rect(x,312,bar_w,4,active and P.accent or P.faint,3)
+      x=x+bar_w+5
     end
   end
   if not templ then
@@ -361,23 +360,23 @@ local function cover(p,x,y,w,h,P)
 end
 local function top(self,P,templ)
   if not templ then
-    panel(208,58,418,158,P.rank1,P.rank2,P.rankedge,false,P,11)
-    txt("TOP 5 DOWNLOADS",221,70,11,P.text,true)
-    txt(L("5 CAPAS · 1 LINHA"),534,71,9,P.subtle,false,85)
+    panel(208,242,418,188,P.rank1,P.rank2,P.rankedge,false,P,11)
+    txt("TOP 5 DOWNLOADS",221,253,11,P.text,true)
+    txt(L("5 CAPAS · 1 LINHA"),534,253,9,P.subtle,false,85)
   end
   local ranked=Stats.get_top(Catalog.catalog_source()) or {}
   local limit=math.min(5,#ranked)
   for i=1,5 do
     local item=ranked[i]
     local p=item and Catalog.by_id and Catalog.by_id[item.port_id]
-    local x,y,w,h=219+(i-1)*80,90,78,106
+    local x,y,w,h=219+(i-1)*80,274,78,134
     local on=self.fn_zone=="top" and self.fn_top==i
     G.rect(x,y,w,h,P.poster,6)
     G.clip(x+1,y+1,w-2,h-2)
     cover(p,x+1,y+1,w-2,h-2,P)
-    for k=0,11 do
-      local yy=y+72+k*3
-      color(P.bg,.10+k*.068)
+    for k=0,13 do
+      local yy=y+90+k*3
+      color(P.bg,.10+k*.061)
       lg.rectangle("fill",x,yy,w,3)
     end
     G.unclip()
@@ -390,14 +389,14 @@ local function top(self,P,templ)
       local f=font(9,true)
       local rows=wrap_text(p.name,f,w-10,2)
       for k=1,#rows do
-        G.text_fit(f,rows[k],x+5,y+92-(#rows-k+1)*10,w-10,P.text)
+        G.text_fit(f,rows[k],x+5,y+126-(#rows-k+1)*10,w-10,P.text)
       end
       txt(tostring(item.downloads or 0).."↓",x+51,y+7,9,P.text,true,22)
     else
       if limit==0 and i==1 then
-        txt("0",x+5,y+87,11,P.subtle,true)
+        txt("0",x+5,y+117,11,P.subtle,true)
       end
-      txt("—",x+5,y+88,10,P.faint,true)
+      txt("—",x+5,y+118,10,P.faint,true)
     end
   end
 end
@@ -405,24 +404,24 @@ local function tiles(self,P,templ)
   for i,item in ipairs(TILE) do
     local col=(i-1)%3
     local row=math.floor((i-1)/3)
-    local x,y=208+col*142,226+row*106
+    local x,y=208+col*141,58+row*90
     local selected=self.fn_zone=="tiles" and self.fn_tile==i
     if templ and selected and TEMPLATE.tiles and TEMPLATE.quads then
       lg.setColor(1,1,1,1)
       lg.draw(TEMPLATE.tiles,TEMPLATE.quads[i],x,y)
-      G.frame(x,y,134,98,P.selectline,9,1,.60)
+      G.frame(x,y,135,84,P.selectline,8,1,.60)
     elseif selected or not templ then
-      panel(x,y,134,98,
+      panel(x,y,135,84,
         selected and P.select1 or P.tile1,
         selected and P.select2 or P.tile2,
-        P.tileedge,selected,P,9)
-      Icons.draw(item.icon,x+14,y+16,selected and P.text or P.label,29/24)
-      txt("↗",x+112,y+8,15,selected and P.label or P.faint,true,20)
+        P.tileedge,selected,P,8)
+      Icons.draw(item.icon,x+11,y+12,selected and P.text or P.label,24/24)
+      txt("↗",x+112,y+7,13,selected and P.label or P.faint,true,20)
       local upper=string.upper(tostring(item.label))
       local f=font(11,true)
       local rows=wrap_text(upper,f,108,2)
       for k=1,#rows do
-        G.text_fit(f,rows[k],x+14,y+98-13*#rows-10+(k-1)*13,108,P.text)
+        G.text_fit(f,rows[k],x+11,y+84-12*#rows-10+(k-1)*12,110,P.text)
       end
     end
   end
@@ -513,15 +512,17 @@ function M.action(S,self,act)
       if col>0 then self.fn_tile=i-1 else self.fn_zone="links" end
     elseif act=="right" and col<2 then self.fn_tile=i+1
     elseif act=="up" then
-      if row==1 then self.fn_tile=i-3
+      if row==1 then self.fn_tile=i-3 end
+    elseif act=="down" then
+      if row==0 then self.fn_tile=i+3
       else self.fn_zone="top";self.fn_top=math.min(5,col*2+1) end
-    elseif act=="down" and row==0 then self.fn_tile=i+3 end
+    end
   elseif z=="top" then
     if act=="left" then
       if self.fn_top>1 then self.fn_top=self.fn_top-1 else self.fn_zone="recent" end
     elseif act=="right" then self.fn_top=math.min(5,self.fn_top+1)
-    elseif act=="down" then
-      self.fn_zone="tiles";self.fn_tile=math.min(3,math.floor((self.fn_top-1)*3/5)+1)
+    elseif act=="up" then
+      self.fn_zone="tiles";self.fn_tile=math.min(3,math.floor((self.fn_top-1)*3/5)+4)
     end
   elseif z=="recent" then
     if act=="left" then recent_move(self,-1)
