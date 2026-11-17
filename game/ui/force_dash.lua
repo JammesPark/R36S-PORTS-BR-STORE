@@ -58,7 +58,7 @@ local function draw_template()
 end
 local LINK={
   {id="installed",label=L("Meus Ports"),icon="set_myports"},
-  {id="favorites",label=L("Favoritos"),icon="set_favorites"},
+  {id="favorites",label=L("Favoritos"),icon="force_star"},
   {id="downloads",label=L("Downloads"),icon="download"},
 }
 local TILE={
@@ -210,8 +210,11 @@ local function head(S,self,P,templ)
     local lw=G.logo(14,6,"header",1)
     local tx=70
     if lw and lw>54 then tx=18+lw end
-    txt("R36SPORTSBR STORE",tx,11,11,P.text,true,235)
-    txt(P.name.." EDITION",tx,27,9,P.label,true,220)
+    txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
+    local Themes=require("core.themes")
+    local def=Themes.by_id and Themes.by_id[Themes.current]
+    local version=def and def.version or ""
+    txt(P.name.." EDITION · v"..version,tx,27,9,P.label,true,225)
   end
   local clock=Clock.time()
   txt(clock,519,16,11,P.text,true,50)
@@ -292,14 +295,31 @@ local function recent_slide(self,P)
   G.unclip()
   G.frame(x,y,w,h,P.accent,8,self.fn_zone=="recent" and 2 or 1)
 end
+local function force_star(x,y,c)
+  -- Estrela vazada sempre, mesmo ao mover o foco sobre Favoritos.
+  local v={}
+  for i=0,9 do
+    local a=-math.pi/2+i*math.pi/5
+    local r=(i%2==0) and 7 or 3.1
+    v[#v+1]=x+7+math.cos(a)*r
+    v[#v+1]=y+7+math.sin(a)*r
+  end
+  v[#v+1]=v[1];v[#v+1]=v[2]
+  color(c)
+  lg.setLineWidth(1.2)
+  lg.line(v)
+  lg.setLineWidth(1)
+end
 local function shortcuts(self,P,templ)
-  if not templ then txt(L("ATALHOS"),26,335,11,P.text,true) end
+  -- V6: 9 px acima, espaçamento equilibrado; Downloads termina acima da borda.
+  if not templ then txt(L("ATALHOS"),26,325,11,P.text,true) end
   for i,it in ipairs(LINK) do
-    local x,y,w,h=26,356+(i-1)*24,160,23
+    local x,y,w,h=26,346+(i-1)*27,160,23
     local on=self.fn_zone=="links" and self.fn_link==i
     if on then G.rect(x,y,w,h,P.rank1,5);G.frame(x,y,w,h,P.accent,5,1) end
     if on or not templ then
-      Icons.draw(it.icon,x+6,y+4,P.accent,15/24)
+      if it.id=="favorites" then force_star(x+6,y+4,P.accent)
+      else Icons.draw(it.icon,x+6,y+4,P.accent,15/24) end
       txt(it.label,x+32,y+5,10,on and P.text or P.subtle,true,123)
     end
   end
@@ -315,7 +335,7 @@ local function left(self,P,templ)
   if dots>0 then
     -- Indicadores centralizados, sem contador numerico; ativo mais comprido.
     local width=dots*10+12+(dots-1)*5
-    local x=26+math.floor((109-width)/2)
+    local x=26+math.floor((160-width)/2)
     for i=1,dots do
       local active=i==self.fn_i
       local bar_w=active and 22 or 10
@@ -323,14 +343,7 @@ local function left(self,P,templ)
       x=x+bar_w+5
     end
   end
-  if not templ then
-    for i,symbol in ipairs({"←","→"}) do
-      local xx=141+(i-1)*25
-      G.rect(xx,301,21,22,P.rank2,5)
-      G.frame(xx,301,21,22,P.label,5,1)
-      txt(symbol,xx+5,304,12,P.text,true)
-    end
-  end
+  -- Sem botoes laterais visuais; L1/R1 continua funcionando.
   shortcuts(self,P,templ)
 end
 local function wrap_text(text,font_,width,maxlines)
@@ -441,7 +454,7 @@ local function footer(P,templ)
     txt(b.key,b.x+3,459,9,P.text,true,b.w-4)
     txt(b.text,b.x+b.w+6,460,10,P.subtle,false)
   end
-  txt(P.name.." · R36SPORTSBR STORE",500,460,9,P.faint,false,132)
+  txt(P.name.." · R36S PORTS BR STORE HUB",474,460,9,P.faint,false,160)
 end
 function M.draw(S,self)
   M.update(S,self,0)
