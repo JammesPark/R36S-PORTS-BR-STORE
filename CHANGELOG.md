@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.25-beta] - 2026-11-17
+
+- Corrigida sobreposicao do nome do aplicativo/tema na logo do cabecalho, observada no console.
+- Force Jedi/Sith: nome R36S PORTS BR STORE HUB e edicao deslocados para x=116, deixando area exclusiva para a logo do console à esquerda.
+- Cabecalho comum e modos Neon Grid, canais e xdash: titulos e versoes comecam no minimo em x=112; divisor e avisos acompanham.
+- Fontes HTML e previews Jedi/Sith atualizadas para espelhar o mesmo alinhamento; temas 1.0.10.
+- Logo oficial com bandeira preservada. Nenhuma mudanca no Top 5, atalhos, catalogos, controles, Cloudflare ou SD1/SD2.
+- Backups anteriores preservados em ambos repositorios.
+
 ## [0.0.24-beta] - 2026-11-17
 
 - Corrigida a logo minuscula do cabecalho em TODOS os temas, confirmada nas fotos reais do console (Force Sith e Neon Grid).

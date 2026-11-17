@@ -776,7 +776,8 @@ function G.header(title, right)
   local cw = cf:getWidth(clock)
   G.text(cf, clock, T.W - (pill and 24 or 14) - cw, 11, T.c.text)
   if pill then cw = cw + 10 end
-  local tx = 12 + lw + 24
+  -- Titulo no minimo em x=112, longe da logo.
+  local tx = math.max(112, 12 + lw + 30)
   local limit = T.W - 14 - cw - 12          -- onde o texto da faixa precisa parar
   local room = limit - tx
   local tw = title and T.f.h3:getWidth(I18N.tr(title)) or 0
@@ -794,7 +795,7 @@ function G.header(title, right)
     limit = rx - 12
   end
   if title then
-    G.rect(12 + lw + 12, 10, 1, 20, T.c.line)
+    G.rect(tx - 12, 10, 1, 20, T.c.line)
     local tf = G.fit(T.f.h3, title, limit - tx)
     G.text_fit(tf, title, tx, 10 + math.floor((T.base_font(T.f.h3):getHeight() - tf:getHeight()) / 2), limit - tx, T.c.text)
   end

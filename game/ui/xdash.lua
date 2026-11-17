@@ -90,8 +90,9 @@ local function draw_top(S, self)
   local lw = G.logo(14, 6, "header")
   local Themes = require("core.themes")
   local th = Themes.by_id and Themes.by_id[Themes.current]
-  G.text(T.f.bodyb, th and th.name or "", 14 + lw + 12, 9, T.c.text)
-  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, 14 + lw + 12, 27, T.c.faint)
+  local title_x = math.max(112, 14 + lw + 30)
+  G.text(T.f.bodyb, th and th.name or "", title_x, 9, T.c.text)
+  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, title_x, 27, T.c.faint)
   -- direita: hora, Wi-Fi e bateria
   local bw = S.draw_battery(self, 13, T.W - 16)
   local wx = T.W - 16 - bw - 26
@@ -101,7 +102,7 @@ local function draw_top(S, self)
   local cf = T.base_font(T.f.bodyb)
   local cx = wx - 12 - cf:getWidth(clock)
   G.text(cf, clock, cx, 11, T.c.text)
-  S.draw_update_notice(self, cx - 16, 14 + lw + 12 + 120, 12)
+  S.draw_update_notice(self, cx - 16, title_x + 120, 12)
 end
 
 local function focus_glow(x, y, w, h, r)

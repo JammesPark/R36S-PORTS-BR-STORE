@@ -210,8 +210,8 @@ local function head(S,self,P,templ)
   G.rect(0,0,640,46,P.header)
   G.rect(0,45,640,1,P.sideedge)
   local lw=G.logo(14,3,"header",1)
-  local tx=70
-  if lw and lw>54 then tx=18+lw end
+  -- Area da logo oficial protegida contra sobreposicao de texto.
+  local tx=math.max(116,18+(lw or 0)+28)
   txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
   local Themes=require("core.themes")
   local def=Themes.by_id and Themes.by_id[Themes.current]
