@@ -2,6 +2,7 @@
 """QA visual 640x480: logos de todos os temas + geometria real dos HTMLs Force."""
 import base64
 import json
+import shutil
 import sys
 from pathlib import Path
 from PIL import Image
@@ -68,8 +69,12 @@ def check_force_screens():
     out=ROOT/"dist"/"qa_all_themes"
     out.mkdir(parents=True,exist_ok=True)
     png=base64.b64encode((ROOT/"game/assets/logo/logo_header.png").read_bytes()).decode()
+    chrome=next((shutil.which(name) for name in
+      ("google-chrome","google-chrome-stable","chromium","chromium-browser") if shutil.which(name)),None)
     with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True)
+        kw={"headless":True,"args":["--no-sandbox","--disable-dev-shm-usage"]}
+        if chrome: kw["executable_path"]=chrome
+        browser=p.chromium.launch(**kw)
         for name in ("jedi","sith"):
             source=ROOT/"design/force-v4"/(name+"-v4.html")
             page=browser.new_page(viewport={"width":640,"height":480},device_scale_factor=1)
