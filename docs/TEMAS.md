@@ -104,3 +104,22 @@ O `.zip` de cada tema deve conter `theme.json` (e `preview.png`) na raiz. Na int
 - `ui/gfx.lua` → `G.card(x, y, w, h, on, k, r)`: desenha o cartão do tema ativo e devolve a paleta do conteúdo (`text`, `dim`, `faint`, `icon`, `light`). `G.focus_k(chave, on)` anima o foco (0..1); `G.ink(cor, paleta)` escurece cores de estado em cartão claro. Uma tela nova que use esses três funciona nos dois temas sem código próprio de tema.
 - `ui/channels.lua`: tela inicial em canais; as ações são as do menu (`menu.lua`: `S.open`, `S.exit_dialog`).
 - `ui/icons.lua`: família de ícones de linha em `assets/icons/line/` (64x64, branco, pintada com a cor do tema), gerada por `tools/make_icons.py`. Os ícones antigos continuam como reserva.
+
+
+## Loja online de temas da R36SPORTSBR STORE (0.0.13-beta)
+
+**Separada** da loja de temas de EmulationStation. Um catalogo JSON HTTPS em `C.THEMES_CATALOG_URL`
+permite baixar/atualizar pacotes ZIP de `theme.json` e imagens PNG. A loja nao executa scripts
+extraidos. O pacote exige SHA-256 e tamanho exato, ID/versao compativeis, cores obrigatorias,
+limite de espaco e validacao contra caminhos inseguros e links simbolicos. Durante uma atualizacao
+um backup local permite restaurar a versao anterior em caso de falha. Tema ativo e temas inclusos
+nao podem ser excluidos. O catalogo baixado fica em cache para navegacao offline.
+
+O tema **Force Nexus — Jedi** passa a ser padrao apenas se a loja ainda nao tiver preferencia
+salva em `theme.txt`. O **Force Nexus — Sith** fica disponivel no catalogo remoto.
+Os temas originais (Neon Grid, Pastel, Wii Blue, Padrao) permanecem preservados.
+
+Os ZIPs sao produzidos de `theme_packages/<id>/theme.json` e imagens PNG geradas pelo
+script `tools/build_force_themes.py`. O indice publicado em
+`https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/themes.json`
+e gerado pelo workflow de publicacao somente depois de conferir os arquivos ZIP.

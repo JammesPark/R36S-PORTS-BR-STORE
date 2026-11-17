@@ -16,7 +16,7 @@ local T = require("ui.theme")
 local M = { list = {}, current = "default", DEFAULT = "default" }
 -- tema da primeira abertura (sem escolha salva): o Tema Padrao (original do hub).
 -- Ele tambem e a reserva quando um tema falha.
-M.FIRST = "default"
+M.FIRST = "forcejedi"
 -- ids antigos -> ids atuais (quem usava o tema antigo continua com ele, ja renomeado)
 M.ALIASES = { xbox = "neongrid" }
 local function resolve(id) return M.ALIASES[id] or id end
@@ -55,7 +55,7 @@ local function load_def(dir, builtin)
   th.style.background = BGS[st.background] and st.background or "retro"
   -- layout da tela inicial: "channels" (grade de canais: Wii Blue e NEON GRID),
   -- "dashboard" (painel NEON GRID antigo) ou o classico (lista)
-  local LAYS = { dashboard = true, channels = true, carousel = true, xdash = true }
+  local LAYS = { dashboard = true, channels = true, carousel = true, xdash = true, force = true }
   th.style.layout = LAYS[st.layout or ""] and st.layout or nil
   -- listas de ports: "grid" = grade de capas com o port escolhido em destaque (Neon Grid)
   th.style.list = (st.list == "grid") and "grid" or nil
@@ -103,7 +103,7 @@ function M.scan()
     end
   end
   -- inclusos: Pastel Pop, Wii Blue, Neon Grid e Padrao primeiro (nessa ordem), depois os outros
-  local FIXED = { "pastel", "wiiblue", "neongrid", "default" }
+  local FIXED = { "forcejedi", "pastel", "wiiblue", "neongrid", "default" }
   local fixed = {}
   for _, n in ipairs(FIXED) do
     fixed[n] = true

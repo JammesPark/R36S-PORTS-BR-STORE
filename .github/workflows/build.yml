@@ -72,6 +72,7 @@ jobs:
           STORE_VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
+          python3 tools/build_force_themes.py
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
