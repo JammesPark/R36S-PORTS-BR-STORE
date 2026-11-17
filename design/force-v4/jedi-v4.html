@@ -162,6 +162,20 @@
     .left .short-label{margin:9px 0 7px}
     .left .quicklinks{gap:5px}
     
+
+    /* Novidades + Em Breve, baseados na demonstracao HTML aprovada. */
+    .release-switch{height:18px;display:flex;gap:5px;margin:3px 0 8px;align-items:stretch}
+    .release-tab{flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;
+      border:1px solid #ffffff25;border-radius:4px;background:#ffffff09;color:var(--r4);
+      font:900 9px/16px Inter,Segoe UI,Arial,sans-serif;letter-spacing:.2px;padding:0 3px;cursor:pointer}
+    .release-tab.active{background:linear-gradient(110deg,var(--r2),var(--r3));
+      color:#fff;border-color:var(--r1);box-shadow:0 0 10px #0007}
+    .release-tab:focus-visible{outline:2px solid var(--r1);outline-offset:2px}
+    .feature-slide .release-badge{position:absolute;z-index:4;top:11px;left:9px;
+      color:#fff;border-radius:4px;background:#102d3ce9;border:1px solid var(--r1);
+      padding:4px 6px;font-size:9px;font-weight:950;letter-spacing:.9px;
+      box-shadow:0 2px 14px #000b}
+    .feature-slide .release-badge.soon{background:#34252bea;border-color:#ffc87c;color:#ffe2b6}
   </style>
 </head>
 <body>
@@ -173,16 +187,19 @@
         <div class="brand"><strong>R36SPORTSBR STORE</strong><span>JEDI EDITION · CONCEITO</span></div>
         <div class="header-right"><span id="time">21:34</span><svg class="wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none"/></svg><div class="batt"><span></span></div></div>
       </header>
-      <section class="left" aria-label="Carrossel de ports recentes e atalhos rápidos">
-        <div class="eyebrow">PORTS RECENTES</div>
+      <section class="left" aria-label="Carrossel de novidades e lançamentos em breve">
+        <div class="release-switch" role="group" aria-label="Tipo de lançamento">
+          <button type="button" class="release-tab active" data-feed="novos" aria-pressed="true">NOVIDADES</button>
+          <button type="button" class="release-tab" data-feed="breve" aria-pressed="false">EM BREVE</button>
+        </div>
         <div class="vertical-carousel">
           <div class="vertical-track" id="verticalTrack" aria-live="polite"></div>
         </div>
-        <nav class="carousel-nav" aria-label="Controle dos ports recentes">
+        <nav class="carousel-nav" aria-label="Controle de novidades e próximos ports">
           <span class="carousel-count" id="carouselCount" aria-label="Port 1 de 4">01 / 04</span>
-          <div class="rail" id="rail" aria-label="Indicadores horizontais dos ports recentes"></div>
-          <button class="feature-control" id="prev" type="button" title="Port recente anterior" aria-label="Port recente anterior">←</button>
-          <button class="feature-control" id="next" type="button" title="Próximo port recente" aria-label="Próximo port recente">→</button>
+          <div class="rail" id="rail" aria-label="Indicadores do carrossel de lançamentos"></div>
+          <button class="feature-control" id="prev" type="button" title="Item anterior" aria-label="Item anterior">←</button>
+          <button class="feature-control" id="next" type="button" title="Próximo item" aria-label="Próximo item">→</button>
         </nav>
         <div class="short-label">ATALHOS</div>
         <div class="quicklinks">
