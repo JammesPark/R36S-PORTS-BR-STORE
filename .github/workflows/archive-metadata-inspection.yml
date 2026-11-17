@@ -1,35 +1,39 @@
-name: Inspect Archive.org package filenames
+name: Verify Archive.org package hashes
 on:
   push:
     paths:
       - .github/workflows/archive-metadata-inspection.yml
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  inspect:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: List candidate archives and covers
+      - name: Stream packages and validate SHA-256
         shell: bash
         run: |
           python3 - <<'PYCODE'
-          import json, urllib.request
-          for item in ['aestheta.-7z', 'alice-in-clicheland']:
-              print('ITEM:', item, flush=True)
+          import hashlib, urllib.request, urllib.parse
+          files = [
+            ('aestheta.-7z','Aestheta.7z','57e4a35b1eefc3e238acad4258c356aaf1284f1027a6ae72468cb5db86f1adba'),
+            ('alice-in-clicheland','Alice In Clicheland.7z','3ecd8bf4a9ae52c2164ef54ead7b954c971cf9c442246b9d1a5df2a779fa6802'),
+          ]
+          failed = False
+          for identifier, name, expected in files:
+              url = 'https://archive.org/download/'+urllib.parse.quote(identifier,safe='')+'/'+urllib.parse.quote(name,safe='')
+              print('VERIFY:', identifier, name, flush=True)
               try:
-                  req = urllib.request.Request('https://archive.org/metadata/'+item, headers={'User-Agent':'R36SPORTSBR-Catalog-Metadata/1.0'})
-                  with urllib.request.urlopen(req, timeout=35) as response:
-                      data = json.load(response)
-                  md = data.get('metadata') or {}
-                  print('TITLE:', md.get('title'), 'SUBJECT:', md.get('subject'), flush=True)
-                  files = data.get('files', [])
-                  print('FILE COUNT:', len(files), flush=True)
-                  for f in files:
-                      name = str(f.get('name',''))
-                      if any(name.lower().endswith(x) for x in ['.zip','.rar','.7z','.png','.jpg','.jpeg','.webp']):
-                          print('FILE:', json.dumps({'name':name,'size':f.get('size'),'source':f.get('source'),'md5':f.get('md5')},ensure_ascii=False),flush=True)
+                  req = urllib.request.Request(url, headers={'User-Agent':'R36SPORTSBR-Integrity-Checker/1.0'})
+                  with urllib.request.urlopen(req, timeout=100) as response:
+                      sha = hashlib.sha256()
+                      total = 0
+                      while chunk := response.read(1024*1024):
+                          sha.update(chunk); total += len(chunk)
+                  actual = sha.hexdigest()
+                  print('SIZE:', total,'EXPECTED:',expected,'ACTUAL:',actual,'MATCH:',actual==expected,flush=True)
+                  if actual != expected: failed = True
               except Exception as error:
-                  print('ERROR:', repr(error), flush=True)
+                  print('ERROR:', repr(error), flush=True); failed = True
+          if failed: raise SystemExit(1)
           PYCODE
