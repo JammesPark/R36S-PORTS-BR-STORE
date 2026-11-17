@@ -69,19 +69,19 @@ class BrandLogoTests(unittest.TestCase):
         theme_img=lua.index('dir .. "/logo_" .. variant .. ".png"')
         self.assertLess(global_img,theme_img)
         self.assertIn('pill and 4 or 1, "header"',lua)
-        self.assertIn('local tx = math.max(168, (pill and 20 or 12) + lw + 20)',lua)
+        self.assertIn('local tx = math.max(190, (pill and 20 or 12) + lw + 30)',lua)
         self.assertIn('G.rect(tx - 12, 10, 1, 20',lua)
-        self.assertGreaterEqual(168-(12+140*0.9),25)
+        self.assertGreaterEqual(190-(12+140*0.9),25)
         for path,marker in (
-            ("game/ui/channels.lua","local name_x = math.max(170, 14 + lw + 20)"),
-            ("game/ui/neon_dash.lua","local title_x = math.max(170, 12 + lw + 20)"),
-            ("game/ui/xdash.lua","local title_x = math.max(170, 14 + lw + 20)"),
+            ("game/ui/channels.lua","local name_x = math.max(190, 14 + lw + 30)"),
+            ("game/ui/neon_dash.lua","local title_x = math.max(190, 12 + lw + 30)"),
+            ("game/ui/xdash.lua","local title_x = math.max(190, 14 + lw + 30)"),
         ):
             self.assertIn(marker,(ROOT/path).read_text(encoding="utf-8"))
         force=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
         self.assertIn('G.logo(14,2,"header",1)',force)
-        self.assertIn('local tx=math.max(180,14+(lw or 0)+22)',force)
-        self.assertGreaterEqual(180-(14+140),22)
+        self.assertIn('local tx=math.max(196,14+(lw or 0)+32)',force)
+        self.assertGreaterEqual(196-(14+140),22)
         self.assertNotIn('if not templ then\n    G.rect(0,0,640,46,P.header)',force)
         self.assertIn('(bottom - y - 2) / img:getHeight()', lua)
         self.assertIn('elseif variant == "menu" then', lua)
