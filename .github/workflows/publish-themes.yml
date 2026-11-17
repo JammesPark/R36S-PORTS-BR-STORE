@@ -4,7 +4,9 @@ on:
     branches: [main]
     paths:
       - 'theme_packages/**'
-      - 'tools/build_force_themes.py'
+      - 'tools/render_force_v4.py'
+      - 'design/force-v4/**'
+      - 'game/ui/force_dash.lua'
       - '.github/workflows/publish-themes.yml'
   workflow_dispatch:
 
@@ -16,14 +18,20 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
-      THEME_TAG: themes-v1.0.0
+      THEME_TAG: themes-v1.0.1
     steps:
       - name: Checkout do codigo completo
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Preparar Chrome para reproduzir os HTMLs V4
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            python3 -m playwright install --with-deps chromium
+          fi
       - name: Gerar previews de forma reproduzivel
-        run: python3 tools/build_force_themes.py
+        run: python3 tools/render_force_v4.py
       - name: Validar e montar os dois ZIPs
         shell: bash
         run: |
@@ -36,17 +44,18 @@ jobs:
               p=Path('theme_packages')/id
               meta=json.loads((p/'theme.json').read_text(encoding='utf-8'))
               assert meta['id']==id
-              out=Path('dist')/(id+'-1.0.0.zip')
+              out=Path('dist')/(id+'-1.0.1.zip')
               with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
                   z.write(p/'theme.json','theme.json')
                   z.write(p/'preview.png','preview.png')
+                  z.write(p/'background_v4.png','background_v4.png')
               with zipfile.ZipFile(out) as z:
-                  assert set(z.namelist())=={'theme.json','preview.png'}
+                  assert set(z.namelist())=={'theme.json','preview.png','background_v4.png'}
                   assert json.loads(z.read('theme.json'))['id']==id
               print(id,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
           PY
-          unzip -tq dist/forcesith-1.0.0.zip
-          unzip -tq dist/forcejedi-1.0.0.zip
+          unzip -tq dist/forcesith-1.0.1.zip
+          unzip -tq dist/forcejedi-1.0.1.zip
       - name: Publicar Release e indice somente apos integridade
         shell: bash
         env:
@@ -58,23 +67,23 @@ jobs:
             echo "Release de temas existente; validar arquivos sem sobrescrever."
           else
             gh release create "$THEME_TAG" \
-              dist/forcejedi-1.0.0.zip dist/forcesith-1.0.0.zip \
+              dist/forcejedi-1.0.1.zip dist/forcesith-1.0.1.zip \
               --repo "$PUBLIC_REPO" \
-              --title "Force Nexus — Jedi e Sith 1.0.0" \
+              --title "Force Nexus — Jedi e Sith 1.0.1 (HTML V4)" \
               --notes "Temas visuais 640x480 para R36SPORTSBR STORE. Baseados nos conceitos Jedi/Sith V4; preservam os temas originais. GPL-3.0." \
               --prerelease
           fi
           assets="$(gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
-          grep -Fxq forcejedi-1.0.0.zip <<< "$assets"
-          grep -Fxq forcesith-1.0.0.zip <<< "$assets"
+          grep -Fxq forcejedi-1.0.1.zip <<< "$assets"
+          grep -Fxq forcesith-1.0.1.zip <<< "$assets"
           mkdir -p dist/published
           gh release download "$THEME_TAG" --repo "$PUBLIC_REPO" \
-            --pattern 'force*-1.0.0.zip' --dir dist/published
+            --pattern 'force*-1.0.1.zip' --dir dist/published
           python3 - <<'PY'
           from pathlib import Path
           for id in ('forcejedi','forcesith'):
-              src=Path('dist')/(id+'-1.0.0.zip')
-              pub=Path('dist/published')/(id+'-1.0.0.zip')
+              src=Path('dist')/(id+'-1.0.1.zip')
+              pub=Path('dist/published')/(id+'-1.0.1.zip')
               if src.read_bytes()!=pub.read_bytes():
                   raise SystemExit('Release divergente: '+id)
           PY
@@ -100,12 +109,12 @@ jobs:
               ('forcejedi','Force Nexus — Jedi'),
               ('forcesith','Force Nexus — Sith'),
           ):
-              p=Path('dist/published')/(id+'-1.0.0.zip')
+              p=Path('dist/published')/(id+'-1.0.1.zip')
               items.append({
-                  'id': id, 'name': name, 'version': '1.0.0',
+                  'id': id, 'name': name, 'version': '1.0.1',
                   'author':'R36SPORTSBR STORE',
                   'description':'Tema visual 640x480 baseado no conceito HTML V4.',
-                  'url':'https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/themes-v1.0.0/'+p.name,
+                  'url':'https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/themes-v1.0.1/'+p.name,
                   'preview_url':'https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/previews/'+id+'.png',
                   'size':p.stat().st_size,
                   'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
