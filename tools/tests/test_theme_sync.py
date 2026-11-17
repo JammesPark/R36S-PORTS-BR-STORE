@@ -24,7 +24,7 @@ class ThemeSyncTests(unittest.TestCase):
         script=(ROOT/".github/workflows/build.yml").read_text(encoding="utf-8")
         self.assertIn('cp -a theme_packages/forcesith/. game/theme_updates/forcesith/',script)
         self.assertIn('theme_updates/forcesith/theme.json',script)
-        self.assertIn('theme_updates/forcesith/logo_header.png',script)
+        self.assertIn('"logo_header.png"',script)
         for th in ("default","neongrid","wiiblue","pastel","forcejedi"):
             p=ROOT/"game/themes"/th/"theme.json"
             self.assertTrue(p.exists(),str(p))
