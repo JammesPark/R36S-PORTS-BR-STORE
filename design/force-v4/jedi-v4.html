@@ -176,6 +176,35 @@
       padding:4px 6px;font-size:9px;font-weight:950;letter-spacing:.9px;
       box-shadow:0 2px 14px #000b}
     .feature-slide .release-badge.soon{background:#34252bea;border-color:#ffc87c;color:#ffe2b6}
+
+    /* Force Nexus V3 final: menu compacto no alto; Top 5 embaixo, capas grandes. */
+    #stage .tile-grid{
+      top:58px;left:208px;width:418px;height:174px;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-template-rows:repeat(2,84px);gap:6px
+    }
+    #stage .tile{padding:10px 11px;border-radius:8px}
+    #stage .tile svg{width:24px;height:24px}
+    #stage .tile span{font-size:10px;line-height:11px;max-width:104px}
+    #stage .tile .arrow{top:8px;right:9px;font-size:13px}
+    #stage .recent-panel{top:242px;left:208px;width:418px;height:188px;padding:10px 10px 8px}
+    #stage .recent-items{gap:3px}
+    #stage .recent-card{height:134px}
+    #stage .recent-card:after{inset:52% 0 0}
+    #stage .recent-index{font-size:8px}
+    #stage .recent-top strong{letter-spacing:.75px}
+    /* Navegacao simplificada sem contador; barras centradas, setas na direita. */
+    #stage .carousel-nav{width:160px;height:24px;margin-top:8px;display:flex;
+      align-items:center;gap:6px;justify-content:center}
+    #stage .carousel-nav .rail{position:static;left:auto;right:auto;top:auto;bottom:auto;
+      min-width:0;flex:1;height:20px;margin:0;display:flex;
+      align-items:center;gap:5px;justify-content:center}
+    #stage .carousel-nav .rail button{width:10px;height:4px;min-width:10px;
+      border-radius:999px;flex:0 0 auto;opacity:.9}
+    #stage .carousel-nav .rail button.active{width:22px;min-width:22px}
+    #stage .carousel-nav .feature-control,#stage .carousel-nav #prev,#stage .carousel-nav #next{
+      position:static;left:auto;right:auto;top:auto;bottom:auto;
+      flex:none;width:20px;height:21px;font-size:13px;border-radius:5px}
   </style>
 </head>
 <body>
@@ -189,14 +218,13 @@
       </header>
       <section class="left" aria-label="Carrossel de novidades e lançamentos em breve">
         <div class="release-switch" role="group" aria-label="Tipo de lançamento">
-          <button type="button" class="release-tab active" data-feed="novos" aria-pressed="true">NOVIDADES</button>
+          <button type="button" class="release-tab active" data-feed="novos" aria-pressed="true">NOVOS</button>
           <button type="button" class="release-tab" data-feed="breve" aria-pressed="false">EM BREVE</button>
         </div>
         <div class="vertical-carousel">
           <div class="vertical-track" id="verticalTrack" aria-live="polite"></div>
         </div>
         <nav class="carousel-nav" aria-label="Controle de novidades e próximos ports">
-          <span class="carousel-count" id="carouselCount" aria-label="Port 1 de 4">01 / 04</span>
           <div class="rail" id="rail" aria-label="Indicadores do carrossel de lançamentos"></div>
           <button class="feature-control" id="prev" type="button" title="Item anterior" aria-label="Item anterior">←</button>
           <button class="feature-control" id="next" type="button" title="Próximo item" aria-label="Próximo item">→</button>
@@ -269,9 +297,8 @@
     track.innerHTML=features.map(f=>`<div class="feature-slide">${poster(f.art)}<div class="feature-info"><div class="mini">${f.eyebrow}</div><b>${f.title}</b><small>${f.sub}</small></div></div>`).join('');
     rail.innerHTML=features.map((f,i)=>`<button type="button" aria-label="Ir para port recente ${i+1}" data-index="${i}" ${i===0?'class="active"':''}></button>`).join('');
     let selectedFeature=0,selectedTop=0,autoTimer;
-    const carouselCount=document.getElementById('carouselCount');
-    function gotoFeature(i){selectedFeature=(i+features.length)%features.length;track.style.transform=`translateY(-${selectedFeature*100}%)`;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===selectedFeature));carouselCount.textContent=String(selectedFeature+1).padStart(2,'0')+' / '+String(features.length).padStart(2,'0');carouselCount.setAttribute('aria-label',`Port ${selectedFeature+1} de ${features.length}`);}
-    function moveFeature(n){gotoFeature(selectedFeature+n);resetAuto();}
+
+    function gotoFeature(i){selectedFeature=(i+features.length)%features.length;track.style.transform=`translateY(-${selectedFeature*100}%)`;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===selectedFeature));    function moveFeature(n){gotoFeature(selectedFeature+n);resetAuto();}
     function resetAuto(){clearInterval(autoTimer);autoTimer=setInterval(()=>gotoFeature(selectedFeature+1),5500)}resetAuto();
     document.getElementById('prev').onclick=()=>moveFeature(-1);
     document.getElementById('next').onclick=()=>moveFeature(1);
