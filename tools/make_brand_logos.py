@@ -44,7 +44,7 @@ def build(root=ROOT):
         raise ValueError("Imagem-fonte muito pequena")
     # A pequena marca do cabeçalho usa o ícone: o lettering completo é ilegível
     # em 46x32 na tela 640x480. O nome aparece ao lado no cabeçalho.
-    # 42x38 com 1px de borda deixa a nuvem realmente visivel no header
+    # 42x38 com 2px de borda deixa a nuvem realmente visivel no header
     # de 40px. O 46x32 antigo + 4px de margem produzia um icone 23x24.
     # O console ocupa ~29% da largura; 31% capturava parte da letra R
     # no ícone minúsculo do cabeçalho. A versão inteira vai nos demais locais.
