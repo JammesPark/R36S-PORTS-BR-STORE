@@ -41,7 +41,7 @@ def render(page,filename,theme,preview):
       }
     }""", image64)
     page.evaluate("""(arg) => {
-      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.11';
+      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.12';
       const footer=document.querySelector('.footer-right');
       footer.textContent = arg.name + (arg.preview ? ' · PRÉVIA VISUAL' : ' · R36SPORTSBR STORE');
       if (!arg.preview) {

@@ -115,7 +115,7 @@ class BrandLogoTests(unittest.TestCase):
             self.assertIn('.brandlogo{width:140px;height:38px;',html)
             self.assertNotIn('filter:hue-rotate(239deg)',html)
             self.assertIn('.brand{margin-left:26px;',html)
-            self.assertIn('EDITION · v1.0.11',html)
+            self.assertIn('EDITION · v1.0.12',html)
 
 if __name__=="__main__":
     unittest.main()
