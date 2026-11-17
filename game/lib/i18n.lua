@@ -1,5 +1,5 @@
 -- =============================================================================
---  Traducao centralizada (pt-BR, en, ru)
+--  Traducao centralizada (pt-BR, en, es, ru)
 --  O texto em portugues e a chave. Os dicionarios ficam em i18n/<idioma>.lua.
 --    L("texto")  -> traducao no idioma atual (ou o proprio texto)
 --    I.tr(s)     -> usado pelas funcoes de desenho: aceita texto ja traduzido
@@ -12,9 +12,10 @@ local I = { lang = "pt-BR", dicts = {}, rev = {}, rev_up = {}, keys = {}, built 
 I.LANGS = {
   { id = "pt-BR", name = "Português (Brasil)", short = "PORTUGUÊS (BRASIL)", label = "Português", flag = "br" },
   { id = "en", name = "English", short = "ENGLISH", label = "English", flag = "us" },
+  { id = "es", name = "Español", short = "ESPAÑOL", label = "Español", flag = "es" },
   { id = "ru", name = "Русский", short = "РУССКИЙ", label = "Русский", flag = "ru" },
 }
-local VALID = { ["pt-BR"] = true, en = true, ru = true }
+local VALID = { ["pt-BR"] = true, en = true, es = true, ru = true }
 
 local function load_dict(lang)
   if lang == "pt-BR" then return {} end
@@ -36,7 +37,7 @@ end
 function I.L(s)
   if I.lang == "pt-BR" or type(s) ~= "string" then return s end
   local d = I.dicts[I.lang] or load_dict(I.lang)
-  return d[s] or s
+  return d[s] or (I.lang == "es" and load_dict("en")[s]) or s
 end
 
 -- maiusculas com acentos e cirilico (sem depender de ui/gfx)
@@ -84,13 +85,14 @@ function I.tr(s)
   if not I.built then build() end
   local d = I.dicts[I.lang] or {}
   if d[s] then return d[s] end                 -- chave em portugues
+  if I.lang == "es" and load_dict("en")[s] then return load_dict("en")[s] end
   -- em portugues, um texto que ja e chave fica como esta (ex.: "Download" nao
   -- pode virar "Baixar" so porque as duas tem a mesma traducao em ingles)
   if I.lang == "pt-BR" and I.keys[s] then return s end
   local k = I.rev[s]                           -- ja traduzido (outro idioma)
-  if k then return I.lang == "pt-BR" and k or (d[k] or k) end
+  if k then return I.lang == "pt-BR" and k or (d[k] or (I.lang == "es" and load_dict("en")[k]) or k) end
   k = I.rev_up[s]                              -- versao em MAIUSCULAS
-  if k then return I.upper(I.lang == "pt-BR" and k or (d[k] or k)) end
+  if k then return I.upper(I.lang == "pt-BR" and k or (d[k] or (I.lang == "es" and load_dict("en")[k]) or k)) end
   -- mensagem guardada com codigo no fim, ex.: "Falha de conexao...\n(7)"
   local base, suf = s:match("^(.-)(%s+[%(%[][%w%-]+[%)%]])$")
   if base and base ~= "" then
