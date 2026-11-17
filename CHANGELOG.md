@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## [0.0.18-beta] - 2026-11-17
+
+- Temas Jedi e Sith com layout aprovado V3 (HTML demonstrativo).
+- Seis cartoes de menu reduzidos e posicionados na parte superior direita, em grade 3x2.
+- Top 5 Downloads movido para a parte inferior direita, com cinco capas de 78x134 px.
+- Aba NOVIDADES renomeada para NOVOS e preservada aba EM BREVE.
+- Carrossel sem contagem numerica e sem selos de NOVO/EM BREVE sobre a arte; indicadores centralizados e mais legiveis.
+- Navegacao do direcional ajustada: do menu inferior desce para Top 5 e do Top 5 sobe para a segunda fileira.
+- Fundos 640x480 e sprites de selecao 405x168 gerados diretamente dos HTMLs, para ambos temas.
+- Temas Force Nexus 1.0.4 publicados individualmente, sendo necessario atualizar a STORE uma vez para o novo posicionamento Lua.
+- Dados reais do catalogo, Top 5, outros temas, creditos, Cloudflare, SD1/SD2 e backup preservados.
+
 ## [0.0.17-beta] - 2026-11-17
 
 - Force Nexus Jedi/Sith: painel esquerdo agora alterna entre NOVIDADES e EM BREVE, conforme a demonstracao HTML aprovada.
