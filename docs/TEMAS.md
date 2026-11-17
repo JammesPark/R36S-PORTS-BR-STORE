@@ -173,3 +173,22 @@ O layout geométrico usa `ui/force_dash.lua`; a versao 0.0.18-beta da STORE e ne
 - Setas graficas do carrossel removidas; L1/R1 e indicadores continuam funcionando.
 - Nova variacao de Top Downloads (`ui/force_ranking.lua`) na Central de Conteudo, com cinco miniaturas de capas reais e capa ampliada, restrita aos temas Force e respeitando a fonte do catalogo.
 - Os arquivos de referencia `design/force-v4/*.html` e o renderizador geram as novas previews e fundos de 640x480; a geometria dos atalhos e a tela de ranking pertencem ao Lua, exigindo STORE 0.0.19-beta. Temas 1.0.5 ficam disponiveis individualmente na Loja de Temas.
+
+
+## Logo oficial universal com nuvem (0.0.21-beta)
+
+A identidade visual aprovada é **R36S PORTS BR STORE HUB** (R36S metalizado,
+BR verde/amarelo/azul, console azul com nuvem e seta de download). O mestre RGBA
+compacto fica em `tools/brand/logo_oficial_cloud.webp` e o gerador em
+`tools/make_brand_logos.py`. A cada build de `tools/render_force_v4.py`, são
+criados PNGs de cabeçalho 46x32 (ícone), menu 218x74, Sobre 132x62 e splash
+252x170, todos com proporção preservada, nos temas Padrão/Neon Grid/Wii Blue/
+Pastel/Force Jedi e pacotes Jedi/Sith.
+
+Os temas Force Jedi e Sith têm versão **1.0.6**, distribuem os quatro PNGs
+adicionais e são atualizáveis isoladamente pela Loja de Temas. A versão do
+Hub é **0.0.21-beta** para atualizar também a logo dos temas inclusos e as telas
+de abertura/menu/Sobre. Não substituir `dev_logo.png` nem `logo_dev.png` dos
+créditos. Para gerar manualmente: `python3 tools/make_brand_logos.py` após
+instalar Pillow. O HTML Jedi/Sith tem o ícone novo embutido para visualização
+sem depender da rede.

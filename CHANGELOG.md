@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.0.21-beta] - 2026-11-17
+
+- Nova logo oficial R36S PORTS BR STORE HUB: console azul com nuvem de download, R36S metalico e BR com motivos do Brasil; a arte aprovada e mantida, com bordas transparentes suaves.
+- Logo otimizada para cabeçalho (46x32, icone), menu (218x74), Sobre (132x62) e abertura (252x170), sem esticar a proporcao.
+- Gerador reproducivel em tools/make_brand_logos.py com a fonte original em tools/brand/logo_oficial_cloud.webp; build e temas geram variantes PNG RGBA.
+- Aplicacao a todos os temas inclusos (Padrao, Neon Grid, Wii Blue, Pastel e Force Jedi), e aos pacotes Jedi e Sith de temas 1.0.6, preservando as cores e layouts existentes.
+- Atualizadas as duas fontes HTML Jedi/Sith com o icone oficial e suas novas previews.
+- No topo do Force, o icone da nuvem acompanha o nome que ja e exibido ao lado.
+- Logos e creditos dos desenvolvedores terceiros preservados; nenhum catalogo, download, Cloudflare ou regra SD1/SD2 alterado.
+
 ## [0.0.20-beta] - 2026-11-17
 
 - Corrigida sobreposicao dos titulos "Top Downloads" e "Central de Conteudo" no ranking dos temas Jedi/Sith.
