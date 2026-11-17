@@ -125,19 +125,22 @@ function S:draw()
   -- atalhos
   local list = shortcuts()
   local sgap, sh = 10, 92
-  local sw = math.floor((145 * 4 + sgap * 3 - sgap * (#list - 1)) / #list)
+  local sw = math.floor((T.W - 30 - sgap * (#list - 1)) / #list)
   local sx0 = (T.W - (sw * #list + sgap * (#list - 1))) / 2
   if self.sc > #list then self.sc = #list end
   for i, sc in ipairs(list) do
     local x, y = sx0 + (i - 1) * (sw + sgap), 314
     local on = self.row == 2 and i == self.sc
-    local pal
-    pal, x, y, sw, sh = G.card(x, y, sw, sh, on, G.focus_k("secs" .. i, on), 10)
-    Icons.draw(sc.icon, x + sw / 2 - 14, y + 10, pal.icon, 28 / 24)
+    -- Mantem a geometria da grade fixa mesmo quando o tema expande o cartao em foco.
+    local pal, cx, cy, cw, ch = G.card(x, y, sw, sh, on, G.focus_k("secs" .. i, on), 10)
+    Icons.draw(sc.icon, cx + cw / 2 - 14, cy + 10, pal.icon, 28 / 24)
     local title = sc.label
-    local font = G.fit(T.f.bodyb, require("lib.i18n").tr(title), sw - 12)
-    G.text(font, title, x + 6, y + 42, pal.text, "center", sw - 12)
-    G.text_fit(T.f.small, self:shortcut_info(sc.id), x + 8 + math.max(0, (sw - 16 - T.f.small:getWidth(self:shortcut_info(sc.id))) / 2), y + 64, sw - 16, pal.dim)
+    local font = G.fit(T.f.bodyb, require("lib.i18n").tr(title), cw - 12)
+    G.text(font, title, cx + 6, cy + 42, pal.text, "center", cw - 12)
+    local info = self:shortcut_info(sc.id)
+    G.text_fit(T.f.small, info,
+      cx + 8 + math.max(0, (cw - 16 - T.f.small:getWidth(info)) / 2),
+      cy + 64, cw - 16, pal.dim)
   end
   G.hints({ { "dpad", L("Navegar") }, { "a", L("Entrar") }, { "b", L("Voltar") } })
 end
