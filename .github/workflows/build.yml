@@ -11,6 +11,7 @@ on:
       - 'CHANGELOG.md'
       - 'R36SPORTSBR STORE.sh'
       - 'tools/**'
+      - 'services/download-stats/**'
       - '.github/workflows/build.yml'
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - 'CHANGELOG.md'
       - 'R36SPORTSBR STORE.sh'
       - 'tools/**'
+      - 'services/download-stats/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -55,6 +57,14 @@ jobs:
           find game -type f -name '*.lua' -print0 | while IFS= read -r -d '' f; do
             luajit -b "$f" /dev/null
           done
+
+      - name: Testar contador D1 e idempotencia
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 services/download-stats/test_schema.py
+          node --test services/download-stats/test.mjs
+          node --check services/download-stats/src/worker.mjs
 
       - name: Gerar ZIP com versao dinamica e manifesto atualizado
         shell: bash

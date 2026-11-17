@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCHER = "R36SPORTSBR STORE.sh"
 APP = "r36sportsbrstore"
 PROTECTED = {"conf", "tmp", "logs", "gravacoes", "update", "backups", "bios", "bios_url.txt", "catalog.json",
-             "catalog_url.txt", "update_url.txt", "log.txt", "themes_url.txt", "es_themes_url.txt", "runtimes_url.txt"}
+             "catalog_url.txt", "update_url.txt", "stats_url.txt", "log.txt", "themes_url.txt", "es_themes_url.txt", "runtimes_url.txt"}
 
 
 def version():
@@ -95,9 +95,25 @@ def manifest(ports, files, kind, vmin=None, vmax=None, desc="", changes=None, fi
     return m
 
 
+def release_changes():
+    """Mudancas reais da versao, extraidas da secao correspondente no CHANGELOG."""
+    num, label = version()
+    text = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
+    section = re.search(
+        r"(?ms)^## \[" + re.escape(label) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)",
+        text,
+    )
+    if not section:
+        return []
+    return [line.strip()[2:].strip() for line in section.group(1).splitlines()
+            if line.strip().startswith("- ")]
+
+
 def cmd_full(ports):
     files = hub_files(ports)
-    m = manifest(ports, files, "full", desc="Pacote completo do R36SPORTSBR STORE.")
+    m = manifest(ports, files, "full",
+                 desc="Pacote completo do R36SPORTSBR STORE.",
+                 changes=release_changes())
     with open(os.path.join(ports, "update_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(m, f, ensure_ascii=False, indent=1)
     print("manifesto completo:", len(files), "arquivos, versao", m["version"])

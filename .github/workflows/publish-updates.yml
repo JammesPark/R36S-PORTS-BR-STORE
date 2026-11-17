@@ -96,12 +96,31 @@ jobs:
           if [ -n "$BASE_VERSION" ]; then
             BASE_ARGS=(--base-version "$BASE_VERSION")
           fi
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          version = os.environ["STORE_VERSION"]
+          source = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          section = re.search(r"(?ms)^## \[" + re.escape(version) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)", source)
+          if not section:
+              raise SystemExit("Faltam novidades da versao no CHANGELOG")
+          notes = [line.strip()[2:].strip() for line in section.group(1).splitlines()
+                   if line.strip().startswith("- ")]
+          if not notes:
+              raise SystemExit("Novidades vazias no CHANGELOG")
+          Path("dist/release_notes.txt").write_text(
+              "Novidades da R36SPORTSBR STORE " + version + ":\n\n"
+              + "\n".join("- " + item for item in notes)
+              + "\n\nBaseado no R36S PORT HUB, por Lag do Lira. GPL-3.0.\n",
+              encoding="utf-8")
+          PY
           python3 tools/prepare_update_feed.py \
             --package "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
             --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
             --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             --version "$STORE_VERSION" "${BASE_ARGS[@]}" --out dist/update.json \
-            --notes "R36SPORTSBR STORE $STORE_VERSION: atualizacao oficial do canal beta."
+            --notes "$(cat dist/release_notes.txt)"
           sha256sum "dist/R36SPORTSBR_STORE_$STORE_VERSION.zip" \
             "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
@@ -129,7 +148,7 @@ jobs:
           fi
           gh release create "$TAG" "$PKG" "$UPD" "$SRC" --repo "$PUBLIC_REPO" \
             --title "R36SPORTSBR STORE $STORE_VERSION" \
-            --notes "Tres arquivos: instalador completo, ZIP de atualizacao do app e codigo-fonte correspondente. Baseado no R36S PORT HUB de Lag do Lira; GPL-3.0." \
+            --notes-file dist/release_notes.txt \
             --prerelease
 
           # Não divulgar update.json antes de confirmar que os DOIS ZIPs existem.

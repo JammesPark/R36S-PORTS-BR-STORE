@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## [0.0.11-beta] - 2026-11-16
+
+- Infraestrutura do contador global de downloads: catalogos separados e ranking Top 5 do servidor.
+- Registro de cada novo download de jogo concluido, incluindo reinstalacoes no mesmo console.
+- Fila de eventos persistida no SD com reenvio em segundo plano e sem duplicacao no servidor.
+- Backend Cloudflare Workers + D1 opcional, desativado ate haver uma URL HTTPS configurada.
+- Sith e Jedi permanecem conceitos HTML; nenhuma alteracao de tema foi aplicada.
+
 ## [0.0.10-beta] - 2026-11-16
 
 - Popup automático de atualização na tela inicial, somente quando a STORE encontra uma versão nova na internet.

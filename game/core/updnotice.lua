@@ -67,10 +67,16 @@ end
 
 function N.popup_body()
   local newv = N.label or N.version or "?"
+  local info = require("core.update").info
+  local notes = info and tostring(info.notes or "") or ""
+  -- Primeira novidade no popup; o resumo completo esta na tela de atualizacao.
+  local first = notes:match("%- ([^\n]+)") or notes:match("^([^\n]+)") or ""
+  first = require("lib.util").safe_utf8(first:sub(1, 125))
+  local news = first ~= "" and (L("Novidade: ") .. first .. "\n\n") or ""
   return L("Existe uma nova versão do R36SPORTSBR STORE disponível pela internet.\n\n")
     .. L("Versão instalada: ") .. tostring(C.VERSION_NUM or "?") .. "\n"
     .. L("Nova versão: ") .. tostring(newv) .. "\n\n"
-    .. L("Deseja baixar a atualização agora?")
+    .. news .. L("Deseja baixar a atualização agora?")
 end
 
 function N.text()
