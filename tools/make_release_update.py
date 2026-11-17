@@ -43,8 +43,10 @@ def create_update(package: Path, out: Path, version: str, *,
         raise ValueError(f"Versão inválida: {version}")
     if package.name != f"{PACKAGE_PREFIX}{version}.zip":
         raise ValueError("Pacote de console não pertence à versão solicitada")
-    if out.name != f"{PACKAGE_PREFIX}{version}_UPDATE.zip":
+    if out.name not in {f"{PACKAGE_PREFIX}{version}_UPDATE.zip", f"{PACKAGE_PREFIX}{version}_UPDATE_FULL.zip"}:
         raise ValueError("Nome do UPDATE não pertence à versão solicitada")
+    if baseline is not None and out.name.endswith("_UPDATE_FULL.zip"):
+        raise ValueError("UPDATE_FULL nunca pode ser incremental")
     if package.resolve() == out.resolve():
         raise ValueError("Não é permitido sobrescrever o pacote de console")
     with zipfile.ZipFile(package) as source:
