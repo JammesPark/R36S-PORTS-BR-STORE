@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.0.22-beta] - 2026-11-17
+
+- Corrigidos recortes das logos oficiais no proprio projeto, em todos os temas.
+- Gerador de marcas agora preserva uma margem transparente segura em todos os lados das imagens header, menu, Sobre, splash e icone launcher; mantém proporção, logo aprovada e BR brasileiro.
+- Corrigido o desenho no LÖVE: cabecalhos com escala 1.3 ultrapassavam a faixa de 40px; agora o tamanho respeita o limite fisico de cada tela, inclusive temas claros, Force e menu.
+- Preview Jedi/Sith usa o mesmo PNG do cabeçalho do jogo; evita diferença entre referencia HTML e arte instalada.
+- Novos testes verificam alpha das bordas, dimensoes, copies por tema, escala Lua e icon dos previews.
+- Jedi/Sith atualizados para 1.0.7, apenas ajustes de logos; Top 5, atalhos, catalogos, SD1/SD2 e creditos sem alteracoes.
+- Backups anteriores mantidos nos dois repositorios.
+
 ## [0.0.21-beta] - 2026-11-17
 
 - Nova logo oficial R36S PORTS BR STORE HUB: console azul com nuvem de download, R36S metalico e BR com motivos do Brasil; a arte aprovada e mantida, com bordas transparentes suaves.

@@ -192,3 +192,19 @@ de abertura/menu/Sobre. Não substituir `dev_logo.png` nem `logo_dev.png` dos
 créditos. Para gerar manualmente: `python3 tools/make_brand_logos.py` após
 instalar Pillow. O HTML Jedi/Sith tem o ícone novo embutido para visualização
 sem depender da rede.
+
+
+## Ajuste anti-recorte das logos (0.0.22-beta; Force 1.0.7)
+
+O gerador `tools/make_brand_logos.py` conserva uma margem real de alpha 100% transparente
+entre os elementos luminosos e os limites de cada PNG. Variantes mantidas: cabeçalho 46x32,
+menu 218x74, Sobre 132x62, splash 252x170 e launcher 128x128, com proporções sem deformação.
+
+O código `ui/gfx.lua` limita a escala das logos à área destinada ao cabeçalho (40px),
+à zona acima da versão no menu e à área da abertura/Sobre. Isto impede que temas com
+`logo_header_scale=1.3` cortem as bordas inferiores do ícone. Os HTMLs de referência
+Jedi e Sith não precisam manter manualmente cópias antigas do PNG: o renderizador agora
+injeta a logo gerada no momento do build, com `await logo.decode()` antes da captura.
+
+Verificação: `python3 tools/tests/test_brand_logos.py` após instalar Pillow.
+A logo do desenvolvedor e os créditos existentes permanecem intocados.

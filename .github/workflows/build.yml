@@ -94,6 +94,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/render_force_v4.py
+          python3 tools/tests/test_brand_logos.py
+          python3 tools/tests/test_force_v4.py
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
           cd ..
