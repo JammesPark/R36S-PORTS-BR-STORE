@@ -29,6 +29,7 @@ local Runtimes = require("core.runtimes")
 local PM = require("core.pmmanager")
 local Uninstall = require("core.uninstall")
 local Downloads = require("core.downloads")
+local DownloadStats = require("core.download_stats")
 local PortStorage = require("core.portstorage")
 local Ftp = require("core.ftp")
 local Stream = require("core.stream")
@@ -731,7 +732,7 @@ function love.load(args)
   -- etapas reais da inicializacao (a tela de abertura mostra o andamento)
   local steps = {
     { L("Carregando configurações..."), function() Covers.init(); Music.init(); Sfx.load() end },
-    { L("Lendo ports instalados..."), function() Manifest.load(); Downloads.load(); Manifest.rescan() end },
+    { L("Lendo ports instalados..."), function() Manifest.load(); Downloads.load(); DownloadStats.init(); Manifest.rescan() end },
     { L("Preparando ferramentas..."), function()
       Ftp.load()
       require("core.net").start_watch(4)   -- estado do Wi-Fi (rodape do menu) sem travar a tela
@@ -1071,6 +1072,7 @@ function love.update(dt)
   Clock.tick()   -- diferenca para UTC do sistema (fuso/horario de verao), a cada 10 min
   Input.update(dt)
   Fetcher.update()
+  DownloadStats.update(dt)
   local was_busy = Installer.job and not Installer.job.finished
   Installer.update()
   Downloads.update()
@@ -1248,6 +1250,7 @@ function love.quit()
   require("core.net").stop_watch()
   Music.stop_all()
   Fetcher.stop()
+  DownloadStats.stop()
   if Runtimes.busy() then Runtimes.cancel() end
   if PM.busy() and PM.can_cancel() then PM.cancel() end
   if Installer.busy() then
