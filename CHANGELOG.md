@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.0.26-beta] - 2026-11-17
+
+- Arquivo-fonte da logo substituido pela arte aprovada: BR prateado e pequena bandeira brasileira, sem utilizar a antiga versao verde/amarela.
+- Header agora apresenta a marca COMPLETA em 140x40, com proporcao original 3,36:1 da arte 1000x298; a versao anterior cortava 71% da imagem e exibia so o console.
+- Titulos posicionados a partir da largura real da logo: Jedi/Sith x>=180, demais cabecalhos x>=168/170, sem sobreposicao.
+- Assets do menu, Sobre e splash regenerados da fonte correta com alfa transparente e sem distorcao.
+- Jedi/Sith 1.0.11 com HTMLs, backgrounds e previews atualizadas; demais temas integrados recompilados no game.love.
+- Atualizacao geral sincroniza automaticamente Sith ja instalado atraves do pacote interno, sem instalar temas opcionais nao selecionados e sem rebaixar versoes mais novas.
+- Preservados todos os creditos e licencas, catalogos separados, Top 5, Cloudflare, SD1/SD2 e configuracoes.
+
 ## [0.0.25-beta] - 2026-11-17
 
 - Corrigida sobreposicao do nome do aplicativo/tema na logo do cabecalho, observada no console.
