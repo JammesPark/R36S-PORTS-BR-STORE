@@ -59,15 +59,12 @@
     .quick{height:23px;width:100%;border:1px solid transparent;background:transparent;border-radius:5px;display:flex;align-items:center;gap:9px;padding:0 7px;color:#ded0d5;text-align:left;cursor:pointer;font-weight:700;font-size:10px}
     .quick:hover,.quick:focus-visible{background:#3c202c;border-color:#be3449;outline:none}
     .quick svg{width:14px;height:14px;color:var(--r4)}
-    .page-title{position:absolute;left:208px;top:55px;margin:0;font-size:22px;line-height:26px;letter-spacing:1px;font-weight:950;z-index:1}
-    .page-title:after{content:"";display:inline-block;width:27px;height:3px;background:var(--r2);vertical-align:middle;border-radius:4px;margin-left:11px;transform:translateY(-2px)}
-    .section-counter{position:absolute;right:16px;top:63px;font-size:9px;font-weight:700;color:#976b7b;letter-spacing:.6px}
-    .recent-panel{position:absolute;left:208px;top:92px;width:418px;height:124px;background:linear-gradient(110deg,#251820,#161017);border:1px solid #51313d;border-radius:11px;padding:11px 12px 9px;box-shadow:0 8px 25px #0006}
+    .recent-panel{position:absolute;left:208px;top:58px;width:418px;height:158px;background:linear-gradient(110deg,#251820,#161017);border:1px solid #51313d;border-radius:11px;padding:11px 10px 9px;box-shadow:0 8px 25px #0006}
     .recent-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;height:13px}
     .recent-top strong{font-size:10px;font-weight:850;letter-spacing:1px}
     .recent-top span{font-size:9px;color:#b19da5}
-    .recent-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-    .recent-card{height:82px;border:1px solid #49313a;background:#120e13;border-radius:6px;position:relative;overflow:hidden;cursor:pointer;padding:0;display:block;box-shadow:0 3px 8px #0007}
+    .recent-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+    .recent-card{height:106px;border:1px solid #49313a;background:#120e13;border-radius:6px;position:relative;overflow:hidden;cursor:pointer;padding:0;display:block;box-shadow:0 3px 8px #0007}
     .recent-card:focus-visible,.recent-card.active{border-color:#ff6070;outline:none;box-shadow:0 0 0 1px #e5274b,0 0 12px #ed1e4755}
     .recent-card .art{width:100%;height:100%;display:block}
     .recent-card:after{content:"";position:absolute;inset:54% 0 0;background:linear-gradient(transparent,#09060add)}
@@ -110,7 +107,6 @@
     .feature-control{background:#260913e0;border-color:#f66e8595}
     .feature-control:hover{background:#ae1b41}
     .rail button.active{box-shadow:0 0 9px #ff405980}
-    .page-title:after{background:linear-gradient(90deg,var(--r2),var(--r1))}
     .recent-panel{background:linear-gradient(120deg,#2c121f,#130b13);border-color:#703247}
     .recent-card{background:#180b12;border-color:#713145}
     .recent-index{background:#3d1120dd;border-color:#ff5e76}
@@ -200,7 +196,6 @@
           <button class="quick" data-action="Downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg>Downloads</button>
         </div>
       </section>
-      <h2 class="page-title">INÍCIO</h2><div class="section-counter">LAYOUT 640×480</div>
       <section class="recent-panel" aria-label="Top 5 downloads em uma linha">
         <div class="recent-top"><strong>TOP 5 DOWNLOADS</strong><span>5 CAPAS · 1 LINHA</span></div>
         <div class="recent-items" id="recentRow"></div>
