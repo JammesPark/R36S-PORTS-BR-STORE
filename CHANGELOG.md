@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## [0.0.31-beta] - 2026-11-17
+
+- A opcao BAIXAR NOVOS TEMAS (catalogo online/atualizador de temas) passa a ocupar sempre a primeira posicao na lista de Configuracoes > Temas.
+- Ao entrar ou retornar da loja de temas, o foco inicia na primeira opcao, evitando que ela fique oculta abaixo dos temas instalados.
+- Mantida a ordem dos temas instalados e todas as funcionalidades existentes de atualizacao online, instalacao, aplicacao de temas, idiomas, SD1/SD2 e catalogos.
+- Incluido teste LuaJIT de regressao para listas de 0, 1, 5 e 9 temas e validacao da abertura do catalogo pelo botao A.
+
 ## [0.0.30-beta] - 2026-11-17
 
 - Corrigida falha ao atualizar pulando versoes: novo pacote completo de atualizacao UPDATE_FULL, com somente arquivos instalaveis e manifesto numerico compatível, permitindo saltos sem baixar etapas intermediarias.

@@ -84,6 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           luajit tools/tests/test_theme_sync_runtime.lua
+          luajit tools/tests/test_theme_update_first.lua
 
       - name: Testar contador D1 e idempotencia
         shell: bash
@@ -222,12 +223,13 @@ jobs:
           if nums(current) <= nums(base):
               print("\n\n",end="")
           else:
-              sha=data.get("full_sha256","")
-              url=data.get("full_url","")
+              # full_url e o UPDATE_FULL cumulativo; baseline usa ZIP de instalacao.
+              sha=data.get("sha256","")
+              url=data.get("url","")
               expect=("https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/"
                       f"releases/download/v{base}/R36SPORTSBR_STORE_{base}.zip")
               if url != expect or not re.fullmatch(r"[a-f0-9]{64}",sha):
-                  raise SystemExit("A Release publica nao possui URL ou SHA-256 verificavel")
+                  raise SystemExit("A Release publica nao possui ZIP original ou SHA-256 verificavel")
               print(base)
               print(sha)
               print(url)
