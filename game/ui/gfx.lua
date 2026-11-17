@@ -612,6 +612,28 @@ function G.logo(x, y, variant, scale)
       if value and value > 0 and value <= 3 then scale = value end
     end
     scale = scale or 1
+    -- Nunca deixar a logo ultrapassar sua area reservada na tela 640x480.
+    -- Temas com logo_header_scale=1.3 cortavam o brilho abaixo da barra de
+    -- 40 px, e uma logo_menu ampliada podia invadir o numero da versao.
+    if variant == "header" then
+      local bottom = T.style.chrome == "pill" and 38 or 39
+      scale = math.min(scale, math.max(0.1, (bottom - y - 2) / img:getHeight()))
+    elseif variant == "menu" then
+      scale = math.min(scale,
+        math.max(0.1, (84 - y) / img:getHeight()),
+        math.max(0.1, (308 - x) / img:getWidth()))
+    elseif variant == "splash" then
+      if y < 65 then
+        -- A variante splash tambem e usada dentro do cartao Sobre.
+        scale = math.min(scale,
+          math.max(0.1, (142 - y) / img:getHeight()),
+          math.max(0.1, (162 - x) / img:getWidth()))
+      else
+        scale = math.min(scale,
+          math.max(0.1, (252 - y) / img:getHeight()),
+          math.max(0.1, (T.W - x - 12) / img:getWidth()))
+      end
+    end
     lg.setColor(1, 1, 1, 1)
     lg.draw(img, math.floor(x), math.floor(y), 0, scale, scale)
     return img:getWidth() * scale, img:getHeight() * scale
