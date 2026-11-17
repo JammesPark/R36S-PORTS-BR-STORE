@@ -57,7 +57,7 @@ function M.compare(a, b)
   return 0
 end
 
-function M.valid_version(v) return type(v) == "string" and (v:match("^%d+%.%d+%.%d+$") ~= nil or v:match("^%d+%.%d+%.%d+%-beta$") ~= nil) end
+function M.valid_version(v) return type(v) == "string" and (v:match("^%d+[%.%d]*$") ~= nil or v:match("^%d+%.%d+%.%d+%-beta$") ~= nil) end
 
 --- le e confere o manifesto. Devolve a tabela ou nil, motivo (codigo curto)
 function M.parse_manifest(text)
