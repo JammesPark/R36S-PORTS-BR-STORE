@@ -90,7 +90,7 @@ local function draw_top(S, self)
   local lw = G.logo(14, 1, "header")
   local Themes = require("core.themes")
   local th = Themes.by_id and Themes.by_id[Themes.current]
-  local title_x = math.max(170, 14 + lw + 20)
+  local title_x = math.max(190, 14 + lw + 30)
   G.text(T.f.bodyb, th and th.name or "", title_x, 9, T.c.text)
   G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, title_x, 27, T.c.faint)
   -- direita: hora, Wi-Fi e bateria
