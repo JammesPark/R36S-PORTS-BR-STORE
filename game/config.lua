@@ -29,6 +29,9 @@ C.UPDATE_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-U
 -- O console pode definir uma URL HTTPS em <pasta do app>/stats_url.txt.
 -- Sem URL, os eventos ficam na fila local e os downloads nao mudam.
 C.STATS_API_URL = ""
+-- Descoberta via JSON publico: quando o Worker for publicado, basta atualizar
+-- stats_api.json com enabled=true e api_url=https://... (sem atualizar o console).
+C.STATS_DISCOVERY_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/stats_api.json"
 
 -- Catalogo de temas (Configuracoes > Temas > Baixar novos temas). Vazio ate o
 -- repositorio de temas ser publicado. Tambem pode ser definido em
