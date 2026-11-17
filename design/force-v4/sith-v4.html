@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F5002E">
+  <title>R36SPORTSBR STORE — NEON GRID · SITH | Ports Recentes em Carrossel + Top 5 Downloads | 640×480</title>
+  <style>
+    :root {
+      --r1:#ff4f68; /* vermelho vivo */
+      --r2:#df263f; /* vermelho principal */
+      --r3:#a91534; /* vinho / seleção */
+      --r4:#ff8b78; /* coral de destaque */
+      --night:#0b090e;--panel:#181318;--panel2:#221920;--edge:#442832;--text:#fff4f5;--muted:#b39aa4;--dim:#876f79;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#08080b;color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;padding:22px 16px 30px;display:flex;align-items:center;flex-direction:column;gap:15px}
+    .heading{width:min(100%,850px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .heading h1{margin:0;font-size:18px;letter-spacing:.2px;font-weight:780}
+    .heading .sub{font-size:12px;margin-top:5px;color:#b5a3a9}
+    .pill{border:1px solid #65404b;color:#ef9da9;padding:7px 12px;border-radius:30px;font-size:11px;font-weight:700;letter-spacing:.7px}
+    .viewport{width:min(100%,640px);aspect-ratio:4/3;position:relative;box-shadow:0 24px 80px #0009,0 0 0 1px #70303d;border-radius:12px;overflow:hidden;background:#0b090e}
+    #stage{width:640px;height:480px;position:absolute;top:0;left:0;transform-origin:top left;overflow:hidden;background:radial-gradient(ellipse 480px 350px at 87% 23%,#4015207a,transparent 74%),radial-gradient(ellipse 330px 300px at 2% 83%,#46121e64,transparent 78%),#0b090e}
+    #stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.17;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(to bottom,transparent,black 22%,black 75%,transparent)}
+    .header{height:46px;position:absolute;left:0;right:0;top:0;display:flex;align-items:center;padding:4px 14px;background:#0c0a0ecc;border-bottom:1px solid #4c2832;z-index:2}
+    .brandlogo{width:48px;height:34px;object-fit:contain;filter:hue-rotate(239deg) saturate(1.2) drop-shadow(0 0 3px #f03e4f75)}
+    .brand{margin-left:10px;display:flex;flex-direction:column;gap:2px}
+    .brand strong{font-weight:850;letter-spacing:.5px;font-size:10px}
+    .brand span{font-size:8px;letter-spacing:1.55px;color:var(--r4);font-weight:700}
+    .header-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:11px;font-weight:700;color:#e2d0d5}
+    .wifi{width:19px;height:19px;color:#f76b7a}
+    .batt{width:27px;height:12px;border:1.5px solid #e4b9c3;border-radius:3px;position:relative;display:flex;align-items:center;padding:2px}
+    .batt:after{content:"";height:5px;width:3px;background:#e4b9c3;position:absolute;right:-5px;top:2.5px;border-radius:0 2px 2px 0}
+    .batt span{background:linear-gradient(90deg,var(--r2),var(--r1));height:100%;width:79%;border-radius:1px}
+    .left{position:absolute;left:14px;top:54px;width:182px;height:382px;background:linear-gradient(150deg,#241820,#161017 62%,#190f17);border:1px solid #50303b;border-radius:12px;box-shadow:0 12px 35px #0007;padding:11px}
+    .panel-head{display:flex;justify-content:space-between;align-items:center}
+    .panel-head strong{font-size:12px;font-weight:900;letter-spacing:.9px}
+    .panel-head .three{color:#8e6e78;font-size:15px;line-height:1}
+    .eyebrow{color:var(--r4);font-weight:850;font-size:10px;letter-spacing:1px}
+    .left .eyebrow{margin:17px 0 8px}
+    .vertical-carousel{height:190px;width:160px;position:relative;overflow:hidden;border-radius:8px;border:1px solid #a63248;background:#0b070b;box-shadow:0 0 0 1px #ff445012}
+    .vertical-track{height:100%;width:100%;display:flex;flex-direction:column;transition:transform .43s cubic-bezier(.2,.8,.2,1)}
+    .feature-slide{height:100%;width:100%;flex:0 0 100%;position:relative;overflow:hidden}
+    .feature-slide .art{width:100%;height:100%;display:block}
+    .feature-slide:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#080409e8 76%);pointer-events:none}
+    .feature-info{position:absolute;bottom:10px;left:12px;right:22px;z-index:2;pointer-events:none}
+    .feature-info .mini{font-size:9px;letter-spacing:1.4px;color:#ffafac;font-weight:800;margin-bottom:5px}
+    .feature-info b{font-size:17px;line-height:17px;text-shadow:0 2px 8px #000d;display:block;font-weight:920;text-transform:uppercase}
+    .feature-info small{color:#e7bfc7;font-size:10px;margin-top:6px;display:block}
+    .feature-control{position:absolute;z-index:4;right:4px;width:20px;height:20px;border-radius:5px;background:#160b14c9;color:#fff1f0;border:1px solid #ff757c83;display:flex;justify-content:center;align-items:center;cursor:pointer;font-size:14px;font-weight:900;padding:0;line-height:1}
+    .feature-control:hover{background:#9b203c}
+    #prev{top:8px}#next{bottom:8px}
+    /* Indicadores do carrossel em HORIZONTAL; slides continuam deslizando na vertical. */
+    .rail{position:absolute;left:10px;right:35px;top:9px;height:7px;z-index:4;display:flex;flex-direction:row;gap:5px;align-items:center;justify-content:flex-start}
+    .rail button{border:0;width:16px;height:4px;padding:0;border-radius:6px;background:#bfa6ae88;cursor:pointer;transition:width .2s,background .2s;flex:0 0 auto}
+    .rail button.active{background:var(--r1);width:29px;box-shadow:0 0 8px #e1234688}
+    .left .short-label{font-size:11px;font-weight:900;letter-spacing:.35px;margin:13px 0 8px;color:#f4e6e9}
+    .quicklinks{display:flex;flex-direction:column;gap:5px}
+    .quick{height:23px;width:100%;border:1px solid transparent;background:transparent;border-radius:5px;display:flex;align-items:center;gap:9px;padding:0 7px;color:#ded0d5;text-align:left;cursor:pointer;font-weight:700;font-size:10px}
+    .quick:hover,.quick:focus-visible{background:#3c202c;border-color:#be3449;outline:none}
+    .quick svg{width:14px;height:14px;color:var(--r4)}
+    .page-title{position:absolute;left:208px;top:55px;margin:0;font-size:22px;line-height:26px;letter-spacing:1px;font-weight:950;z-index:1}
+    .page-title:after{content:"";display:inline-block;width:27px;height:3px;background:var(--r2);vertical-align:middle;border-radius:4px;margin-left:11px;transform:translateY(-2px)}
+    .section-counter{position:absolute;right:16px;top:63px;font-size:9px;font-weight:700;color:#976b7b;letter-spacing:.6px}
+    .recent-panel{position:absolute;left:208px;top:92px;width:418px;height:124px;background:linear-gradient(110deg,#251820,#161017);border:1px solid #51313d;border-radius:11px;padding:11px 12px 9px;box-shadow:0 8px 25px #0006}
+    .recent-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;height:13px}
+    .recent-top strong{font-size:10px;font-weight:850;letter-spacing:1px}
+    .recent-top span{font-size:9px;color:#b19da5}
+    .recent-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+    .recent-card{height:82px;border:1px solid #49313a;background:#120e13;border-radius:6px;position:relative;overflow:hidden;cursor:pointer;padding:0;display:block;box-shadow:0 3px 8px #0007}
+    .recent-card:focus-visible,.recent-card.active{border-color:#ff6070;outline:none;box-shadow:0 0 0 1px #e5274b,0 0 12px #ed1e4755}
+    .recent-card .art{width:100%;height:100%;display:block}
+    .recent-card:after{content:"";position:absolute;inset:54% 0 0;background:linear-gradient(transparent,#09060add)}
+    .recent-card .port-label{position:absolute;z-index:1;bottom:5px;left:5px;right:4px;color:white;font-weight:900;font-size:9px;line-height:10px;letter-spacing:-.24px;text-align:left;text-shadow:0 2px 6px #000;overflow-wrap:break-word}
+    .recent-index{position:absolute;top:5px;left:5px;font-size:9px;color:#ffe4e6;background:#160a0fd9;border:1px solid #e64a627a;padding:1px 4px;border-radius:4px;z-index:2;font-weight:850}
+    .tile-grid{position:absolute;left:208px;top:226px;width:418px;height:204px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,98px);gap:8px}
+    .tile{position:relative;background:linear-gradient(145deg,#231821,#1d141a 70%);border:1px solid #55303e;border-radius:9px;text-align:left;color:#eee4e9;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .15s,background .15s}
+    .tile:hover,.tile:focus-visible{outline:none;border-color:#ea405e;background:linear-gradient(145deg,#4a1b2d,#22131b)}
+    .tile.selected{background:linear-gradient(145deg,#aa2039,#6d172b 92%);border:2px solid #ff6776;box-shadow:0 0 0 1px #d5203b70,0 0 20px #c720404a}
+    .tile svg{width:29px;height:29px;stroke:var(--r4);stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .tile.selected svg{stroke:#fff2f0}
+    .tile span{font-size:11px;line-height:12px;text-transform:uppercase;font-weight:880;letter-spacing:.1px;max-width:115px}
+    .tile .arrow{position:absolute;top:9px;right:10px;font-size:14px;color:#e16d7f;opacity:.65}
+    .footer{position:absolute;bottom:0;left:0;width:640px;height:34px;border-top:1px solid #482533;background:#0a090dd9;display:flex;align-items:center;gap:14px;padding:0 18px;color:#b5a4ac;font-size:10px;font-weight:700}
+    .kbd{color:#ffe3e3;background:#8e2138;padding:2px 5px;border:1px solid #f15c70;border-radius:4px;margin-right:4px;font-size:9px}
+    .footer-right{margin-left:auto;font-size:9px;color:#9d7583}
+    .toast{position:absolute;left:50%;bottom:40px;transform:translate(-50%,12px);padding:9px 14px;background:#3b1b2b;border:1px solid #d5485d;box-shadow:0 10px 30px #0009;border-radius:7px;color:#ffe9ed;font-size:11px;font-weight:700;pointer-events:none;opacity:0;transition:transform .22s,opacity .22s;white-space:nowrap;z-index:10;max-width:90%;text-overflow:ellipsis;overflow:hidden}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .meta{width:min(100%,850px);display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;color:#d3bfc6}
+    .meta b{font-size:12px;color:#f7ebef;display:block;margin-bottom:8px}
+    .swatches{display:flex;gap:9px;flex-wrap:wrap}
+    .swatch{display:flex;align-items:center;gap:6px;font-size:11px;color:#c3abb5}
+    .chip{width:17px;height:17px;border-radius:5px;border:1px solid #ffffff35}
+    .notes{font-size:12px;line-height:1.6;max-width:340px;color:#ae98a4}
+    .disclaimer{font-size:11px;color:#8f7680;width:min(100%,850px);line-height:1.4}
+    @media (max-width:640px){body{padding:12px 7px 28px;gap:12px}.heading h1{font-size:14px}.pill{font-size:9px}}
+
+    /* SITH — forte, intenso e deliberadamente sombrio */
+    :root{--r1:#FF4059;--r2:#D51C3B;--r3:#8C1630;--r4:#FFA08A;--night:#0A070B;--panel:#180E15;--panel2:#24131C;--edge:#633040;--text:#FFF0F1;--muted:#C09AA4;--dim:#906875}
+    body{background:radial-gradient(ellipse at 50% 0%,#350d1b,#08080b 69%)}
+    .viewport{box-shadow:0 24px 80px #000a,0 0 0 1px #923448,0 0 33px #9b1e2c36}
+    #stage{background:radial-gradient(ellipse 470px 330px at 86% 17%,#6c102670,transparent 73%),radial-gradient(ellipse 300px 280px at 3% 85%,#63152b6b,transparent 79%),#0a070b}
+    .header{background:#0f090edb;border-bottom-color:#713044}
+    .header .brand span,.eyebrow,.left .eyebrow{color:var(--r4)}
+    .brandlogo{filter:hue-rotate(236deg) saturate(1.25) drop-shadow(0 0 6px #e9284c95)}
+    .left{background:linear-gradient(145deg,#321620,#160d14 72%,#220e18);border-color:#713044;box-shadow:0 10px 36px #0f000eb0}
+    .vertical-carousel{background:#0b0609;border-color:#ca3854;box-shadow:0 0 0 1px #fb445225}
+    .feature-info .mini{color:#ffb1b8}
+    .feature-info small{color:#f4bfcb}
+    .feature-control{background:#260913e0;border-color:#f66e8595}
+    .feature-control:hover{background:#ae1b41}
+    .rail button.active{box-shadow:0 0 9px #ff405980}
+    .page-title:after{background:linear-gradient(90deg,var(--r2),var(--r1))}
+    .recent-panel{background:linear-gradient(120deg,#2c121f,#130b13);border-color:#703247}
+    .recent-card{background:#180b12;border-color:#713145}
+    .recent-index{background:#3d1120dd;border-color:#ff5e76}
+    .recent-card.active{border-color:#ff8092;box-shadow:0 0 0 1px #f52d4d,0 0 12px #fa214f55}
+    .tile{background:linear-gradient(142deg,#2d1620,#1d1016 72%);border-color:#763448}
+    .tile.selected{background:linear-gradient(145deg,#ac213b,#551224 96%);border-color:#ff7184}
+    .quick:hover{background:#461c2d}
+    .footer{background:#0d070bdc;border-top-color:#6c2e40}
+    .kbd{background:#8c1630;border-color:#ff7287}
+    .pill{background:#2a111c;border-color:#be5363;color:#ffc6c8}
+    .disclaimer{color:#b18e9d}
+    
+  
+    /* V2: setas lado a lado em uma faixa horizontal, sem encobrir as barras. */
+    .feature-control {top:4px;bottom:auto;width:22px;height:21px;border-radius:5px;font-size:14px;line-height:1}
+    #prev {top:4px;bottom:auto;right:29px}
+    #next {top:4px;bottom:auto;right:4px}
+    .rail {left:7px;right:58px;top:11px;height:8px;gap:4px}
+    .rail button {width:16px}
+    .rail button.active {width:27px}
+    .feature-control:focus-visible {outline:2px solid var(--r1);outline-offset:1px}
+
+    /* V2 SITH: vermelho mais vivo, de alto contraste, mantendo a alma sombria. */
+    :root{--r1:#FF1744;--r2:#F5002E;--r3:#B80028;--r4:#FF6973;--edge:#A9253F}
+    body{background:radial-gradient(ellipse at 50% 0%,#64061F,#08080b 72%)}
+    #stage{background:radial-gradient(ellipse 470px 330px at 86% 17%,#9B092D85,transparent 73%),radial-gradient(ellipse 320px 310px at 3% 85%,#A9002850,transparent 79%),#090609}
+    #stage::before{opacity:.24;background-image:linear-gradient(#ff36551f 1px,transparent 1px),linear-gradient(90deg,#ff36551f 1px,transparent 1px)}
+    .viewport{box-shadow:0 24px 80px #000a,0 0 0 1px #E71945,0 0 42px #FF124933}
+    .pill{border-color:#F52A50;color:#FF8A9B;background:#3C0C1B}
+    .header{border-bottom-color:#B71C40}
+    .brandlogo{filter:hue-rotate(236deg) saturate(1.65) drop-shadow(0 0 7px #FF163FCC)}
+    .left{background:linear-gradient(145deg,#42101E,#180810 70%,#340A1B);border-color:#9F2841}
+    .vertical-carousel{border-color:#F21D48;box-shadow:0 0 0 1px #F51D4233,0 0 19px #E3194030}
+    .feature-control{background:#4A081CE9;border-color:#FF5678CC;color:#FFF7F8}
+    .feature-control:hover,.feature-control:focus-visible{background:#F5002E}
+    .feature-info .mini{color:#FF8FA4}
+    .rail button.active{background:#FF1744;box-shadow:0 0 13px #FF1744CC}
+    .quick svg,.eyebrow{color:var(--r4)}
+    .recent-panel{background:linear-gradient(110deg,#40101F,#160811);border-color:#92263D}
+    .recent-card{border-color:#9B2841}
+    .recent-card.active,.recent-card:focus-visible{border-color:#FF1744;box-shadow:0 0 0 1px #FF1744,0 0 17px #FF174477}
+    .recent-index{background:#870923;border-color:#FF4A6C;color:#FFF8FA}
+    .tile{background:linear-gradient(145deg,#3B1020,#1E0A13 70%);border-color:#8C2B41}
+    .tile:hover,.tile:focus-visible{border-color:#FF1744;background:linear-gradient(145deg,#651329,#2C0A18)}
+    .tile.selected{background:linear-gradient(145deg,#F5002E,#B80028 92%);border-color:#FF6973;box-shadow:0 0 0 1px #FF174466,0 0 24px #F5002E65}
+    .kbd{background:#C3002A;border-color:#FF6973}
+
+
+    /* V3: início mais alto e navegação COMPLETAMENTE ABAIXO do carrossel. */
+    .left .eyebrow{margin:3px 0 8px;font-size:11px;letter-spacing:.9px}
+    .vertical-carousel{height:200px}
+    .carousel-nav{width:160px;height:24px;margin-top:8px;display:flex;align-items:center;gap:5px;justify-content:space-between}
+    .carousel-count{color:var(--r4);font-weight:900;font-size:9px;white-space:nowrap;letter-spacing:.1px;min-width:31px;font-variant-numeric:tabular-nums}
+    .carousel-nav .rail{position:static;left:auto;right:auto;top:auto;bottom:auto;min-width:0;flex:1;height:20px;margin:0;display:flex;align-items:center;gap:3px;justify-content:center}
+    .carousel-nav .rail button{width:9px;height:4px;min-width:9px;border-radius:4px;flex:0 0 auto}
+    .carousel-nav .rail button.active{width:16px;min-width:16px}
+    .carousel-nav .feature-control,.carousel-nav #prev,.carousel-nav #next{position:static;left:auto;right:auto;top:auto;bottom:auto;flex:none;width:20px;height:21px;font-size:13px;border-radius:5px}
+    .left .short-label{margin:9px 0 7px}
+    .left .quicklinks{gap:5px}
+    
+  </style>
+</head>
+<body>
+  <header class="heading"><div><h1>SITH — conceito Neon Grid</h1><div class="sub">Intensidade · Poder · Contraste · Profundidade · HTML interativo</div></div><div class="pill">SITH · PRÉVIA 640 × 480</div></header>
+  <main class="viewport" id="viewport" aria-label="Simulação de tela de console 640 por 480 pixels">
+    <div id="stage">
+      <header class="header">
+        <img class="brandlogo" id="brandLogo" alt="Logo da STORE — protótipo SITH">
+        <div class="brand"><strong>R36SPORTSBR STORE</strong><span>SITH EDITION · CONCEITO</span></div>
+        <div class="header-right"><span id="time">21:34</span><svg class="wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none"/></svg><div class="batt"><span></span></div></div>
+      </header>
+      <section class="left" aria-label="Carrossel de ports recentes e atalhos rápidos">
+        <div class="eyebrow">PORTS RECENTES</div>
+        <div class="vertical-carousel">
+          <div class="vertical-track" id="verticalTrack" aria-live="polite"></div>
+        </div>
+        <nav class="carousel-nav" aria-label="Controle dos ports recentes">
+          <span class="carousel-count" id="carouselCount" aria-label="Port 1 de 4">01 / 04</span>
+          <div class="rail" id="rail" aria-label="Indicadores horizontais dos ports recentes"></div>
+          <button class="feature-control" id="prev" type="button" title="Port recente anterior" aria-label="Port recente anterior">←</button>
+          <button class="feature-control" id="next" type="button" title="Próximo port recente" aria-label="Próximo port recente">→</button>
+        </nav>
+        <div class="short-label">ATALHOS</div>
+        <div class="quicklinks">
+          <button class="quick" data-action="Meus Ports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M7 10h5M9.5 7.5v5"/></svg>Meus Ports</button>
+          <button class="quick" data-action="Favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21 3.5 13a5 5 0 0 1 7.2-7l1.3 1.3L13.3 6a5 5 0 0 1 7.2 7Z"/></svg>Favoritos</button>
+          <button class="quick" data-action="Downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg>Downloads</button>
+        </div>
+      </section>
+      <h2 class="page-title">INÍCIO</h2><div class="section-counter">LAYOUT 640×480</div>
+      <section class="recent-panel" aria-label="Top 5 downloads em uma linha">
+        <div class="recent-top"><strong>TOP 5 DOWNLOADS</strong><span>5 CAPAS · 1 LINHA</span></div>
+        <div class="recent-items" id="recentRow"></div>
+      </section>
+      <section class="tile-grid" aria-label="Atalhos principais">
+        <button class="tile selected" data-action="Central de Conteúdo"><svg viewBox="0 0 32 32"><path d="M5 11h22v16H5zM8 11V7h16v4M11 17h10M11 22h7"/></svg><span>Central de<br>Conteúdo</span><b class="arrow">↗</b></button>
+        <button class="tile" data-action="Biblioteca"><svg viewBox="0 0 32 32"><path d="M7 12h18a4 4 0 0 1 4 4l-1 8a3 3 0 0 1-5 2l-4-4H13l-4 4a3 3 0 0 1-5-2l-1-8a4 4 0 0 1 4-4ZM10 17v6m-3-3h6M21 18h.1M25 21h.1"/></svg><span>Biblioteca</span><b class="arrow">↗</b></button>
+        <button class="tile" data-action="Categorias"><svg viewBox="0 0 32 32"><rect x="4" y="5" width="10" height="10" rx="2"/><rect x="18" y="5" width="10" height="10" rx="2"/><rect x="4" y="19" width="10" height="10" rx="2"/><rect x="18" y="19" width="10" height="10" rx="2"/></svg><span>Categorias</span><b class="arrow">↗</b></button>
+        <button class="tile" data-action="Configurações"><svg viewBox="0 0 32 32"><path d="M13 4h6l1 4 3 1 4-2 3 5-3 3v3l3 3-3 5-4-2-3 1-1 4h-6l-1-4-3-1-4 2-3-5 3-3v-3l-3-3 3-5 4 2 3-1Z"/><circle cx="16" cy="16" r="4"/></svg><span>Configurações</span><b class="arrow">↗</b></button>
+        <button class="tile" data-action="Sobre o Projeto"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M16 14v9M16 9v1"/></svg><span>Sobre o<br>Projeto</span><b class="arrow">↗</b></button>
+        <button class="tile" data-action="Sair"><svg viewBox="0 0 32 32"><path d="M15 5H6v22h9M19 9l8 7-8 7M12 16h15"/></svg><span>Sair</span><b class="arrow">↗</b></button>
+      </section>
+      <div class="footer"><span><b class="kbd">A</b>Selecionar</span><span><b class="kbd">← →</b>Carrossel</span><span><b class="kbd">L1/R1</b>Navegar</span><span class="footer-right">SITH · PRÉVIA VISUAL</span></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </main>
+  <div class="meta">
+    <div><b>Paleta de quatro cores · SITH</b><div class="swatches"><span class="swatch"><span class="chip" style="background:var(--r1)"></span>Vermelho elétrico <code>#FF1744</code></span><span class="swatch"><span class="chip" style="background:var(--r2)"></span>Vermelho intenso <code>#F5002E</code></span><span class="swatch"><span class="chip" style="background:var(--r3)"></span>Carmesim profundo <code>#B80028</code></span><span class="swatch"><span class="chip" style="background:var(--r4)"></span>Brasa clara <code>#FF6973</code></span></div></div>
+    <div class="notes">Paleta Sith: quatro vermelhos intensos sobre painéis escuros. O contraste enfatiza seleção, velocidade e presença.<div style="height:6px"></div>O carrossel de <strong>Ports recentes</strong> foi deslocado para cima e mantém o movimento vertical; <strong>setas, indicadores e contagem</strong> ficam na parte inferior. O <strong>Top 5 Downloads (5×1)</strong> aparece à direita. Os seis atalhos permanecem no layout original.</div>
+  </div>
+  <div class="disclaimer">Protótipo independente em HTML/CSS/JS — os Ports recentes e as cinco posições do Top 5 são exemplos visuais, NÃO representam histórico ou downloads reais. Para o ranking real no console, é necessário ter contadores de downloads por port em uma fonte confiável. Nenhuma alteração foi feita no app instalado ou nos temas originais.</div>
+  <script>
+    // Logotipo embutido no arquivo final para funcionar sem Wi-Fi.
+    const LOGO_DATA = 'data:image/png;base64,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';
+    document.getElementById('brandLogo').src=LOGO_DATA;
+    const elStage=document.getElementById('stage');
+    const viewport=document.getElementById('viewport');
+    function resize(){const s=viewport.clientWidth/640;elStage.style.transform=`scale(${s})`;}
+    new ResizeObserver(resize).observe(viewport);resize();
+    const features=[
+      {title:'Need for Speed Underground',sub:'Última sessão · Corrida',art:'race',eyebrow:'PORT RECENTE · 01'},
+      {title:'Celeste',sub:'Última sessão · Plataforma',art:'mountain',eyebrow:'PORT RECENTE · 02'},
+      {title:'Katana ZERO',sub:'Última sessão · Ação',art:'katana',eyebrow:'PORT RECENTE · 03'},
+      {title:'Animal Crossing',sub:'Última sessão · Aventura',art:'village',eyebrow:'PORT RECENTE · 04'}
+    ];
+    // Ranking ILUSTRATIVO: substituir por Top 5 verdadeiro apenas quando houver contagens reais.
+    const topDownloads=[
+      {title:'Balatro',art:'cards'},
+      {title:'Dead Space',art:'space'},
+      {title:'Chrono Trigger',art:'clock'},
+      {title:'Celeste',art:'mountain'},
+      {title:'NFS Underground',art:'race'}
+    ];
+    function poster(type){
+      const bg={race:['#34101d','#071421'],mountain:['#162744','#080f25'],katana:['#5a1b3c','#14091d'],village:['#3f5263','#1b2738'],cards:['#461439','#12102c'],space:['#1c313e','#080d17'],clock:['#56352c','#161526']}[type]||['#431d2a','#11121d'];
+      const common=`<defs><linearGradient id="bg-${type}" x2="1" y2="1"><stop stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient><linearGradient id="glow-${type}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5770" stop-opacity=".85"/><stop offset="1" stop-color="#a31d42" stop-opacity=".12"/></linearGradient></defs><rect width="200" height="220" fill="url(#bg-${type})"/><circle cx="158" cy="56" r="74" fill="url(#glow-${type})" opacity=".45"/>`;
+      const art={
+        race:`<path d="M-10 218 77 78 111 77 208 218" fill="#13121f"/><path d="M16 214 90 80 111 80 180 214" fill="#251522" stroke="#f1345b" stroke-width="2"/><path d="m96 104-25 69h70l-27-69z" fill="#070b13" stroke="#fd667a" stroke-width="1.5"/><path d="M65 164h79l18 19-4 20H50l-4-20z" fill="#0c0c15" stroke="#e53660" stroke-width="2"/><path d="M56 180h29l-3 8H53zm66 0h28l4 8h-29z" fill="#f74c6d"/><path d="M82 109 59 145M120 105l21 40" stroke="#ff526a" stroke-width="2" opacity=".7"/>`,
+        mountain:`<path d="M-20 180 48 79l34 42 44-75 99 143v45H-20z" fill="#6174a0"/><path d="m80 126 46-80 100 142h-65l-27-36-20-15z" fill="#a4b2cb"/><path d="m102 88 24-42 36 51-24-11-13 17z" fill="#f1e8ec"/><path d="m-10 194 61-54 29 31 24-20 83 69H-10" fill="#1c3145"/><circle cx="65" cy="50" r="2" fill="#fff"/><circle cx="23" cy="34" r="1.8" fill="#fff"/><path d="M23 100v-25M13 86h20" stroke="#ffeef0" opacity=".5"/>`,
+        katana:`<circle cx="135" cy="72" r="58" fill="#fa507c" opacity=".85"/><path d="M0 210V118l20 6V89l26 4v57l25-12V88l31 8v34l35-19v99z" fill="#14101b"/><path d="M33 125v-18m10 19v-18m41 7v-18m6 20v-18" stroke="#f9c7b6" opacity=".5"/><path d="m122 118 25 33-5 65h-41l-7-45 14-24z" fill="#08090e"/><path d="m145 147 32-75" stroke="#d2e6f3" stroke-width="3"/><path d="m180 72-35 79" stroke="#ef567a" stroke-width="2"/>`,
+        village:`<circle cx="147" cy="49" r="32" fill="#f9ba96" opacity=".8"/><path d="M0 160c65-42 116-34 200 9v60H0" fill="#264942"/><path d="M14 161V93m0 19-23-17 23-48 25 50-25 15" fill="#1c584f" stroke="#579182" stroke-width="2"/><path d="M40 147V99m0 10-22-17 22-36 22 36-22 17" fill="#34665b"/><path d="M108 121 144 92l37 29v64h-73z" fill="#a65e58"/><path d="M101 122 144 88l44 34" fill="none" stroke="#f3ceb9" stroke-width="6"/><rect x="135" y="146" width="18" height="39" fill="#3e2839"/><rect x="110" y="133" width="15" height="19" fill="#f6bf98"/>`,
+        cards:`<rect x="46" y="43" width="80" height="118" rx="5" transform="rotate(-16 86 102)" fill="#f5d3bc" stroke="#b37d87" stroke-width="3"/><rect x="61" y="42" width="80" height="118" rx="5" transform="rotate(3 101 101)" fill="#262550" stroke="#c5759a" stroke-width="3"/><rect x="80" y="43" width="80" height="118" rx="5" transform="rotate(18 120 102)" fill="#d45065" stroke="#ffcdbf" stroke-width="3"/><path d="M112 71c7-15 25-10 25 3 0 10-11 14-16 25-5-11-18-15-18-25 0-7 4-11 9-11z" fill="#ffd7bd"/>`,
+        space:`<circle cx="102" cy="77" r="52" fill="#2b4650" stroke="#a8c5bf" stroke-width="3"/><path d="M69 79q33-30 65 0l-5 25q-27 23-56 0z" fill="#09141d" stroke="#5a9aa1" stroke-width="3"/><path d="M70 84h64m-59 11h54" stroke="#78dee2" stroke-width="2" opacity=".6"/><path d="M72 133h60l33 81H39z" fill="#263b43" stroke="#719196" stroke-width="3"/><path d="M84 133v62m40-62v62" stroke="#76a0a0" stroke-width="3"/><path d="m33 24 18 28M154 25l-9 17" stroke="#bc536a" stroke-width="2"/>`,
+        clock:`<circle cx="111" cy="94" r="63" fill="#baa37d" stroke="#44342e" stroke-width="11"/><circle cx="111" cy="94" r="48" fill="#504338" stroke="#c2ad8f" stroke-width="3"/><path d="M110 50v13m0 63v11M67 94h13m62 0h13M110 94l-18-28m18 28 25 16" stroke="#e8d2a8" stroke-width="4"/><path d="m0 205 66-57 57 32 77-51v92H0" fill="#343342" opacity=".7"/>`
+      }[type]||'';
+      return `<svg class="art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${common}${art}</svg>`;
+    }
+    const track=document.getElementById('verticalTrack'),rail=document.getElementById('rail');
+    track.innerHTML=features.map(f=>`<div class="feature-slide">${poster(f.art)}<div class="feature-info"><div class="mini">${f.eyebrow}</div><b>${f.title}</b><small>${f.sub}</small></div></div>`).join('');
+    rail.innerHTML=features.map((f,i)=>`<button type="button" aria-label="Ir para port recente ${i+1}" data-index="${i}" ${i===0?'class="active"':''}></button>`).join('');
+    let selectedFeature=0,selectedTop=0,autoTimer;
+    const carouselCount=document.getElementById('carouselCount');
+    function gotoFeature(i){selectedFeature=(i+features.length)%features.length;track.style.transform=`translateY(-${selectedFeature*100}%)`;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===selectedFeature));carouselCount.textContent=String(selectedFeature+1).padStart(2,'0')+' / '+String(features.length).padStart(2,'0');carouselCount.setAttribute('aria-label',`Port ${selectedFeature+1} de ${features.length}`);}
+    function moveFeature(n){gotoFeature(selectedFeature+n);resetAuto();}
+    function resetAuto(){clearInterval(autoTimer);autoTimer=setInterval(()=>gotoFeature(selectedFeature+1),5500)}resetAuto();
+    document.getElementById('prev').onclick=()=>moveFeature(-1);
+    document.getElementById('next').onclick=()=>moveFeature(1);
+    rail.querySelectorAll('button').forEach(b=>b.onclick=()=>{gotoFeature(+b.dataset.index);resetAuto()});
+    const row=document.getElementById('recentRow');
+    row.innerHTML=topDownloads.map((p,i)=>`<button type="button" class="recent-card ${i===0?'active':''}" data-index="${i}" title="Posição ${i+1}: ${p.title} (simulação)" aria-label="Top ${i+1}: ${p.title}">${poster(p.art)}<span class="recent-index">0${i+1}</span><span class="port-label">${p.title}</span></button>`).join('');
+    function markTop(i){selectedTop=(i+topDownloads.length)%topDownloads.length;row.querySelectorAll('.recent-card').forEach((el,j)=>el.classList.toggle('active',selectedTop===j))}
+    const toast=document.getElementById('toast');let timeout;
+    function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(timeout);timeout=setTimeout(()=>toast.classList.remove('show'),2100)}
+    row.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{markTop(+b.dataset.index);say('Top '+(selectedTop+1)+' (exemplo): '+topDownloads[selectedTop].title)}));
+    document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('selected',t===b));
+      say('Prévia do atalho: '+b.dataset.action);
+    }));
+    document.addEventListener('keydown',e=>{
+      if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Enter'].includes(e.key))e.preventDefault();
+      if(e.key==='ArrowUp')moveFeature(-1);
+      if(e.key==='ArrowDown')moveFeature(1);
+      if(e.key==='ArrowLeft')markTop(selectedTop-1);
+      if(e.key==='ArrowRight')markTop(selectedTop+1);
+      if(e.key==='Enter')say('Top '+(selectedTop+1)+' (exemplo): '+topDownloads[selectedTop].title);
+    });
+    // Relógio só para apresentação. Os dados reais continuam sendo lidos no console.
+    const now=new Date();document.getElementById('time').textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(autoTimer);else resetAuto()});
+  </script>
+</body>
+</html>
