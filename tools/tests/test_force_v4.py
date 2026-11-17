@@ -9,7 +9,8 @@ class ForceV4Tests(unittest.TestCase):
         for side in ("jedi","sith"):
             src=(ROOT/"design"/"force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
             for part in ('class="vertical-carousel"','class="recent-panel"',
-                         'class="tile-grid"','TOP 5 DOWNLOADS','PORTS RECENTES'):
+                         'class="tile-grid"','TOP 5 DOWNLOADS',
+                         'NOVIDADES','EM BREVE','class="release-switch"'):
                 self.assertIn(part,src)
             self.assertEqual(src.count('class="tile'),7)  # 1 grid + 6 buttons
             self.assertNotIn('<h2 class="page-title">INÍCIO</h2>',src)
