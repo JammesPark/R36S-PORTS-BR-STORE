@@ -37,7 +37,7 @@ local SHORTCUTS = {
   { id = "favs", label = L("Favoritos"), icon = "set_favorites" },
   { id = "news", label = L("Novidades"), icon = "news" },
   { id = "downloads", label = L("Downloads"), icon = "download" },
-  { id = "ranking", label = L("Top 5"), icon = "generic" },
+  { id = "ranking", label = L("Top Downloads"), icon = "generic" },
 }
 local function shortcuts() return SHORTCUTS end
 
