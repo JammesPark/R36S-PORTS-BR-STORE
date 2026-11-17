@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCHER = "R36SPORTSBR STORE.sh"
 APP = "r36sportsbrstore"
 PROTECTED = {"conf", "tmp", "logs", "gravacoes", "update", "backups", "bios", "bios_url.txt", "catalog.json",
-             "catalog_url.txt", "update_url.txt", "log.txt", "themes_url.txt", "es_themes_url.txt", "runtimes_url.txt"}
+             "catalog_url.txt", "update_url.txt", "stats_url.txt", "log.txt", "themes_url.txt", "es_themes_url.txt", "runtimes_url.txt"}
 
 
 def version():
