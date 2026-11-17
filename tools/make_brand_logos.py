@@ -42,15 +42,14 @@ def build(root=ROOT):
     logo = Image.open(p).convert("RGBA")
     if logo.width < 400 or logo.height < 100:
         raise ValueError("Imagem-fonte muito pequena")
-    # A pequena marca do cabeçalho usa o ícone: o lettering completo é ilegível
-    # na faixa de 40px na tela 640x480. O nome aparece ao lado no cabeçalho.
-    # 42x38 com 2px de borda deixa a nuvem realmente visivel no header
-    # de 40px. O 46x32 antigo + 4px de margem produzia um icone 23x24.
-    # O console ocupa ~29% da largura; 31% capturava parte da letra R
-    # no ícone minúsculo do cabeçalho. A versão inteira vai nos demais locais.
+    # A marca oficial no cabeçalho e INTEIRA (nunca recortar o console).
+    # O original 1000x298 tem proporção 3,36:1; 140x40 preserva a
+    # proporção por letterbox e inclui BR prata + bandeira brasileira.
+    # Apenas o ícone do launcher (128x128) usa o console isolado.
+    # O console ocupa ~29% da largura, somente para o launcher.
     icon = logo.crop((0, 0, int(logo.width * 0.29), logo.height))
     variants = {
-        "logo_header.png": fit(icon, 42, 38, padding=2),
+        "logo_header.png": fit(logo, 140, 40, padding=2),
         "logo_menu.png": fit(logo, 218, 74, padding=6),
         "logo_about.png": fit(logo, 132, 62, padding=4),
         "logo_splash.png": fit(logo, 252, 170, padding=7),
