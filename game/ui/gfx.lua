@@ -622,6 +622,11 @@ function G.logo(x, y, variant, scale)
       scale = math.min(scale,
         math.max(0.1, (84 - y) / img:getHeight()),
         math.max(0.1, (308 - x) / img:getWidth()))
+    elseif variant == "about" then
+      -- Painel Sobre: nunca ultrapassar a coluna esquerda nem o Telegram.
+      scale = math.min(scale,
+        math.max(0.1, (165 - x) / img:getWidth()),
+        math.max(0.1, (140 - y) / img:getHeight()))
     elseif variant == "splash" then
       if y < 65 then
         -- A variante splash tambem e usada dentro do cartao Sobre.

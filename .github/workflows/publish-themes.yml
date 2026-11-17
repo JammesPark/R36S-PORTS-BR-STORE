@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
-      THEME_TAG: themes-v1.0.7
+      THEME_TAG: themes-v1.0.8
     steps:
       - name: Checkout do codigo completo
         uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
               p=Path('theme_packages')/id
               meta=json.loads((p/'theme.json').read_text(encoding='utf-8'))
               assert meta['id']==id
-              out=Path('dist')/(id+'-1.0.7.zip')
+              out=Path('dist')/(id+'-1.0.8.zip')
               with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
                   z.write(p/'theme.json','theme.json')
                   z.write(p/'preview.png','preview.png')
@@ -63,8 +63,8 @@ jobs:
                   assert json.loads(z.read('theme.json'))['id']==id
               print(id,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
           PY
-          unzip -tq dist/forcesith-1.0.7.zip
-          unzip -tq dist/forcejedi-1.0.7.zip
+          unzip -tq dist/forcesith-1.0.8.zip
+          unzip -tq dist/forcejedi-1.0.8.zip
       - name: Publicar Release e indice somente apos integridade
         shell: bash
         env:
@@ -76,29 +76,29 @@ jobs:
             echo "Release de temas existente; validar arquivos sem sobrescrever."
           else
             gh release create "$THEME_TAG" \
-              dist/forcejedi-1.0.7.zip dist/forcesith-1.0.7.zip \
+              dist/forcejedi-1.0.8.zip dist/forcesith-1.0.8.zip \
               --repo "$PUBLIC_REPO" \
-              --title "Force Nexus — Jedi e Sith 1.0.7 (HTML V4)" \
+              --title "Force Nexus — Jedi e Sith 1.0.8 (HTML V4)" \
               --notes "Temas visuais 640x480 para R36SPORTSBR STORE. Baseados nos conceitos Jedi/Sith V4; preservam os temas originais. GPL-3.0." \
               --prerelease
           fi
           assets="$(gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
-          grep -Fxq forcejedi-1.0.7.zip <<< "$assets"
-          grep -Fxq forcesith-1.0.7.zip <<< "$assets"
+          grep -Fxq forcejedi-1.0.8.zip <<< "$assets"
+          grep -Fxq forcesith-1.0.8.zip <<< "$assets"
           mkdir -p dist/published
           gh release download "$THEME_TAG" --repo "$PUBLIC_REPO" \
-            --pattern 'force*-1.0.7.zip' --dir dist/published
+            --pattern 'force*-1.0.8.zip' --dir dist/published
           python3 - <<'PY'
           import json,zipfile
           from pathlib import Path
           previews=Path('dist/published/previews')
           previews.mkdir(parents=True,exist_ok=True)
           for id in ('forcejedi','forcesith'):
-              pub=Path('dist/published')/(id+'-1.0.7.zip')
+              pub=Path('dist/published')/(id+'-1.0.8.zip')
               with zipfile.ZipFile(pub) as z:
                   if z.testzip(): raise SystemExit('ZIP publicado corrompido: '+id)
                   m=json.loads(z.read('theme.json'))
-                  if m.get('id')!=id or m.get('version')!='1.0.7':
+                  if m.get('id')!=id or m.get('version')!='1.0.8':
                       raise SystemExit('Release com manifesto incorreto: '+id)
                   expected={'theme.json','preview.png','background_v4.png','selected_tiles_v4.png',
                          'logo_header.png','logo_menu.png','logo_about.png','logo_splash.png'}
@@ -135,12 +135,12 @@ jobs:
               ('forcejedi','Force Nexus — Jedi'),
               ('forcesith','Force Nexus — Sith'),
           ):
-              p=Path('dist/published')/(id+'-1.0.7.zip')
+              p=Path('dist/published')/(id+'-1.0.8.zip')
               items.append({
-                  'id': id, 'name': name, 'version': '1.0.7',
+                  'id': id, 'name': name, 'version': '1.0.8',
                   'author':'R36SPORTSBR STORE',
                   'description':'Tema visual 640x480 baseado no conceito HTML V4.',
-                  'url':'https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/themes-v1.0.7/'+p.name,
+                  'url':'https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/themes-v1.0.8/'+p.name,
                   'preview_url':'https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/previews/'+id+'.png',
                   'size':p.stat().st_size,
                   'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),

@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## [0.0.23-beta] - 2026-11-17
+
+- Logo oficial trocada para a variante R36S PORTS BR STORE HUB com BR prateado igual ao PORTS e bandeirinha do Brasil, como aprovada pelo usuario.
+- A variante sem bandeira fica arquivada em tools/brand/logo_alternativa_sem_bandeira.webp para futuras trocas; nao e exibida no app.
+- Nova fonte oficial RGBA transparente em tools/brand/logo_oficial_cloud.webp, com contorno azul/ciano e enquadramento anti-recorte.
+- PNGs de cabecalho, menu, Sobre, abertura e launcher atualizados em todos os temas inclusos e nos pacotes Force Jedi/Sith, sem mudar visual ou controles.
+- Tela Sobre: logo ampliada em aproximadamente 13%, usando variante about e posicao x26 y66; limites de escala impedem invadir painel Telegram e cartao do desenvolvedor.
+- O HTML e o renderer Force usam exatamente o icone atualizado para suas previews, mantendo 640x480.
+- Temas Force Nexus Jedi/Sith 1.0.8; backup anterior em ambos repositorios, fontes e creditos GPL preservados.
+- Nenhuma mudanca em catalogos, download, jogos, Cloudflare ou SD1/SD2.
+
 ## [0.0.22-beta] - 2026-11-17
 
 - Corrigidos recortes das logos oficiais no proprio projeto, em todos os temas.

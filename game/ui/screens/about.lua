@@ -148,9 +148,11 @@ function S:draw()
 
   -- topo fixo: marca propria e link de credito ao autor da base
   G.panel(20, 50, T.W - 40, 96, { bg = T.c.bg1 })
-  -- Usa a imagem de abertura (mais resolucao), um pouco maior no Sobre.
-  -- A marca ocupa a area esquerda do cartao; a versao fica no rodape da tela.
-  G.logo(26, 57, "splash", 0.48)
+  -- Usa a arte propria da tela Sobre, ampliada ~13% sem deformar e sem
+  -- invadir o painel do Telegram (inicio x=168). A anterior, "splash" x0.48,
+  -- parecia menor por conter excesso de margem transparente vertical.
+  -- Painel esquerdo x20..167; arte x26..163, y66..130.
+  G.logo(26, 66, "about", 1.04)
 
   -- Logo James Park, como no Sobre da base original (posicao direita).
   local img = get_dev_logo()

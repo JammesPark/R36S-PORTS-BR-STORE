@@ -208,3 +208,21 @@ injeta a logo gerada no momento do build, com `await logo.decode()` antes da cap
 
 Verificação: `python3 tools/tests/test_brand_logos.py` após instalar Pillow.
 A logo do desenvolvedor e os créditos existentes permanecem intocados.
+
+
+## Logo com bandeira brasileira — padrão oficial (0.0.23-beta; Jedi/Sith 1.0.8)
+
+A logo oficial adotada possui BR metalizado como o texto PORTS e uma pequena
+bandeira do Brasil na faixa inferior. Fonte transparente com alfa:
+`tools/brand/logo_oficial_cloud.webp`. A opção **sem bandeira**, também salva,
+está em `tools/brand/logo_alternativa_sem_bandeira.webp`, mas não substitui a
+oficial. O gerador `tools/make_brand_logos.py` produz os quatro PNGs oficiais
+para os temas padrão, Neon Grid, Wii Blue, Pastel, Force Jedi/Sith e launcher.
+Os assets ficam também nos diretórios dos temas no repositório para inspeção,
+e são reproduzidos identicamente na compilação.
+
+A tela **Sobre** usa a variante `logo_about.png` com escala 1.04 e posição
+`(26,66)`: marca um pouco maior (+13% de largura visível), dentro do cartão
+esquerdo, sem invadir o cartão do Telegram. O renderizador `ui/gfx.lua` limita
+a escala para evitar cortes. A variante de cabeçalho usa apenas o ícone do
+console com nuvem e mantém 46x32.
