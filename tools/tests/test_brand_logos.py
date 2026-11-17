@@ -9,14 +9,14 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 VARIANTS = {
-    "logo_header.png": (42, 38),
+    "logo_header.png": (140, 40),
     "logo_menu.png": (218, 74),
     "logo_about.png": (132, 62),
     "logo_splash.png": (252, 170),
 }
 
 class BrandLogoTests(unittest.TestCase):
-    def test_generated_assets_safe_margins_and_no_stretch(self):
+    def test_full_width_official_logo_and_no_clipping(self):
         spec = importlib.util.spec_from_file_location(
             "brand_generator", ROOT/"tools"/"make_brand_logos.py")
         mod = importlib.util.module_from_spec(spec)
@@ -36,10 +36,12 @@ class BrandLogoTests(unittest.TestCase):
                 bbox = image.getchannel("A").getbbox()
                 self.assertIsNotNone(bbox, filename)
                 if filename=="logo_header.png":
-                    self.assertGreaterEqual(bbox[2]-bbox[0], 32,
-                        "Icone oficial pequeno demais no cabecalho")
+                    self.assertGreaterEqual(bbox[2]-bbox[0], 115,
+                        "Marca horizontal oficial precisa estar inteira, nao recortada")
                     self.assertGreaterEqual(bbox[3]-bbox[1], 32,
-                        "Icone oficial pequeno demais no cabecalho")
+                        "Logo oficial pequena demais no cabecalho")
+                    self.assertGreater((bbox[2]-bbox[0])/(bbox[3]-bbox[1]),3.1,
+                        "Proporcao 3,36:1 da arte aprovada nao foi preservada")
                 # O antigo header tinha bbox y=0..32, com halo visivelmente cortado.
                 self.assertGreaterEqual(bbox[0], 2, filename)
                 self.assertGreaterEqual(bbox[1], 2, filename)
@@ -67,19 +69,19 @@ class BrandLogoTests(unittest.TestCase):
         theme_img=lua.index('dir .. "/logo_" .. variant .. ".png"')
         self.assertLess(global_img,theme_img)
         self.assertIn('pill and 4 or 1, "header"',lua)
-        self.assertIn('local tx = math.max(112, 12 + lw + 30)',lua)
+        self.assertIn('local tx = math.max(168, (pill and 20 or 12) + lw + 20)',lua)
         self.assertIn('G.rect(tx - 12, 10, 1, 20',lua)
-        self.assertGreaterEqual(112-(12+42),40)
+        self.assertGreaterEqual(168-(12+140*0.9),25)
         for path,marker in (
-            ("game/ui/channels.lua","local name_x = math.max(112, 14 + lw + 28)"),
-            ("game/ui/neon_dash.lua","local title_x = math.max(112, 12 + lw + 30)"),
-            ("game/ui/xdash.lua","local title_x = math.max(112, 14 + lw + 30)"),
+            ("game/ui/channels.lua","local name_x = math.max(170, 14 + lw + 20)"),
+            ("game/ui/neon_dash.lua","local title_x = math.max(170, 12 + lw + 20)"),
+            ("game/ui/xdash.lua","local title_x = math.max(170, 14 + lw + 20)"),
         ):
             self.assertIn(marker,(ROOT/path).read_text(encoding="utf-8"))
         force=(ROOT/"game/ui/force_dash.lua").read_text(encoding="utf-8")
-        self.assertIn('G.logo(14,3,"header",1)',force)
-        self.assertIn('local tx=math.max(116,18+(lw or 0)+28)',force)
-        self.assertGreaterEqual(116-(14+42),50)
+        self.assertIn('G.logo(14,2,"header",1)',force)
+        self.assertIn('local tx=math.max(180,14+(lw or 0)+22)',force)
+        self.assertGreaterEqual(180-(14+140),22)
         self.assertNotIn('if not templ then\n    G.rect(0,0,640,46,P.header)',force)
         self.assertIn('(bottom - y - 2) / img:getHeight()', lua)
         self.assertIn('elseif variant == "menu" then', lua)
@@ -96,8 +98,8 @@ class BrandLogoTests(unittest.TestCase):
         self.assertIn('(84 - y) / img:getHeight()', lua)
         self.assertIn('elseif variant == "splash" then', lua)
         self.assertIn('(142 - y) / img:getHeight()', lua)
-        # A nova logo 42x38 ocupa ~35x36 pixels e respeita a faixa de 40px.
-        y, image_h = 1, 38
+        # A logo completa 140x40 cabe na faixa generica de 40px.
+        y, image_h = 1, 40
         scale = min(1.3, (39-y-2)/image_h)
         self.assertLess(y + image_h*scale, 40)
         # Menu: logo termina antes da versao que comeca em y=86.
@@ -110,10 +112,10 @@ class BrandLogoTests(unittest.TestCase):
         self.assertIn('await logo.decode()',script)
         for side in ("jedi","sith"):
             html=(ROOT/"design/force-v4"/(side+"-v4.html")).read_text(encoding="utf-8")
-            self.assertIn('.brandlogo{width:42px;height:38px;',html)
+            self.assertIn('.brandlogo{width:140px;height:38px;',html)
             self.assertNotIn('filter:hue-rotate(239deg)',html)
-            self.assertIn('.brand{margin-left:60px;',html)
-            self.assertIn('EDITION · v1.0.10',html)
+            self.assertIn('.brand{margin-left:26px;',html)
+            self.assertIn('EDITION · v1.0.11',html)
 
 if __name__=="__main__":
     unittest.main()

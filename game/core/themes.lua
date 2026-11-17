@@ -105,8 +105,51 @@ local function newer_version(a,b)
   return z>w
 end
 
+-- Atualiza temas OPCIONAIS que ja estavam instalados quando o usuario
+-- instala uma versao geral da STORE. Nunca instala o Sith sem permissao,
+-- nunca apaga arquivos extras nem rebaixa a versao de um tema instalado.
+local THEME_FILES = {
+  "background_v4.png", "selected_tiles_v4.png", "preview.png",
+  "logo_header.png", "logo_menu.png", "logo_about.png", "logo_splash.png"
+}
+local function sync_bundled_installed_themes()
+  local srcroot = "theme_updates"
+  if not love.filesystem.getInfo(srcroot, "directory") then return end
+  for _, id in ipairs(love.filesystem.getDirectoryItems(srcroot)) do
+    if id:match("^[%w_%-]+$") then
+      local src = srcroot .. "/" .. id
+      local dst = M.USER_DIR .. "/" .. id
+      -- So atualizar um tema opcional ja instalado pelo usuario.
+      if love.filesystem.getInfo(dst .. "/theme.json", "file") then
+        local newdata = love.filesystem.read(src .. "/theme.json")
+        local olddata = love.filesystem.read(dst .. "/theme.json")
+        local newest = newdata and json.decode(newdata) or nil
+        local current = olddata and json.decode(olddata) or nil
+        if type(newest) == "table" and newest.id == id
+            and type(current) == "table" and current.id == id
+            and newer_version(newest.version, current.version) then
+          local valid = true
+          for _, name in ipairs(THEME_FILES) do
+            local data = love.filesystem.read(src .. "/" .. name)
+            if not data or not love.filesystem.write(dst .. "/" .. name, data) then
+              valid = false
+              U.log("tema opcional: falha ao atualizar", id, name)
+              break
+            end
+          end
+          -- Gravar versao por ultimo; se houver falha, permite retentar.
+          if valid and love.filesystem.write(dst .. "/theme.json", newdata) then
+            U.log("tema opcional atualizado com a STORE:", id, newest.version)
+          end
+        end
+      end
+    end
+  end
+end
+
 --- procura os temas inclusos e os instalados pelo usuario
 function M.scan()
+  sync_bundled_installed_themes()
   M.list, M.by_id, M.errors = {}, {}, {}
   local function add(dir, builtin)
     local th, err = load_def(dir, builtin)

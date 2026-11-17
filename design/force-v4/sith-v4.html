@@ -23,8 +23,8 @@
     #stage{width:640px;height:480px;position:absolute;top:0;left:0;transform-origin:top left;overflow:hidden;background:radial-gradient(ellipse 480px 350px at 87% 23%,#4015207a,transparent 74%),radial-gradient(ellipse 330px 300px at 2% 83%,#46121e64,transparent 78%),#0b090e}
     #stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.17;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(to bottom,transparent,black 22%,black 75%,transparent)}
     .header{height:46px;position:absolute;left:0;right:0;top:0;display:flex;align-items:center;padding:4px 14px;background:#0c0a0ecc;border-bottom:1px solid #4c2832;z-index:2}
-    .brandlogo{width:42px;height:38px;object-fit:contain;filter:drop-shadow(0 0 2px #35cfff80)}
-    .brand{margin-left:60px;display:flex;flex-direction:column;gap:2px}
+    .brandlogo{width:140px;height:38px;flex:0 0 140px;object-fit:contain;filter:drop-shadow(0 0 2px #35cfff80)}
+    .brand{margin-left:26px;display:flex;flex-direction:column;gap:2px}
     .brand strong{font-weight:850;letter-spacing:.5px;font-size:10px}
     .brand span{font-size:8px;letter-spacing:1.55px;color:var(--r4);font-weight:700}
     .header-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:11px;font-weight:700;color:#e2d0d5}
@@ -228,7 +228,7 @@
     <div id="stage">
       <header class="header">
         <img class="brandlogo" id="brandLogo" alt="Logo da STORE — protótipo SITH">
-        <div class="brand"><strong>R36S PORTS BR STORE HUB</strong><span>SITH EDITION · v1.0.10</span></div>
+        <div class="brand"><strong>R36S PORTS BR STORE HUB</strong><span>SITH EDITION · v1.0.11</span></div>
         <div class="header-right"><span id="time">21:34</span><svg class="wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none"/></svg><div class="batt"><span></span></div></div>
       </header>
       <section class="left" aria-label="Carrossel de novidades e lançamentos em breve">

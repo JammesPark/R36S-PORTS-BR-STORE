@@ -209,9 +209,10 @@ local function head(S,self,P,templ)
   -- Isso elimina o icone antigo dos temas Sith que ainda nao foram atualizados.
   G.rect(0,0,640,46,P.header)
   G.rect(0,45,640,1,P.sideedge)
-  local lw=G.logo(14,3,"header",1)
-  -- Area da logo oficial protegida contra sobreposicao de texto.
-  local tx=math.max(116,18+(lw or 0)+28)
+  local lw=G.logo(14,2,"header",1)
+  -- A marca horizontal 3,36:1 e desenhada inteira, incluindo BR/bandeira.
+  -- O texto inicia somente apos o comprimento REAL calculado da imagem.
+  local tx=math.max(180,14+(lw or 0)+22)
   txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
   local Themes=require("core.themes")
   local def=Themes.by_id and Themes.by_id[Themes.current]
