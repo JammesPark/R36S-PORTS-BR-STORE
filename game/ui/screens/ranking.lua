@@ -34,7 +34,7 @@ end
 function S:draw()
   local catalog = self.source or source()
   local list = Stats.get_top(catalog) or {}
-  G.header(L("Top 5 — Mais baixados"), Catalog.catalog_source_label())
+  G.header(L("Top Downloads"), Catalog.catalog_source_label())
   G.text_fit(T.f.small, L("Ranking exclusivo do catalogo selecionado"),
     18, 48, T.W - 36, T.c.dim)
 
@@ -42,7 +42,7 @@ function S:draw()
     G.panel(14, ROW_Y, T.W - 28, 344, { bg = T.c.bg1 })
     G.text(T.f.pix16, L("SEM DOWNLOADS REGISTRADOS"),
       24, 194, T.c.dim, "center", T.W - 48)
-    G.text(T.f.body, L("O Top 5 sera exibido quando houver downloads confirmados.\nA lista atualiza quando a API estiver disponivel."),
+    G.text(T.f.body, L("O ranking sera exibido quando houver downloads confirmados.\nA lista atualiza quando a API estiver disponivel."),
       30, 234, T.c.faint, "center", T.W - 60)
     G.hints({ { "b", L("Voltar") } })
     return
