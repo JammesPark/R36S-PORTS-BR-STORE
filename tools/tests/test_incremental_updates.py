@@ -104,6 +104,46 @@ class IncrementalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exige versão-base"):
             create_feed(self.new, self.source, "0.0.8-beta", update=self.update)
 
+    def test_full_update_fallback_can_skip_any_version(self):
+        bridge = self.dir / "R36SPORTSBR_STORE_0.0.8-beta_UPDATE_FULL.zip"
+        full = create_update(self.new, bridge, "0.0.8-beta")
+        self.assertEqual(full["type"], "full")
+        self.assertEqual(full["version"], "0.0.8")
+        self.assertEqual(full["version_label"], "0.0.8-beta")
+        self.assertNotIn("min_version", full)
+        self.assertNotIn("max_version", full)
+        with zipfile.ZipFile(bridge) as archive:
+            self.assertEqual(
+                set(archive.namelist()),
+                set(FILES) | {"update_manifest.json"})
+            self.assertEqual(
+                {entry["path"] for entry in full["files"]}, set(FILES))
+            self.assertFalse(any(x in archive.namelist()
+                                 for x in ("LICENSE", "NOTICE.md", "CHANGELOG.md")))
+        # Uma base 0.0.7 recebe o incremental, mas clientes 0.0.4,
+        # 0.0.5, 0.0.6 nao devem tentar encadear as versoes intermediarias.
+        self.generate()
+        feed = create_feed(self.new, self.source, "0.0.8-beta",
+                           update=self.update, base_version="0.0.7-beta",
+                           full_update=bridge)
+        self.assertTrue(feed["url"].endswith("0.0.8-beta.zip"))
+        self.assertTrue(feed["full_url"].endswith("_UPDATE_FULL.zip"))
+        self.assertEqual(feed["full_sha256"], hashlib.sha256(bridge.read_bytes()).hexdigest())
+        self.assertEqual(feed["full_size"], bridge.stat().st_size)
+        self.assertEqual(feed["incremental_min_version"], "0.0.7")
+        self.assertEqual(feed["incremental_max_version"], "0.0.7")
+
+    def test_full_fallback_rejects_tampered_bundle(self):
+        bridge = self.dir / "R36SPORTSBR_STORE_0.0.8-beta_UPDATE_FULL.zip"
+        create_update(self.new, bridge, "0.0.8-beta")
+        with zipfile.ZipFile(bridge, "a") as z:
+            z.writestr("README.md", "arquivo inesperado")
+        self.generate()
+        with self.assertRaisesRegex(ValueError, "arquivos extras"):
+            create_feed(self.new, self.source, "0.0.8-beta",
+                        update=self.update, base_version="0.0.7-beta",
+                        full_update=bridge)
+
     def test_full_feed_works_without_incremental(self):
         feed = create_feed(self.new, self.source, "0.0.8-beta")
         self.assertTrue(feed["url"].endswith("0.0.8-beta.zip"))
