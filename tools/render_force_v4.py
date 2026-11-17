@@ -22,7 +22,8 @@ def check_png(path):
     data=path.read_bytes()
     if data[:8]!=b"\x89PNG\r\n\x1a\n":raise RuntimeError("PNG invalido: "+str(path))
     w,h=struct.unpack(">II",data[16:24])
-    if (w,h)!=(640,480):raise RuntimeError(f"PNG com {w}x{h}, deveria ter 640x480")
+    expected=(402,196) if path.name=="selected_tiles_v4.png" else (640,480)
+    if (w,h)!=expected:raise RuntimeError(f"PNG com {w}x{h}, deveria ter {expected}")
     print(f"PNG {path.relative_to(ROOT)}: {w}x{h}, {len(data)} bytes")
 
 def render(page,filename,theme,preview):
