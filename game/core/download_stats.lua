@@ -56,11 +56,19 @@ local function valid_url(s)
 end
 
 function Stats.api_url()
+  -- Evita consultar o cartao a cada frame (ate 30 leituras/s).
+  local now = love.timer.getTime()
+  if Stats._url_checked and now < (Stats._url_refresh or 0) then
+    return Stats._url_cached
+  end
+  Stats._url_checked, Stats._url_refresh = true, now + 15
   local data = U.read_file(C.APP_DIR .. "/stats_url.txt")
   local override = data and U.trim(data:match("^[^\r\n]*") or "") or ""
-  if valid_url(override) then return (override:gsub("/+$", "")) end
-  if valid_url(C.STATS_API_URL) then return (C.STATS_API_URL:gsub("/+$", "")) end
-  return nil
+  local url = nil
+  if valid_url(override) then url = override
+  elseif valid_url(C.STATS_API_URL) then url = C.STATS_API_URL end
+  Stats._url_cached = url and (url:gsub("/+$", "")) or nil
+  return Stats._url_cached
 end
 
 local function random_id()
@@ -166,6 +174,7 @@ function Stats.update(_dt)
     end
   end
   if Stats.busy or now < Stats.next_try then return end
+  if #Stats.pending == 0 and not Stats.top_requested then return end
   local base = Stats.api_url()
   if not base then return end
   local state = require("core.net").current()
