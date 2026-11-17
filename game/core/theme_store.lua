@@ -85,7 +85,9 @@ end
 function M.status(item)
   local th = Themes.by_id and Themes.by_id[item.id]
   if not th then return "available" end
-  if th.builtin then return "included" end
+  if th.builtin then
+    return newer(item.version, th.version) and "update" or "included"
+  end
   return newer(item.version, th.version) and "update" or "installed"
 end
 
@@ -124,7 +126,11 @@ function M.update()
     elseif m.t == "done" then
       j.status, j.finished = "done", true
       Themes.scan()
-      if App and App.toast then App.toast("Tema " .. j.name .. " instalado. Escolha-o em Temas.", "ok") end
+      if Themes.current==j.id then
+        -- Recarrega fundo, cores e arquivos do tema ativo sem reiniciar o Hub.
+        Themes.apply(j.id,false)
+      end
+      if App and App.toast then App.toast("Tema " .. j.name .. " instalado e pronto.", "ok") end
     elseif m.t == "cancelled" then j.status, j.finished = "cancelled", true
     elseif m.t == "error" then
       j.status, j.finished, j.error = "error", true, m.msg
