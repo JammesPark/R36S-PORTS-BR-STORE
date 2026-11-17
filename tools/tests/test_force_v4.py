@@ -104,7 +104,7 @@ class ForceV4Tests(unittest.TestCase):
             self.assertIn("const LOGO_DATA = 'data:image/png;base64,",html)
             self.assertIn("EDITION · v1.0.6",html)
 
-        def test_zip_whitelist_background_and_selected_tiles(self):
+    def test_zip_whitelist_background_and_selected_tiles(self):
         for file in ("game/threads/theme_store_thread.lua","game/core/theme_store.lua"):
             text=(ROOT/file).read_text()
             self.assertIn("background_v4.png",text)
