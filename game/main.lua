@@ -35,6 +35,7 @@ local Ftp = require("core.ftp")
 local Stream = require("core.stream")
 local Recorder = require("core.recorder")
 local Cap = require("core.screencap")
+local Display = require("core.display")
 local UpdMgr = require("core.updater.manager")
 local Update = require("core.update")
 
@@ -48,6 +49,7 @@ local App = {
   dialog = nil,
   quitting = false,
   free = nil, total = nil,
+  display = Display,
 }
 _G.App = App
 
@@ -713,6 +715,34 @@ end
 ---------------------------------------------------------------------------
 -- LOVE
 ---------------------------------------------------------------------------
+function App.configure_display(width, height)
+  local changed = Display.detect(lg, love.window, width, height)
+  if Display.needs_canvas() then
+    if not App.canvas then
+      local ok, canvas = pcall(lg.newCanvas, T.W, T.H)
+      if ok and canvas then
+        App.canvas = canvas
+        App.canvas:setFilter("linear", "linear")
+      else
+        U.log("video: canvas indisponivel; usando escala direta 640x480", tostring(canvas))
+      end
+    end
+  elseif App.canvas then
+    if App.canvas.release then pcall(App.canvas.release, App.canvas) end
+    App.canvas = nil
+  end
+  if changed then
+    U.log("video: resolucao automatica", Display.label(),
+      "fonte", Display.source, "escala", string.format("%.3f", Display.scale),
+      "viewport", Display.x, Display.y, "layout", T.W .. "x" .. T.H)
+  end
+end
+
+function love.resize(w, h)
+  -- Troca de modo de tela/monitor sem reiniciar a loja.
+  if w and h and w > 0 and h > 0 then App.configure_display(w, h) end
+end
+
 function love.load(args)
   love.mouse.setVisible(false)
   lg.setDefaultFilter("linear", "linear")
@@ -722,12 +752,9 @@ function love.load(args)
   for _, n in ipairs(SCREEN_NAMES) do App.screens[n] = require("ui.screens." .. n) end
   Input.handler = on_action
 
-  -- canvas logico 640x480 se a tela tiver outro tamanho (ex.: testes no PC)
-  local w, h = lg.getDimensions()
-  if w ~= T.W or h ~= T.H then
-    App.canvas = lg.newCanvas(T.W, T.H)
-    App.canvas:setFilter("linear", "linear")
-  end
+  -- O SDL2/KMSDRM escolhe o modo fisico; a STORE detecta o tamanho real,
+  -- sem forcar 640x480 no dispositivo. O layout logico permanece 640x480.
+  App.configure_display()
 
   -- etapas reais da inicializacao (a tela de abertura mostra o andamento)
   local steps = {
@@ -1213,6 +1240,12 @@ end
 
 function love.draw()
   G.clip_reset()
+  -- Alguns firmwares atualizam a resolucao sem enviar love.resize.
+  -- Conferir apenas os dois inteiros reais, sem reabrir a janela.
+  local real_w, real_h = lg.getDimensions()
+  if real_w ~= Display.width or real_h ~= Display.height then
+    if real_w > 0 and real_h > 0 then App.configure_display(real_w, real_h) end
+  end
   -- canvas logico: no PC (tela de outro tamanho) ou enquanto a interface e capturada
   local cv = App.canvas or (Cap.active() and Cap.get_canvas()) or nil
   if cv then
@@ -1221,9 +1254,7 @@ function love.draw()
     draw_scene()
     lg.setCanvas()
     Cap.after_draw(cv)
-    local w, h = lg.getDimensions()
-    local sc = math.min(w / T.W, h / T.H)
-    local ox, oy = math.floor((w - T.W * sc) / 2), math.floor((h - T.H * sc) / 2)
+    local sc, ox, oy = Display.scale, Display.x, Display.y
     lg.clear(0, 0, 0, 1)
     lg.setColor(1, 1, 1, 1)
     lg.draw(cv, ox, oy, 0, sc, sc)
@@ -1233,7 +1264,19 @@ function love.draw()
     draw_live_badges()
     lg.pop()
   else
-    draw_scene()
+    -- Fallback se a criacao de canvas falhar na GPU: escala diretamente
+    -- em vez de desenhar so no canto da tela.
+    if Display.needs_canvas() then
+      lg.clear(0, 0, 0, 1)
+      lg.push()
+      lg.translate(Display.x, Display.y)
+      lg.scale(Display.scale, Display.scale)
+      draw_scene()
+      draw_live_badges()
+      lg.pop()
+    else
+      draw_scene()
+    end
   end
   if App.autotest then App.autotest.after_draw() end
 end
