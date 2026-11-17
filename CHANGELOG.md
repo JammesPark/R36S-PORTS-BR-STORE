@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## [0.0.15-beta] - 2026-11-17
+
+- Corrigida a aparencia dos temas Force Nexus Jedi/Sith, reproduzindo os conceitos HTML V4 aprovados.
+- Removido integralmente o bloco "Em destaque" da tela inicial desses dois temas.
+- Estrutura real do HTML V4: carrossel vertical de quatro ports recentes (esquerda), Top 5 Downloads em uma linha e seis botoes grandes 3x2.
+- Fundos, logos, tipografia, cores, gradientes e selecao dos seis botoes agora sao gerados a partir dos HTMLs V4 originais.
+- O aplicativo desenha dados reais por cima do fundo: capa atual, nome dos ports, ranking Cloudflare e estado de rede/bateria/hora.
+- Carrossel com selecao por direcionais e L1/R1; nenhum dado de exemplo dos HTMLs aparece como jogo real no console.
+- Temas Force Nexus atualizados para 1.0.1; Sith segue baixavel individualmente pela Loja de Temas.
+- NEON GRID, Wii Blue, Pastel Pop, Padrao, backup, creditos GPL-3.0, catalogos e SD1/SD2 preservados.
+
 ## [0.0.14-beta] - 2026-11-17
 
 - Atualizacao online cumulativa: consoles antigos passam diretamente para a versao mais recente com pacote completo.
