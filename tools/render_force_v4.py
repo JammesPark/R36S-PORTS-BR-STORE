@@ -45,6 +45,26 @@ def render(page,filename,theme,preview):
        ROOT/"theme_packages"/("force"+theme.lower())/
        ("preview.png" if preview else "background_v4.png")))
 
+def render_selected_sprites(page,source,theme):
+    """Captura o estado selecionado de cada cartao diretamente do HTML V4."""
+    from PIL import Image
+    page.set_content(source.read_text(encoding="utf-8"),wait_until="load")
+    page.add_style_tag(content=STYLE)
+    result=Image.new("RGBA",(134*3,98*2))
+    for i in range(6):
+        page.evaluate("""(index) => {
+          document.querySelectorAll('.tile').forEach((e,j)=>
+            e.classList.toggle('selected',j===index))
+        }""",i)
+        node=page.locator(".tile").nth(i)
+        import io
+        pic=Image.open(io.BytesIO(node.screenshot())).convert("RGBA")
+        if pic.size!=(134,98):
+            raise RuntimeError(f"Tile com medida incorreta: {pic.size}")
+        result.paste(pic,((i%3)*134,(i//3)*98))
+    path=ROOT/"theme_packages"/("force"+theme.lower())/"selected_tiles_v4.png"
+    result.save(path,optimize=True)
+
 def main():
     try:
         from playwright.sync_api import sync_playwright
@@ -67,13 +87,14 @@ def main():
                 try:
                     render(page,src,theme,False)
                     render(page,src,theme,True)
+                    render_selected_sprites(page,src,theme)
                 finally:
                     page.close()
                 package=ROOT/"theme_packages"/("force"+theme.lower())
-                for n in ("background_v4.png","preview.png"):check_png(package/n)
+                for n in ("background_v4.png","preview.png","selected_tiles_v4.png"):check_png(package/n)
                 if theme=="JEDI":
                     dest=ROOT/"game/themes/forcejedi"
-                    for n in ("background_v4.png","preview.png"):
+                    for n in ("background_v4.png","preview.png","selected_tiles_v4.png"):
                         shutil.copy2(package/n,dest/n)
                         check_png(dest/n)
         finally:
