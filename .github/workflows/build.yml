@@ -58,6 +58,12 @@ jobs:
             luajit -b "$f" /dev/null
           done
 
+      - name: Testar roteamento cumulativo e fallback do atualizador
+        shell: bash
+        run: |
+          set -euo pipefail
+          luajit tools/tests/test_cumulative_updates.lua
+
       - name: Testar contador D1 e idempotencia
         shell: bash
         run: |

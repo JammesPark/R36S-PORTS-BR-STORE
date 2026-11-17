@@ -79,11 +79,12 @@ function S:draw()
     center(T.f.pix16, L("NOVA VERSÃO DISPONÍVEL"), y + 50, T.c.accent)
     center(T.f.h2, C.VERSION .. "  →  " .. i.version, y + 80, T.c.text)
     local sub = i.size and (L("Tamanho do download: ") .. U.format_bytes(i.size)) or L("Tamanho do download: informado ao baixar")
-    local too_old = i.min_version and Update.compare(C.VERSION_NUM, i.min_version) < 0
-    if too_old then
-      sub = L("Atenção: este pacote exige a versão ") .. i.min_version .. L(" ou mais nova. Use o pacote completo.")
+    if i.package_kind == "full" then
+      sub = L("Pacote completo cumulativo") .. (i.size and ("  •  " .. U.format_bytes(i.size)) or "")
+    elseif i.package_kind == "incremental" then
+      sub = L("Pacote incremental compatível") .. (i.size and ("  •  " .. U.format_bytes(i.size)) or "")
     end
-    center(T.f.small, sub, y + 112, too_old and T.c.yellow or T.c.dim)
+    center(T.f.small, sub, y + 112, T.c.dim)
     local notes = (i.notes or ""):gsub("\r", "")
     if notes ~= "" then
       G.text(T.f.pix8, L("NOVIDADES"), x + 24, y + 140, T.c.accent2)

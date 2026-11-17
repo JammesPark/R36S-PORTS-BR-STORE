@@ -153,7 +153,60 @@ local function parse_info(text, from_github, want_name)
   return { version = tostring(d.version), url = tostring(d.url), size = tonumber(d.size),
     sha256 = d.sha256 and tostring(d.sha256):lower() or nil, notes = tostring(d.notes or d.changelog or ""),
     min_version = d.min_version and tostring(d.min_version) or nil,
-    max_version = d.max_version and tostring(d.max_version) or nil }
+    max_version = d.max_version and tostring(d.max_version) or nil,
+    full_url = type(d.full_url) == "string" and d.full_url or nil,
+    full_sha256 = type(d.full_sha256) == "string" and d.full_sha256:lower() or nil,
+    full_size = tonumber(d.full_size),
+    incremental_url = type(d.incremental_url) == "string" and d.incremental_url or nil,
+    incremental_sha256 = type(d.incremental_sha256) == "string" and d.incremental_sha256:lower() or nil,
+    incremental_size = tonumber(d.incremental_size),
+    incremental_min_version = type(d.incremental_min_version) == "string" and d.incremental_min_version or nil,
+    incremental_max_version = type(d.incremental_max_version) == "string" and d.incremental_max_version or nil }
+end
+
+-- Escolhe um pacote compativel ANTES de baixar. O URL legado dos feeds novos
+-- aponta ao pacote completo para proteger tambem os consoles 0.0.10 e anteriores.
+local function compatible(current, minv, maxv)
+  return (not minv or M.compare(current, minv) >= 0)
+    and (not maxv or M.compare(current, maxv) <= 0)
+end
+local function valid_package(url, hash, size)
+  return type(url) == "string" and url:match("^https://[^%s]+%.zip$")
+    and type(hash) == "string" and #hash == 64 and hash:match("^%x+$")
+    and type(size) == "number" and size > 0
+end
+function M.select_package(info, current)
+  current = current or C.VERSION_NUM
+  if not info then return nil, L("Manifesto de atualização ausente") end
+
+  -- Pacote incremental opcional para clientes novos, so na versao-base exata.
+  if info.incremental_min_version and info.incremental_max_version
+      and compatible(current, info.incremental_min_version, info.incremental_max_version)
+      and valid_package(info.incremental_url, info.incremental_sha256, info.incremental_size) then
+    info.url, info.sha256, info.size =
+      info.incremental_url, info.incremental_sha256, info.incremental_size
+    info.min_version, info.max_version =
+      info.incremental_min_version, info.incremental_max_version
+    info.package_kind = "incremental"
+    return info
+  end
+
+  -- Fallback completo inclusive quando o feed antigo anuncie so um incremental
+  -- na chave url. Sem min/max na selecao do completo: o proprio ZIP e validado.
+  if valid_package(info.full_url, info.full_sha256, info.full_size) then
+    info.url, info.sha256, info.size = info.full_url, info.full_sha256, info.full_size
+    info.min_version, info.max_version = nil, nil
+    info.package_kind = "full"
+    return info
+  end
+
+  -- Feeds personalizados/legados sem full_url continuam aceitos somente
+  -- se o pacote anunciado for compatível.
+  if compatible(current, info.min_version, info.max_version) then
+    info.package_kind = (info.min_version or info.max_version) and "incremental" or "unspecified"
+    return info
+  end
+  return nil, L("Atualização incremental incompatível e pacote completo indisponível.")
 end
 
 --- conclui a verificacao com as informacoes obtidas
@@ -164,8 +217,16 @@ local function finish(info, err)
   elseif not tostring(info.url or ""):match("^https?://") then
     M.state, M.error = "error", L("O link do pacote de atualização é inválido.")
   else
-    M.info = info
-    M.state = M.compare(info.version, C.VERSION_NUM) > 0 and "available" or "uptodate"
+    if M.compare(info.version, C.VERSION_NUM) > 0 then
+      local selected, why = M.select_package(info, C.VERSION_NUM)
+      if not selected then
+        M.state, M.error = "error", why
+        return
+      end
+      M.info, M.error, M.state = selected, nil, "available"
+    else
+      M.info, M.error, M.state = info, nil, "uptodate"
+    end
   end
 end
 
