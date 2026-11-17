@@ -34,6 +34,11 @@ local function flag(id, x, y, w, h)
     lg.setColor(0.24, 0.23, 0.43, 1); lg.rectangle("fill", x, y, w * 0.42, h * 4 / 7)
     lg.setColor(1, 1, 1, 1)
     for r = 0, 2 do for c = 0, 3 do lg.rectangle("fill", x + 2 + c * 3.5, y + 2 + r * 3.6, 1.2, 1.2) end end
+  elseif id == "es" then
+    -- Bandera de España (proporciones 1:2:1, escudo simplificado).
+    lg.setColor(0.67, 0.06, 0.12, 1); lg.rectangle("fill", x, y, w, h)
+    lg.setColor(1, 0.79, 0.10, 1); lg.rectangle("fill", x, y + h / 4, w, h / 2)
+    lg.setColor(0.67, 0.06, 0.12, 1); lg.rectangle("fill", x + w * 0.31, y + h * 0.36, w * 0.09, h * 0.28)
   elseif id == "ru" then
     lg.setColor(1, 1, 1, 1); lg.rectangle("fill", x, y, w, h / 3)
     lg.setColor(0.0, 0.22, 0.65, 1); lg.rectangle("fill", x, y + h / 3, w, h / 3 + 0.5)
