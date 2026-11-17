@@ -10,8 +10,8 @@ local L = require("lib.i18n").L
 local C = {}
 
 C.APP_NAME = L("R36SPORTSBR STORE")
-C.VERSION = L("0.0.12-beta")       -- texto exibido
-C.VERSION_NUM = "0.0.12-beta"        -- numero usado para comparar com a atualizacao
+C.VERSION = L("0.0.13-beta")       -- texto exibido
+C.VERSION_NUM = "0.0.13-beta"        -- numero usado para comparar com a atualizacao
 -- R36 Hub OS: o hub e a interface principal do sistema (supervisor exporta R36HUBOS=1)
 C.OS_MODE = os.getenv("R36HUBOS") == "1"
 C.OS_NAME = "R36 Hub OS"
@@ -36,7 +36,7 @@ C.STATS_DISCOVERY_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSB
 -- Catalogo de temas (Configuracoes > Temas > Baixar novos temas). Vazio ate o
 -- repositorio de temas ser publicado. Tambem pode ser definido em
 -- <pasta do app>/themes_url.txt. Formato esperado: veja docs/TEMAS.md.
-C.THEMES_CATALOG_URL = ""
+C.THEMES_CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/themes.json"
 
 -- Loja de Temas do EmulationStation (Utilitarios & Ferramentas > Ferramentas de
 -- sistema). Link "raw" do temas.json no GitHub. Vazio = usa a copia que vem no
