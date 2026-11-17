@@ -245,6 +245,16 @@ jobs:
           fi
           export STORE_BASE_VERSION="$BASE_VERSION"
           echo "STORE_BASE_VERSION=$BASE_VERSION" >> "$GITHUB_ENV"
+          # Pacote completo de atualizacao: aceito ao pular QUALQUER numero
+          # de versoes. Manifesto numérico e sem docs extras na raiz.
+          python3 tools/make_release_update.py \
+            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
+            --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
+            --version "$STORE_VERSION"
+          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
+          python3 tools/tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
+          unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" update_manifest.json | \
+            luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local R=require("core.updater.rules"); local m,e=R.parse_manifest(io.stdin:read("*a")); assert(m,e); assert(m.type=="full" and not m.min_version and not m.max_version); for _,v in ipairs({"0.0.7-beta","0.0.10-beta","0.0.21-beta","0.0.27-beta","0.0.28-beta","0.0.29-beta"}) do if R.compare(m.version,v)>0 then assert(R.compat(m,v),v) end end; print("UPDATE_FULL cumulativo validado")'
           python3 tools/make_release_update.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
@@ -326,9 +336,17 @@ jobs:
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
             --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
+            --full-update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
             --version "${STORE_VERSION}" "${BASE_ARGS[@]}" \
             --out dist/update.json
           python3 -m json.tool dist/update.json >/dev/null
+
+      - name: Publicar pacote FULL para salto de versoes
+        uses: actions/upload-artifact@v4
+        with:
+          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-UPDATE-FULL
+          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}_UPDATE_FULL.zip
+          if-no-files-found: error
 
       - name: Publicar ZIP de atualizacao
         uses: actions/upload-artifact@v4
