@@ -70,6 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           luajit tools/tests/test_cumulative_updates.lua
+          luajit tools/tests/test_skip_versions.lua
+          python3 tools/tests/test_incremental_updates.py
 
       - name: Testar Novidades e Em Breve com catalogos isolados
         shell: bash
