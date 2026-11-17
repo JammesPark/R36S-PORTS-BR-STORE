@@ -2,6 +2,8 @@ function love.conf(t)
   t.identity = "r36sportsbrstore"
   t.version = "11.5"
   t.window.title = "R36SPORTSBR STORE"
+  -- 0x0 em fullscreen pede ao SDL2/KMSDRM o modo físico nativo.
+  -- A resolucao real e identificada depois da inicializacao da janela.
   t.window.width = 0
   t.window.height = 0
   t.window.fullscreen = true
