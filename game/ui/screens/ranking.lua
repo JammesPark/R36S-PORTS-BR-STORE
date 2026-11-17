@@ -34,6 +34,14 @@ end
 function S:draw()
   local catalog = self.source or source()
   local list = Stats.get_top(catalog) or {}
+  -- Force tem cabeçalho próprio em ui.force_ranking. Não sobrepor dois
+  -- títulos ("Top Downloads" e "Central de Conteúdo") no mesmo lugar.
+  if T.style.layout == "force" and #list > 0 then
+    require("ui.force_ranking").draw(self, list, catalog)
+    G.hints({ { "dpad", L("Navegar") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
+    return
+  end
+
   G.header(L("Top Downloads"), Catalog.catalog_source_label())
   G.text_fit(T.f.small, L("Ranking exclusivo do catalogo selecionado"),
     18, 48, T.W - 36, T.c.dim)
@@ -45,12 +53,6 @@ function S:draw()
     G.text(T.f.body, L("O ranking sera exibido quando houver downloads confirmados.\nA lista atualiza quando a API estiver disponivel."),
       30, 234, T.c.faint, "center", T.W - 60)
     G.hints({ { "b", L("Voltar") } })
-    return
-  end
-
-  if T.style.layout == "force" then
-    require("ui.force_ranking").draw(self,list,catalog)
-    G.hints({ { "dpad", L("Navegar") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
     return
   end
 

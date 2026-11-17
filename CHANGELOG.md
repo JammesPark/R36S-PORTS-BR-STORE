@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## [0.0.20-beta] - 2026-11-17
+
+- Corrigida sobreposicao dos titulos "Top Downloads" e "Central de Conteudo" no ranking dos temas Jedi/Sith.
+- Tela Force desenha o proprio cabecalho uma unica vez antes dos paineis de capas; visual e texto do ranking preservados.
+- Demais temas continuam usando seu cabecalho original e a tela de ranking sem modificacoes.
+- A correcao pertence ao codigo do aplicativo; os temas Jedi/Sith permanecem na versao 1.0.5.
+- Dados de catalogos, ranking, capas, Cloudflare, SD1/SD2 e creditos preservados.
+
 ## [0.0.19-beta] - 2026-11-17
 
 - Force Nexus V6 aplicado nos dois temas Jedi/Sith: atalhos Meus Ports, Favoritos e Downloads mais altos e melhor alinhados, com folga inferior.
