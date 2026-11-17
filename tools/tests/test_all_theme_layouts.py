@@ -12,12 +12,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 from render_force_v4 import STYLE
 
 EXPECTED = {
-    "default": ("retro", 12, 1, 168),
-    "neongrid": ("xdash", 14, 1, 170),
-    "wiiblue": ("channels", 14, 1, 170),
-    "pastel": ("pill", 20, 4, 168),
-    "forcejedi": ("force", 14, 2, 180),
-    "forcesith": ("force", 14, 2, 180),
+    "default": ("retro", 12, 1, 190),
+    "neongrid": ("xdash", 14, 1, 190),
+    "wiiblue": ("channels", 14, 1, 190),
+    "pastel": ("pill", 20, 4, 190),
+    "forcejedi": ("force", 14, 2, 196),
+    "forcesith": ("force", 14, 2, 196),
 }
 
 def check_logo_and_geometry():
@@ -47,11 +47,11 @@ def check_logo_and_geometry():
         assert y+main.height*scale <= bottom-1, (name, scale)
         print(f"QA {name}: logo x={x}..{right:.1f}; texto x>={tx}; margem={tx-right:.1f}px")
     for path, snippets in {
-        "game/ui/force_dash.lua": ['local tx=math.max(180,14+(lw or 0)+22)'],
-        "game/ui/gfx.lua": ['local tx = math.max(168, (pill and 20 or 12) + lw + 20)'],
-        "game/ui/neon_dash.lua": ['local title_x = math.max(170, 12 + lw + 20)'],
-        "game/ui/xdash.lua": ['local title_x = math.max(170, 14 + lw + 20)'],
-        "game/ui/channels.lua": ['local name_x = math.max(170, 14 + lw + 20)'],
+        "game/ui/force_dash.lua": ['local tx=math.max(196,14+(lw or 0)+32)'],
+        "game/ui/gfx.lua": ['local tx = math.max(190, (pill and 20 or 12) + lw + 30)'],
+        "game/ui/neon_dash.lua": ['local title_x = math.max(190, 12 + lw + 30)'],
+        "game/ui/xdash.lua": ['local title_x = math.max(190, 14 + lw + 30)'],
+        "game/ui/channels.lua": ['local name_x = math.max(190, 14 + lw + 30)'],
     }.items():
         text=(ROOT/path).read_text(encoding="utf-8")
         for snippet in snippets:
