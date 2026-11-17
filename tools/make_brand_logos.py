@@ -9,7 +9,10 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+# Padrão escolhido: BR prateado + bandeira brasileira no banner.
+# A outra opção permanece arquivada no repositório, sem ser carregada no app.
 SOURCE = ROOT / "tools" / "brand" / "logo_oficial_cloud.webp"
+ALTERNATIVE = ROOT / "tools" / "brand" / "logo_alternativa_sem_bandeira.webp"
 
 def fit(src, width, height, padding=4):
     """Enquadra a arte com margem real, sem cortar brilho ou proporção.
@@ -41,7 +44,9 @@ def build(root=ROOT):
         raise ValueError("Imagem-fonte muito pequena")
     # A pequena marca do cabeçalho usa o ícone: o lettering completo é ilegível
     # em 46x32 na tela 640x480. O nome aparece ao lado no cabeçalho.
-    icon = logo.crop((0, 0, int(logo.width * 0.31), logo.height))
+    # O console ocupa ~29% da largura; 31% capturava parte da letra R
+    # no ícone minúsculo do cabeçalho. A versão inteira vai nos demais locais.
+    icon = logo.crop((0, 0, int(logo.width * 0.29), logo.height))
     variants = {
         "logo_header.png": fit(icon, 46, 32, padding=4),
         "logo_menu.png": fit(logo, 218, 74, padding=6),
@@ -58,7 +63,7 @@ def build(root=ROOT):
             image.save(folder / name, "PNG", optimize=True)
     icon_large = fit(icon, 128, 128, padding=6)
     icon_large.save(root / "r36sportsbrstore" / "logo.png", "PNG", optimize=True)
-    print("Logo aprovada: todas as variantes PNG RGBA geradas em",
+    print("Logo oficial COM bandeira brasileira: variantes PNG RGBA geradas em",
           len(theme_folders), "diretorios, sem substituir a logo do desenvolvedor")
     return variants
 
