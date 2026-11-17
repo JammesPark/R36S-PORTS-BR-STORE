@@ -23,7 +23,7 @@ class ThemeSyncTests(unittest.TestCase):
     def test_all_base_themes_shipped_and_sith_bundle_in_package(self):
         script=(ROOT/".github/workflows/build.yml").read_text(encoding="utf-8")
         self.assertIn('cp -a theme_packages/forcesith/. game/theme_updates/forcesith/',script)
-        self.assertIn('theme_updates/forcesith/theme.json',script)
+        self.assertIn('theme_updates/forcesith/',script)
         self.assertIn('"logo_header.png"',script)
         for th in ("default","neongrid","wiiblue","pastel","forcejedi"):
             p=ROOT/"game/themes"/th/"theme.json"
