@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## [0.0.13-beta] - 2026-11-17
+
+- Backup previo em branches separadas dos repositorios de codigo e atualizacoes.
+- Force Nexus — Jedi como tema padrao em novas instalacoes, sem modificar preferencias ja salvas.
+- Force Nexus — Sith como novo tema independente; quatro temas anteriores preservados.
+- Painel inicial Sith/Jedi 640x480 com ports reais, Top 5 Downloads por catalogo e atalhos.
+- Loja online de temas com catalogo separado, cache offline, download individual e atualizacoes.
+- Instalacao segura com SHA-256, verificacao de ZIP, bloqueio de links e caminhos inseguros.
+- Backup e restauracao durante atualizacoes de temas; remocao protegida sem atingir temas inclusos.
+- Rolagem na tela Configuracoes > Temas; previas e progresso de download.
+- Creditos originais, GPL-3.0, catalogos de jogos e caminho SD1/SD2 preservados.
+
 ## [0.0.12-beta] - 2026-11-17
 
 - Tela Top 5 na Central de Conteudo, com ranking independente para Lira e R36SPORTSBR.
