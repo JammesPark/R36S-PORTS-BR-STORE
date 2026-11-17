@@ -271,10 +271,10 @@
     function resize(){const s=viewport.clientWidth/640;elStage.style.transform=`scale(${s})`;}
     new ResizeObserver(resize).observe(viewport);resize();
     const features=[
-      {title:'Need for Speed Underground',sub:'Última sessão · Corrida',art:'race',eyebrow:'PORT RECENTE · 01'},
-      {title:'Celeste',sub:'Última sessão · Plataforma',art:'mountain',eyebrow:'PORT RECENTE · 02'},
-      {title:'Katana ZERO',sub:'Última sessão · Ação',art:'katana',eyebrow:'PORT RECENTE · 03'},
-      {title:'Animal Crossing',sub:'Última sessão · Aventura',art:'village',eyebrow:'PORT RECENTE · 04'}
+      {title:'Need for Speed Underground',sub:'Exemplo · Corrida',art:'race',eyebrow:'ÚLTIMO ADICIONADO'},
+      {title:'Celeste',sub:'Exemplo · Plataforma',art:'mountain',eyebrow:'ÚLTIMO ADICIONADO'},
+      {title:'Katana ZERO',sub:'Exemplo · Ação',art:'katana',eyebrow:'ÚLTIMO ADICIONADO'},
+      {title:'Animal Crossing',sub:'Exemplo · Aventura',art:'village',eyebrow:'ÚLTIMO ADICIONADO'}
     ];
     // Ranking ILUSTRATIVO: substituir por Top 5 verdadeiro apenas quando houver contagens reais.
     const topDownloads=[
@@ -303,7 +303,8 @@
     rail.innerHTML=features.map((f,i)=>`<button type="button" aria-label="Ir para port recente ${i+1}" data-index="${i}" ${i===0?'class="active"':''}></button>`).join('');
     let selectedFeature=0,selectedTop=0,autoTimer;
 
-    function gotoFeature(i){selectedFeature=(i+features.length)%features.length;track.style.transform=`translateY(-${selectedFeature*100}%)`;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===selectedFeature));    function moveFeature(n){gotoFeature(selectedFeature+n);resetAuto();}
+    function gotoFeature(i){selectedFeature=(i+features.length)%features.length;track.style.transform=`translateY(-${selectedFeature*100}%)`;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===selectedFeature));}
+    function moveFeature(n){gotoFeature(selectedFeature+n);resetAuto();}
     function resetAuto(){clearInterval(autoTimer);autoTimer=setInterval(()=>gotoFeature(selectedFeature+1),5500)}resetAuto();
     document.getElementById('prev').onclick=()=>moveFeature(-1);
     document.getElementById('next').onclick=()=>moveFeature(1);
