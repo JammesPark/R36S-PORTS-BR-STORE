@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## [0.0.28-beta] - 2026-11-17
+
+- Corrigido espaco do cabecalho e separacao entre logo com bandeira e textos em todos os layouts e temas, mantendo 640x480.
+- Tema Force Jedi/Sith: slide de Novos/Em Breve exibe apenas capa, sem nome do jogo, data ou selo Adicionado ao catalogo.
+- Tema Force Jedi/Sith: Top 5 Downloads exibe capas, posicoes e contagens, sem nomes dos jogos sobre as capas.
+- Sobre > Licencas abre lista informativa somente leitura (GPL-3.0, LÖVE, 7-Zip, LuaQRCode, fontes e NOTICE), com B retornando ao menu Sobre.
+- Atualizacao geral incorpora temas oficiais e os temas opcionais ja instalados, preservando configuracoes, catalogos separados, SD1/SD2, autoria e licencas.
+
 ## [0.0.27-beta] - 2026-11-17
 
 - Atualizacao conjunta dos seis temas da R36SPORTSBR STORE em uma unica atualizacao geral (issue #25).
