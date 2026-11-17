@@ -1,75 +1,52 @@
-# Contador global de downloads — R36SPORTSBR STORE
+# R36SPORTSBR STORE — contador de downloads (Cloudflare Workers + D1)
 
-Backend opcional em Cloudflare Workers + D1. Este diretorio inclui codigo,
-migracao SQL e testes, mas a API **nao foi implantada**.
+Backend da R36SPORTSBR STORE, baseado no Worker do projeto, sem misturar os dois catálogos.
 
-## Regras
+## Estado e seguranca
 
-- Cada novo download de jogo concluido pela STORE gera um event_id unico (+1).
-- Se o mesmo jogo for baixado novamente, gera novo ID (+1).
-- Se o mesmo evento for reenviado, o SQL ignora o ID repetido (nao soma).
-- Downloads incompletos/cancelados/com erro, instalacoes locais e utilitarios
-  nao geram evento.
-- Os catalogos lira e r36sbr possuem chaves separadas.
-- O ranking global combina ambas as fontes: Top 5 ordenado por downloads.
-- Sem URL ou com a API fora do ar, os eventos ficam no SD e sao
-  sincronizados posteriormente, sem afetar download ou instalacao.
-- Nenhum dado pessoal nem identificador persistente do console e salvo.
-  Os registros contem somente event_id aleatorio, catalog e port_id.
+- Banco D1 existente: `r36sportsbr-download-stats`; NÃO recriar.
+- `download_events`: cada event_id só pode ser contabilizado uma vez.
+- `download_totals`: ranking independente por `catalog`.
+- `approved_ports`: lista autorizada por catálogo; preenchida pelo cron de hora em hora.
+- `STATS_WRITES_ENABLED = "false"` é o padrão seguro de deploy.
+- POST de 1 a 10 eventos validado; até 8 KiB; allowlist de jogos; transação D1.
+- Rate limit aproximado: 12 **eventos** por minuto/IP, por local Cloudflare, não 12 requisições.
+- Os rankings só aceitam `catalog=r36sbr` ou `catalog=lira`; `all` não é permitido.
+- O cliente guarda eventos offline e reenvia com o mesmo event_id para evitar duplicar.
+- **Limitação fundamental:** o servidor não consegue provar que um cliente terminou um download. Um agente malicioso pode simular eventos; deduplicação, whitelist e rate limit são mitigações, não antifraude infalível.
 
-## Implante em sua conta Cloudflare
+## Publicar pela primeira vez (PowerShell / conta Cloudflare do proprietário)
 
-No diretorio services/download-stats, usando Node.js e uma conta Cloudflare:
+1. Na pasta `services/download-stats`, execute `npx.cmd wrangler@latest deploy --dry-run`.
+2. Confirme que a D1 remota possui as três tabelas, **sem executar o schema novamente**:
+   `npx.cmd wrangler@latest d1 execute r36sportsbr-download-stats --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('download_events','download_totals','approved_ports');"`
+3. Com `STATS_WRITES_ENABLED="false"`, execute `npx.cmd wrangler@latest deploy`.
+4. Copie a URL HTTPS `https://r36sportsbr-download-stats.<sua-conta>.workers.dev` informada pelo Wrangler.
+5. Confirme `GET /health` com `writes_enabled:false` e `GET /v1/top?catalog=r36sbr`.
+6. Aguarde a sincronização automática horária ou execute o trigger agendado no painel da Cloudflare e confira no D1 remoto 2 jogos `r36sbr` e 37 jogos `lira` (valores atuais, podem mudar).
+7. Somente após a checagem de risco e os testes, configure `STATS_WRITES_ENABLED="true"` e execute o novo deploy.
+8. No repositório público `JammesPark/R36SPORTSBR-STORE-UPDATES`, arquivo `stats_api.json`, preencha `enabled:true` e `api_url` com a URL HTTPS. Não coloque tokens, chaves nem segredos nele. A STORE atualizada descobre a API automaticamente.
 
-1. npx wrangler login
-2. npx wrangler d1 create r36sportsbr-download-stats
-3. Substitua o database_id em wrangler.toml pelo ID retornado.
-4. npx wrangler d1 execute r36sportsbr-download-stats --remote --file=./schema.sql
-5. npx wrangler deploy
-6. Teste HTTPS: /health (deve retornar ok=true), /v1/top (ranking vazio inicialmente).
+A conexão com a conta Cloudflare não é disponibilizada pelo conector GitHub. Fazer commits neste repositório NÃO publica automaticamente o Worker.
 
-A URL base HTTPS (sem barra final) deve ser configurada em
-game/config.lua -> C.STATS_API_URL; ou no arquivo stats_url.txt dentro
-da pasta r36sportsbrstore/ no cartao (uma linha HTTPS).
+## Endpoints
 
-Nenhum token de administrador deve ser colocado em um ZIP da STORE.
+- `GET /health` — saúde, estado de gravação.
+- `GET /v1/top?catalog=r36sbr` — Top 5 exclusivo da sua STORE.
+- `GET /v1/top?catalog=lira` — Top 5 exclusivo do catálogo do Lira.
+- `GET /v1/count?catalog=r36sbr&port_id=aestheta` — contagem do jogo.
+- `POST /v1/events` — aceita `{"events":[{"event_id":"32hex","catalog":"r36sbr","port_id":"aestheta"}]}`, com lista autorizada e limite de taxa.
 
-## API
+## Adicionar novos jogos
 
-POST /v1/events:
-{"events":[{"event_id":"32-hex","catalog":"r36sbr","port_id":"jogo-id"}]}
-Resposta: {"acknowledged":["32-hex"]} mesmo que o ID ja exista.
-Ate 10 eventos por requisicao; todas as gravacoes sao transacionais.
-
-GET /v1/top?catalog=all
-Lista 5 maiores totais: [{catalog,port_id,downloads},...].
-Tambem catalog=lira ou catalog=r36sbr.
-
-GET /v1/count?catalog=r36sbr&port_id=jogo-id
-Total por port, inclusive zero.
-
-GET /health
-Verifica ligacao com banco.
-
-## Limitacoes e seguranca
-
-A API recebe eventos enviados pelo proprio aplicativo, nao possui provas
-externas de que o download ocorreu; um terceiro pode falsificar pedidos.
-Antes de chamar as estatisticas de auditadas, configurar limitacao de taxa
-e protecoes antiabuso no Cloudflare. Nunca incluir senha de escrita
-compartilhada no codigo do cliente, pois seria publica.
-
-Cloudflare Workers e D1 possuem cotas gratuitas. Erros de rede, limites
-ou indisponibilidade retornam sem ACK e a fila local e preservada.
-Limites sao renovados conforme a conta Cloudflare.
-
-Se o cartao for formatado antes da sincronizacao, eventos ainda pendentes
-nele podem ser perdidos. Nao e possivel reconstruir retroativamente
-downloads antigos feitos em outros consoles.
-
-Os temas Sith e Jedi seguem na fase de conceito HTML. A integracao da
-interface Top 5 sera feita depois que a API estiver ativada.
+Altere apenas o JSON público `JammesPark/R36SPORTSBR-STORE-UPDATES/catalog/catalog.json`.
+O cron sincroniza os novos IDs sem editar D1 ou reimplantar o Worker.
 
 ## Testes
 
-node --test test.mjs
+`node --test services/download-stats/test.mjs` na raiz do repositório.
+`node --check services/download-stats/src/worker.mjs`.
+
+## Licença
+
+GPL-3.0. Créditos da base preservados ao autor Lag do Lira conforme avisos originais.
