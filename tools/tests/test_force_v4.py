@@ -93,7 +93,7 @@ class ForceV4Tests(unittest.TestCase):
         self.assertTrue(source.is_file(), "Fonte de marca oficial ausente")
         self.assertGreater(source.stat().st_size,5000)
         self.assertIn('logo_oficial_cloud.webp',gen)
-        self.assertIn('"logo_header.png": fit(icon, 46, 32',gen)
+        self.assertIn('"logo_header.png": fit(icon, 42, 38',gen)
         self.assertIn('"logo_splash.png": fit(logo, 252, 170',gen)
         self.assertIn('"default", "neongrid", "wiiblue", "pastel", "forcejedi"',gen)
         self.assertIn('"forcejedi", "forcesith"',gen)
