@@ -156,6 +156,7 @@ end
 local function current_recent()
   local out,seen={},{}
   local function add(id)
+    if #out>=4 then return end -- O HTML V4 exibe quatro posicoes no carrossel.
     local p=Catalog.by_id and Catalog.by_id[id]
     if p and p.section=="games" and not p.builtin and not seen[id] then
       seen[id]=true
