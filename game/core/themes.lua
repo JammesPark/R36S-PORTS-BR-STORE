@@ -83,6 +83,10 @@ local function load_def(dir, builtin)
   end
   -- logo propria do tema (opcional): logo_header.png, logo_menu.png, logo_about.png
   if love.filesystem.getInfo(dir .. "/logo_menu.png") then th.style.logo_dir = dir end
+  -- Fundo pixel-fiel renderizado diretamente do HTML V4 aprovado.
+  if love.filesystem.getInfo(dir .. "/background_v4.png","file") then
+    th.style.force_bg = dir .. "/background_v4.png"
+  end
   if type(d.preview) == "string" and d.preview:match("^[%w_%-%.]+%.png$") then
     th.preview = dir .. "/" .. d.preview
   end
