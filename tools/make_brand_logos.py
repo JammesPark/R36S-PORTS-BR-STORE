@@ -11,16 +11,24 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tools" / "brand" / "logo_oficial_cloud.webp"
 
-def fit(src, width, height, padding=0, vertical_offset=0):
-    """Letterbox RGBA com reamostragem de qualidade; preserva proporções."""
+def fit(src, width, height, padding=4):
+    """Enquadra a arte com margem real, sem cortar brilho ou proporção.
+
+    Ao ampliar o ícone no cabeçalho, a imagem antiga encostava exatamente
+    na primeira/última linha do PNG. O brilho ficava visivelmente cortado.
+    """
+    if width <= 2 * padding or height <= 2 * padding:
+        raise ValueError("Margem maior que a área disponível")
     canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     image = src.copy()
-    avail_w = max(1, width - 2 * padding)
-    avail_h = max(1, height - 2 * padding)
-    image.thumbnail((avail_w, avail_h), Image.Resampling.LANCZOS)
+    bbox = image.getchannel("A").point(lambda a: 255 if a > 3 else 0).getbbox()
+    if not bbox:
+        raise ValueError("Logo sem conteúdo visível")
+    image = image.crop(bbox)
+    image.thumbnail((width - 2 * padding, height - 2 * padding),
+                    Image.Resampling.LANCZOS)
     x = (width - image.width) // 2
-    y = (height - image.height) // 2 + vertical_offset
-    y = min(max(0, y), height - image.height)
+    y = (height - image.height) // 2
     canvas.alpha_composite(image, (x, y))
     return canvas
 
@@ -35,10 +43,10 @@ def build(root=ROOT):
     # em 46x32 na tela 640x480. O nome aparece ao lado no cabeçalho.
     icon = logo.crop((0, 0, int(logo.width * 0.31), logo.height))
     variants = {
-        "logo_header.png": fit(icon, 46, 32, padding=0),
-        "logo_menu.png": fit(logo, 218, 74, padding=2),
-        "logo_about.png": fit(logo, 132, 62, padding=1),
-        "logo_splash.png": fit(logo, 252, 170, padding=2),
+        "logo_header.png": fit(icon, 46, 32, padding=4),
+        "logo_menu.png": fit(logo, 218, 74, padding=6),
+        "logo_about.png": fit(logo, 132, 62, padding=4),
+        "logo_splash.png": fit(logo, 252, 170, padding=7),
     }
     theme_folders = [root / "game" / "themes" / n for n in
                      ("default", "neongrid", "wiiblue", "pastel", "forcejedi")]
@@ -48,7 +56,7 @@ def build(root=ROOT):
         folder.mkdir(parents=True, exist_ok=True)
         for name, image in variants.items():
             image.save(folder / name, "PNG", optimize=True)
-    icon_large = fit(icon, 128, 128, padding=1)
+    icon_large = fit(icon, 128, 128, padding=6)
     icon_large.save(root / "r36sportsbrstore" / "logo.png", "PNG", optimize=True)
     print("Logo aprovada: todas as variantes PNG RGBA geradas em",
           len(theme_folders), "diretorios, sem substituir a logo do desenvolvedor")
