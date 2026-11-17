@@ -778,7 +778,7 @@ function G.header(title, right)
   if pill then cw = cw + 10 end
   -- A marca horizontal oficial ocupa ~126px. A largura realmente desenhada
   -- determina o ponto de partida do titulo, com margem de seguranca.
-  local tx = math.max(168, (pill and 20 or 12) + lw + 20)
+  local tx = math.max(190, (pill and 20 or 12) + lw + 30)
   local limit = T.W - 14 - cw - 12          -- onde o texto da faixa precisa parar
   local room = limit - tx
   local tw = title and T.f.h3:getWidth(I18N.tr(title)) or 0
