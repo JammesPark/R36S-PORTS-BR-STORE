@@ -85,7 +85,8 @@ end
 local function draw_top(S, self)
   -- logo + tema + versao
   local lw = G.logo(14, 8, "header")
-  local name_x = 14 + lw + 9
+  -- Nomes e versao nao devem sobrepor a logo.
+  local name_x = math.max(112, 14 + lw + 28)
   local Themes = require("core.themes")
   local th = Themes.by_id and Themes.by_id[Themes.current]
   local name = th and U.upper(th.name) or ""
