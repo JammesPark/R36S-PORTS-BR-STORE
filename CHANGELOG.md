@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.27-beta] - 2026-11-17
+
+- Atualizacao conjunta dos seis temas da R36SPORTSBR STORE em uma unica atualizacao geral (issue #25).
+- Temas internos: Padrao 1.0.1, Neon Grid 4.0.1, Wii Blue 1.0.1, Pastel 1.0.1, Jedi 1.0.12.
+- Temas opcionais em theme_packages incluidos automaticamente no mesmo pacote, mas atualizados somente se ja instalados no console; Sith 1.0.12.
+- Compatibilidade, ausencia de downgrades e preservacao de temas personalizados verificadas por teste Lua com love.filesystem simulado.
+- QA da logo completa com bandeira, geometria 640x480 para os seis cabecalhos e capturas reais HTML Jedi/Sith disponiveis como artifact no GitHub Actions.
+- Central de Conteudo, catalogos independentes, configuracoes SD1/SD2, licencas e creditos preservados.
+
 ## [0.0.26-beta] - 2026-11-17
 
 - Arquivo-fonte da logo substituido pela arte aprovada: BR prateado e pequena bandeira brasileira, sem utilizar a antiga versao verde/amarela.
