@@ -8,7 +8,8 @@ local json = require("lib.json")
 local Stats = { pending = {}, top = { lira = {}, r36sbr = {} },
   initialized = false, thread = nil, busy = false, next_try = 0, retry = 30,
   top_requested = { lira = false, r36sbr = false },
-  last_top = { lira = -99999, r36sbr = -99999 }, top_inflight = nil }
+  last_top = { lira = -99999, r36sbr = -99999 }, top_inflight = nil,
+  discovered_url = nil, discover_retry_at = 0 }
 local EVENTS_FILE = "download_stats_pending.json"
 local MAX_BATCH = 10
 local SOURCES = { "lira", "r36sbr" }
@@ -85,7 +86,8 @@ function Stats.api_url()
   local override = data and U.trim(data:match("^[^\r\n]*") or "") or ""
   local url = nil
   if valid_url(override) then url = override
-  elseif valid_url(C.STATS_API_URL) then url = C.STATS_API_URL end
+  elseif valid_url(C.STATS_API_URL) then url = C.STATS_API_URL
+  elseif valid_url(Stats.discovered_url) then url = Stats.discovered_url end
   Stats._url_cached = url and (url:gsub("/+$", "")) or nil
   return Stats._url_cached
 end
@@ -181,6 +183,18 @@ local function on_top(message, now)
   atomic_write(top_file(source), json.encode({ catalog = source, ranking = body.ranking }))
 end
 
+-- Descoberta HTTPS assíncrona na thread de rede: sem senha nem token no console.
+local function on_discover(message, now)
+  Stats.busy = false
+  Stats.discover_retry_at = now + (message.ok and 900 or 300)
+  if not message.ok then return end
+  local ok, body = pcall(json.decode, message.body or "")
+  if not ok or type(body) ~= "table" then return end
+  local url = body.enabled == true and body.api_url or nil
+  Stats.discovered_url = valid_url(url) and url or nil
+  Stats._url_checked = false
+end
+
 function Stats.refresh_top(source)
   Stats.init()
   Stats.top_requested[source_or_current(source)] = true
@@ -204,17 +218,26 @@ function Stats.update(_dt)
     local response = Stats.responses:pop()
     while response do
       if response.kind == "post" then on_post(response, now)
-      elseif response.kind == "top" then on_top(response, now) end
+      elseif response.kind == "top" then on_top(response, now)
+      elseif response.kind == "discover" then on_discover(response, now) end
       response = Stats.responses:pop()
     end
   end
   if Stats.busy or now < Stats.next_try then return end
   if #Stats.pending == 0 and not Stats.top_requested.lira
       and not Stats.top_requested.r36sbr then return end
-  local base = Stats.api_url()
-  if not base then return end
   local state = require("core.net").current()
   if not state or not state.connected then return end
+  local base = Stats.api_url()
+  if not base then
+    if valid_url(C.STATS_DISCOVERY_URL) and now >= Stats.discover_retry_at then
+      start_thread()
+      Stats.busy = true
+      Stats.discover_retry_at = now + 900
+      Stats.requests:push({ kind = "discover", url = C.STATS_DISCOVERY_URL })
+    end
+    return
+  end
   if #Stats.pending > 0 then
     start_thread()
     local events = {}
