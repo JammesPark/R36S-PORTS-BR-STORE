@@ -96,8 +96,24 @@ jobs:
           python3 tools/render_force_v4.py
           python3 tools/tests/test_brand_logos.py
           python3 tools/tests/test_force_v4.py
+          python3 tools/tests/test_theme_sync.py
+          # Empacota tema opcional no app para atualizar quem ja o tem instalado.
+          # Quem nao instalou o Sith NAO recebe instalacao automatica.
+          mkdir -p game/theme_updates/forcesith
+          cp -a theme_packages/forcesith/. game/theme_updates/forcesith/
           cd game
           zip -q -r ../r36sportsbrstore/game.love .
+          cd ..
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("r36sportsbrstore/game.love") as z:
+              entries=set(z.namelist())
+              for f in ("theme.json","background_v4.png","selected_tiles_v4.png",
+                        "preview.png","logo_header.png"):
+                  assert "theme_updates/forcesith/"+f in entries,f
+              assert "themes/forcejedi/logo_header.png" in entries
+          PY
+          cd game
           cd ..
           # update_manifest.json e gerado APOS o game.love, evitando hashes antigos.
           python3 tools/make_update.py full .
