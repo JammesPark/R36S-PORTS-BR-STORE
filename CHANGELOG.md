@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.14-beta] - 2026-11-17
+
+- Atualizacao online cumulativa: consoles antigos passam diretamente para a versao mais recente com pacote completo.
+- Clientes novos escolhem automaticamente pacote incremental somente se a versao-base for compativel; caso contrario usam o completo.
+- O feed publico usa por padrao url/sha256/size do pacote completo para atender tambem as versoes antigas da STORE.
+- URL, tamanho, SHA-256 e limites do incremental agora ficam em campos proprios, sem restringir o ZIP completo.
+- Testes automatizados cobrem 0.0.10, 0.0.11 e 0.0.12 com fallback completo e 0.0.13 com incremental.
+- Verificacoes de integridade, backup, restauracao, temas, catalogos e SD1/SD2 preservados.
+
 ## [0.0.13-beta] - 2026-11-17
 
 - Backup previo em branches separadas dos repositorios de codigo e atualizacoes.

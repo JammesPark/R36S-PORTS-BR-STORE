@@ -123,3 +123,13 @@ Os ZIPs sao produzidos de `theme_packages/<id>/theme.json` e imagens PNG geradas
 script `tools/build_force_themes.py`. O indice publicado em
 `https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/themes.json`
 e gerado pelo workflow de publicacao somente depois de conferir os arquivos ZIP.
+
+
+## Atualizacoes cumulativas da STORE (0.0.14-beta)
+
+O arquivo publico `update.json` usa `url`, `sha256` e `size` do ZIP completo;
+isso permite que consoles em versoes antigas atualizem em um salto. O pacote incremental
+permanece separado em `incremental_url`, `incremental_sha256`, `incremental_size`,
+`incremental_min_version` e `incremental_max_version`. O cliente 0.0.14-beta escolhe
+automaticamente o menor pacote apenas quando a versao-base corresponde; caso contrario
+utiliza o ZIP completo. A instalacao sempre verifica integridade e cria backup para restauracao.
