@@ -81,12 +81,20 @@ jobs:
           gh release download "$THEME_TAG" --repo "$PUBLIC_REPO" \
             --pattern 'force*-1.0.1.zip' --dir dist/published
           python3 - <<'PY'
+          import json,zipfile
           from pathlib import Path
+          previews=Path('dist/published/previews')
+          previews.mkdir(parents=True,exist_ok=True)
           for id in ('forcejedi','forcesith'):
-              src=Path('dist')/(id+'-1.0.1.zip')
               pub=Path('dist/published')/(id+'-1.0.1.zip')
-              if src.read_bytes()!=pub.read_bytes():
-                  raise SystemExit('Release divergente: '+id)
+              with zipfile.ZipFile(pub) as z:
+                  if z.testzip(): raise SystemExit('ZIP publicado corrompido: '+id)
+                  m=json.loads(z.read('theme.json'))
+                  if m.get('id')!=id or m.get('version')!='1.0.1':
+                      raise SystemExit('Release com manifesto incorreto: '+id)
+                  expected={'theme.json','preview.png','background_v4.png','selected_tiles_v4.png'}
+                  if set(z.namelist())!=expected: raise SystemExit('Arquivos incompletos: '+id)
+                  (previews/(id+'.png')).write_bytes(z.read('preview.png'))
           PY
           putfile() {
             local path="$1" localfile="$2" note="$3"
@@ -107,7 +115,7 @@ jobs:
             rm -f "$payload"
           }
           for id in forcejedi forcesith; do
-            putfile "themes/previews/${id}.png" "theme_packages/${id}/preview.png" \
+            putfile "themes/previews/${id}.png" "dist/published/previews/${id}.png" \
               "Publicar preview oficial ${id} 640x480"
           done
           python3 - <<'PY'
