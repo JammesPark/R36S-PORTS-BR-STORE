@@ -32,16 +32,19 @@ class ForceV4Tests(unittest.TestCase):
         self.assertIn("selected_tiles_v4.png",lua)
         self.assertIn("Stats.get_top",lua)
         self.assertIn("Covers.get",lua)
-        self.assertIn("if #out>=4 then return end",lua)
+        self.assertIn('local ForceFeed=require("core.force_feed")',lua)
+        self.assertIn('self.fn_tab=="breve"',lua)
+        self.assertIn('feed_tabs(self,P)',lua)
+        self.assertNotIn("PORT RECENTE ·",lua)
 
-    def test_sith_and_jedi_independent_102(self):
+    def test_sith_and_jedi_independent_103(self):
         j=json.loads((ROOT/"game/themes/forcejedi/theme.json").read_text())
         for side in ("jedi","sith"):
             d=json.loads((ROOT/"theme_packages"/("force"+side)/"theme.json").read_text())
             self.assertEqual(d["id"],"force"+side)
-            self.assertEqual(d["version"],"1.0.2")
+            self.assertEqual(d["version"],"1.0.3")
             self.assertEqual(d["style"]["layout"],"force")
-        self.assertEqual(j["version"],"1.0.2")
+        self.assertEqual(j["version"],"1.0.3")
         themes=(ROOT/"game/core/themes.lua").read_text()
         self.assertIn('M.FIRST = "forcejedi"',themes)
         for preserved in ("default","wiiblue","neongrid","pastel"):

@@ -68,6 +68,7 @@ A URL precisa entregar o JSON direto (sem página HTML). Exemplo:
 | `pm_name` | não | Nome do pacote no PortMaster (ex.: `"sprout.zip"`). Liga o port do catálogo a um jogo instalado pelo PortMaster mesmo que os nomes sejam diferentes. |
 | `test_type` | não | Só para a categoria `testes_de_controles`: `"analogicos"`, `"botoes"` ou `"completo"` (padrão). Os ids antigos `testes_de_analogicos` e `testes_de_botoes` continuam aceitos e viram esses tipos. |
 | `added` | não | Data em que o port entrou no catálogo (`AAAA-MM-DD`). Aparece em Novidades como **NOVO**. |
+| `announced_at` | não | Data em que um port ainda sem download foi anunciado (`AAAA-MM-DD`). Usada na aba **Em Breve** dos temas Jedi/Sith. |
 | `updated_at` | não | Data da última atualização do port (`AAAA-MM-DD`). Aparece em Novidades como **ATUALIZADO**. |
 | `changelog` | não | O que mudou na versão (texto curto, exibido em Novidades). |
 | `install_check` | não | Lista de arquivos que indicam que o port já está instalado (ex.: `["Meu Jogo.sh"]`). Se faltar, o app usa o nome do jogo e o nome do ZIP. |
@@ -168,3 +169,11 @@ Itens que nunca são substituídos: `PortMaster`, `PortMaster.sh`, `gamelist.xml
 3. Coloque a URL do `catalog.json` em `catalog_url.txt` (ou em `config.lua`, antes de gerar o `game.love`).
 
 > Confira o link no navegador antes de publicar: o app precisa receber o arquivo, não uma página de aviso.
+
+
+### Abas Novidades / Em Breve (Force Nexus Jedi/Sith)
+
+- **Novidades:** jogos com `download_url` preenchido e `added` no formato `AAAA-MM-DD` (ou entrada `news` do tipo `new` com data), classificados do mais recente para o mais antigo.
+- **Em Breve:** jogos listados no catálogo selecionado com `download_url` vazio. Opcionalmente use `announced_at` para ordenar anúncios. O aplicativo nunca fornece download para esses itens até o link ser publicado.
+- Quando publicar um port anunciado, preencha `download_url` e `added`; ele sairá de **Em Breve** e entrará em **Novidades** automaticamente, sem alterar tema nem Hub.
+- Se não houver registros adequados, a aba mostra uma mensagem de ausência, sem títulos de demonstração. Cada catálogo é exibido isoladamente, respeitando a fonte selecionada.

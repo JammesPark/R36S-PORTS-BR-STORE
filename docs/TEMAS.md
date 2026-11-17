@@ -144,3 +144,14 @@ exemplo, previews ilustrativas 640x480 e um atlas de seis selecoes 402x196.
 Na execucao, `ui/force_dash.lua` sobrepoe exclusivamente dados reais do console e
 do Cloudflare. A vitrine `Em destaque` nao integra esses temas. O tema Sith 1.0.1
 pode ser instalado independentemente; os outros temas nao mudam.
+
+
+## Force Nexus: Novidades / Em Breve (0.0.17-beta)
+
+Os temas Jedi e Sith utilizam a mesma interface de 640x480, agora com duas abas no carrossel esquerdo:
+`NOVIDADES` (jogos com data real e download liberado) e `EM BREVE` (jogos sem link de download).
+Use D-pad para selecionar as abas, A para alternar e L1/R1 para percorrer os jogos; X também muda de aba.
+A lista reflete o catálogo ativo e é atualizada quando o JSON remoto muda, sem misturar fontes.
+Os HTMLs das duas variantes são regenerados no build. Não use nomes de jogos fictícios no pacote final.
+O Jedi aceita agora sobreposição por pacotes de temas mais novos em `user_themes/forcejedi`:
+a versão incluída é preservada como fallback e pode ser restaurada removendo o pacote baixado.

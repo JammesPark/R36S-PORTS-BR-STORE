@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.0.17-beta] - 2026-11-17
+
+- Force Nexus Jedi/Sith: painel esquerdo agora alterna entre NOVIDADES e EM BREVE, conforme a demonstracao HTML aprovada.
+- NOVIDADES usa apenas jogos com download liberado e data de inclusao real, em ordem decrescente; aceita anuncios novos no campo news.
+- EM BREVE lista apenas jogos do catalogo selecionado que ainda nao possuem link de download; nenhum anuncio ficticio.
+- Abas acessiveis pelo D-pad, A e X; L1/R1 percorre as capas. Ausencia de anuncios exibe mensagem verdadeira.
+- Preservados Top 5 ampliado, seis cartoes, cores e background HTML 640x480 em Jedi e Sith.
+- Jedi agora aceita atualizacoes de temas individuais sem substituir arquivos inclusos. Pacote mais novo em user_themes prevalece e o incluso permanece como reserva.
+- Temas Jedi/Sith 1.0.3 distribuidos separadamente; todos os outros temas, catalogos e instalacao SD1/SD2 preservados.
+
 ## [0.0.16-beta] - 2026-11-17
 
 - Temas Force Nexus Jedi e Sith alinhados aos conceitos HTML V4 sem os textos INÍCIO e LAYOUT 640×480.
