@@ -15,6 +15,30 @@ local Icons=require("ui.icons")
 local Clock=require("core.clock")
 local lg=love.graphics
 local M={}
+local TEMPLATE={id=nil,image=nil}
+local function draw_template()
+  local Themes=require("core.themes")
+  local id=Themes.current
+  local theme=Themes.by_id and Themes.by_id[id]
+  local path=theme and (theme.dir.."/background_v4.png") or nil
+  if id~=TEMPLATE.id then
+    if TEMPLATE.image and TEMPLATE.image.release then TEMPLATE.image:release() end
+    TEMPLATE.id,TEMPLATE.image=id,nil
+    if path and love.filesystem.getInfo(path,"file") then
+      local ok,img=pcall(lg.newImage,path)
+      if ok and img then
+        img:setFilter("linear","linear")
+        TEMPLATE.image=img
+      end
+    end
+  end
+  if TEMPLATE.image then
+    lg.setColor(1,1,1,1)
+    lg.draw(TEMPLATE.image,0,0)
+    return true
+  end
+  return false
+end
 local LINK={
   {id="installed",label=L("Meus Ports"),icon="set_myports"},
   {id="favorites",label=L("Favoritos"),icon="set_favorites"},
@@ -166,15 +190,16 @@ local function battery(x,y,P)
   G.rect(x+3,y+3,math.floor(20*fraction),6,P.accent,2)
   if b and b.charging then txt("+",x+7,y-3,10,P.text,true) end
 end
-local function head(S,self,P)
-  G.rect(0,0,640,46,P.header)
-  G.rect(0,45,640,1,P.sideedge)
-  local lw=G.logo(14,6,"header",1)
-  local tx=70
-  -- Usa a logo existente da STORE, como no HTML que acompanha o usuario.
-  if lw and lw>54 then tx=18+lw end
-  txt("R36SPORTSBR STORE",tx,11,11,P.text,true,235)
-  txt(P.name.." EDITION",tx,27,9,P.label,true,220)
+local function head(S,self,P,templ)
+  if not templ then
+    G.rect(0,0,640,46,P.header)
+    G.rect(0,45,640,1,P.sideedge)
+    local lw=G.logo(14,6,"header",1)
+    local tx=70
+    if lw and lw>54 then tx=18+lw end
+    txt("R36SPORTSBR STORE",tx,11,11,P.text,true,235)
+    txt(P.name.." EDITION",tx,27,9,P.label,true,220)
+  end
   local clock=Clock.time()
   txt(clock,519,16,11,P.text,true,50)
   local _,c,off=S.wifi_state()
@@ -230,19 +255,23 @@ local function recent_slide(self,P)
   G.unclip()
   G.frame(x,y,w,h,P.accent,8,self.fn_zone=="recent" and 2 or 1)
 end
-local function shortcuts(self,P)
-  txt(L("ATALHOS"),26,335,11,P.text,true)
+local function shortcuts(self,P,templ)
+  if not templ then txt(L("ATALHOS"),26,335,11,P.text,true) end
   for i,it in ipairs(LINK) do
     local x,y,w,h=26,356+(i-1)*24,160,23
     local on=self.fn_zone=="links" and self.fn_link==i
     if on then G.rect(x,y,w,h,P.rank1,5);G.frame(x,y,w,h,P.accent,5,1) end
-    Icons.draw(it.icon,x+6,y+4,P.accent,15/24)
-    txt(it.label,x+32,y+5,10,on and P.text or P.subtle,true,123)
+    if on or not templ then
+      Icons.draw(it.icon,x+6,y+4,P.accent,15/24)
+      txt(it.label,x+32,y+5,10,on and P.text or P.subtle,true,123)
+    end
   end
 end
-local function left(self,P)
-  panel(14,54,182,382,P.side1,P.side2,P.sideedge,false,P,12)
-  txt(L("PORTS RECENTES"),26,71,11,P.label,true)
+local function left(self,P,templ)
+  if not templ then
+    panel(14,54,182,382,P.side1,P.side2,P.sideedge,false,P,12)
+    txt(L("PORTS RECENTES"),26,71,11,P.label,true)
+  end
   recent_slide(self,P)
   local len=#(self.fn_recent or {})
   txt(string.format("%02d / %02d",len>0 and self.fn_i or 0,len),26,307,9,P.label,true)
@@ -254,13 +283,15 @@ local function left(self,P)
         active and P.accent or P.faint,3)
     end
   end
-  for i,symbol in ipairs({"←","→"}) do
-    local xx=141+(i-1)*25
-    G.rect(xx,301,21,22,P.rank2,5)
-    G.frame(xx,301,21,22,P.label,5,1)
-    txt(symbol,xx+5,304,12,P.text,true)
+  if not templ then
+    for i,symbol in ipairs({"←","→"}) do
+      local xx=141+(i-1)*25
+      G.rect(xx,301,21,22,P.rank2,5)
+      G.frame(xx,301,21,22,P.label,5,1)
+      txt(symbol,xx+5,304,12,P.text,true)
+    end
   end
-  shortcuts(self,P)
+  shortcuts(self,P,templ)
 end
 local function wrap_text(text,font_,width,maxlines)
   local _,lines=font_:getWrap(tostring(text or ""),width)
@@ -287,10 +318,12 @@ local function cover(p,x,y,w,h,P)
     Icons.draw("games",x+18,y+24,P.label,40/24)
   end
 end
-local function top(self,P)
-  panel(208,92,418,124,P.rank1,P.rank2,P.rankedge,false,P,11)
-  txt("TOP 5 DOWNLOADS",221,105,11,P.text,true)
-  txt(L("5 CAPAS · 1 LINHA"),534,106,9,P.subtle,false,85)
+local function top(self,P,templ)
+  if not templ then
+    panel(208,92,418,124,P.rank1,P.rank2,P.rankedge,false,P,11)
+    txt("TOP 5 DOWNLOADS",221,105,11,P.text,true)
+    txt(L("5 CAPAS · 1 LINHA"),534,106,9,P.subtle,false,85)
+  end
   local ranked=Stats.get_top(Catalog.catalog_source()) or {}
   local limit=math.min(5,#ranked)
   for i=1,5 do
@@ -327,27 +360,30 @@ local function top(self,P)
     end
   end
 end
-local function tiles(self,P)
+local function tiles(self,P,templ)
   for i,item in ipairs(TILE) do
     local col=(i-1)%3
     local row=math.floor((i-1)/3)
     local x,y=208+col*142,226+row*106
     local selected=self.fn_zone=="tiles" and self.fn_tile==i
-    panel(x,y,134,98,
-      selected and P.select1 or P.tile1,
-      selected and P.select2 or P.tile2,
-      P.tileedge,selected,P,9)
-    Icons.draw(item.icon,x+14,y+16,selected and P.text or P.label,29/24)
-    txt("↗",x+112,y+8,15,selected and P.label or P.faint,true,20)
-    local upper=string.upper(tostring(item.label))
-    local f=font(11,true)
-    local rows=wrap_text(upper,f,108,2)
-    for k=1,#rows do
-      G.text_fit(f,rows[k],x+14,y+98-13*#rows-10+(k-1)*13,108,P.text)
+    if selected or not templ then
+      panel(x,y,134,98,
+        selected and P.select1 or P.tile1,
+        selected and P.select2 or P.tile2,
+        P.tileedge,selected,P,9)
+      Icons.draw(item.icon,x+14,y+16,selected and P.text or P.label,29/24)
+      txt("↗",x+112,y+8,15,selected and P.label or P.faint,true,20)
+      local upper=string.upper(tostring(item.label))
+      local f=font(11,true)
+      local rows=wrap_text(upper,f,108,2)
+      for k=1,#rows do
+        G.text_fit(f,rows[k],x+14,y+98-13*#rows-10+(k-1)*13,108,P.text)
+      end
     end
   end
 end
-local function footer(P)
+local function footer(P,templ)
+  if templ then return end
   G.rect(0,446,640,34,P.footer)
   G.rect(0,446,640,1,P.sideedge)
   local segments={
@@ -366,15 +402,20 @@ end
 function M.draw(S,self)
   M.update(S,self,0)
   local P=skin()
-  background(P)
-  head(S,self,P)
-  left(self,P)
-  txt(L("INÍCIO"),208,56,23,P.text,true)
-  gradient(295,67,28,3,P.accent,P.label,5)
-  txt("LAYOUT 640×480",535,63,9,P.faint,true,90)
-  top(self,P)
-  tiles(self,P)
-  footer(P)
+  -- O PNG e construido diretamente do HTML V4 do usuario; nunca contem nomes,
+  -- capas ou contadores ficticios. Dados reais sao desenhados por cima.
+  local templ=draw_template()
+  if not templ then background(P) end
+  head(S,self,P,templ)
+  left(self,P,templ)
+  if not templ then
+    txt(L("INÍCIO"),208,56,23,P.text,true)
+    gradient(295,67,28,3,P.accent,P.label,5)
+    txt("LAYOUT 640×480",535,63,9,P.faint,true,90)
+  end
+  top(self,P,templ)
+  tiles(self,P,templ)
+  footer(P,templ)
 end
 local function show_recent(self)
   local item=(self.fn_recent or {})[self.fn_i]
