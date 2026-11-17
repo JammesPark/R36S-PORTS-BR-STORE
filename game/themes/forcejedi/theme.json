@@ -1,8 +1,8 @@
 {
   "id": "forcejedi",
   "name": "Force Nexus — Jedi",
-  "description": "Tema azul inspirado no conceito Jedi V4, 640×480: ports recentes, Top 5 Downloads e atalhos.",
-  "version": "1.0.0",
+  "description": "Jedi — interface azul fiel ao HTML V4 aprovado, 640×480, sem bloco Em destaque.",
+  "version": "1.0.1",
   "author": "R36SPORTSBR STORE",
   "preview": "preview.png",
   "colors": {
@@ -37,7 +37,7 @@
   "style": {
     "background": "modern",
     "layout": "force",
-    "round": 0.5,
+    "round": 1,
     "glow": "#2954B9",
     "scanlines": false,
     "focus": "#5FD0FF",
