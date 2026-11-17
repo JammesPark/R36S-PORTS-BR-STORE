@@ -29,8 +29,19 @@ def check_png(path):
 def render(page,filename,theme,preview):
     page.set_content(filename.read_text(encoding="utf-8"),wait_until="load")
     page.add_style_tag(content=STYLE)
+    # Preview HTML sempre usa o mesmo icone oficial atualizado pelo gerador.
+    # Sem isso, a logo renderizada no preview diverge do PNG exibido no Hub.
+    from base64 import b64encode
+    image64=b64encode((ROOT/"game/assets/logo/logo_header.png").read_bytes()).decode("ascii")
+    page.evaluate("""async (data) => {
+      const logo=document.querySelector('#brandLogo');
+      if (logo) {
+        logo.src='data:image/png;base64,'+data;
+        await logo.decode();
+      }
+    }""", image64)
     page.evaluate("""(arg) => {
-      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.6';
+      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.7';
       const footer=document.querySelector('.footer-right');
       footer.textContent = arg.name + (arg.preview ? ' · PRÉVIA VISUAL' : ' · R36SPORTSBR STORE');
       if (!arg.preview) {
