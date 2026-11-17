@@ -75,9 +75,10 @@ function S:draw()
   row(L("Sistema"), r.os, sx, sy, T.W - 48)
   row(L("Aparelho"), S.device_label(r), sx, sy + 20, T.W - 48)
   row(L("Arquitetura"), r.arch, sx, sy + 40, 296)
-  -- tela: o hub foi feito para 640x480; avisa quando o aparelho usa outra
-  local scr = r.screen or NA
-  if r.screen and r.screen ~= "640x480" then scr = scr .. L("  (o hub usa 640x480)") end
+  -- Resolução física atual detectada pelo LÖVE/SDL2.
+  local display = require("core.display")
+  local scr = display.detected and display.label() or (r.screen or NA)
+  if scr ~= NA and scr ~= "640x480" then scr = scr .. L("  (o hub usa 640x480)") end
   row(L("Tela"), scr, 330, sy + 40, T.W - 24 - 330)
   row(L("Kernel"), r.kernel, sx, sy + 60, 296)
   row(L("Núcleos CPU"), r.cores, sx, sy + 80, 296)
