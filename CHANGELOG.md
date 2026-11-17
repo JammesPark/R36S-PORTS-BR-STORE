@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.30-beta] - 2026-11-17
+
+- Corrigida falha ao atualizar pulando versoes: novo pacote completo de atualizacao UPDATE_FULL, com somente arquivos instalaveis e manifesto numerico compatível, permitindo saltos sem baixar etapas intermediarias.
+- Feed online publica o pacote completo de fallback com SHA-256 validado e conserva o ZIP completo do instalador e o incremental separados.
+- Corrigida confirmacao da nova versao apos reiniciar: 0.0.30 e 0.0.30-beta sao a mesma versao, evitando rollback por falso desencontro.
+- Validador aceita manifesto numerico e beta, preservando compatibilidade anterior e verificacoes de seguranca do ZIP.
+- Testes automatizados verificam saltos de 0.0.4-beta ate 0.0.29-beta, hashes, integridade, arquivos extras, backup e confirmacao apos boot.
+- Quatro idiomas, catalogos independentes, atualizacao de temas Jedi/Sith e licencas mantidos.
+
 ## [0.0.29-beta] - 2026-11-17
 
 - Corrigida regressao visual nos temas Jedi e Sith: vitrine de jogos mostra somente a capa, sem nome, data ou selo de inclusao no catalogo.
