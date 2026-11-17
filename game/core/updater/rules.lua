@@ -18,7 +18,7 @@ M.PROTECTED = { conf = true, tmp = true, logs = true, gravacoes = true, update =
   bios = true, ["bios_url.txt"] = true,
   ["catalog.json"] = true, ["catalog_url.txt"] = true, ["update_url.txt"] = true, ["log.txt"] = true }
 --- arquivos na raiz do pacote que sao lidos mas nunca instalados
-M.IGNORED_ROOT = { [M.MANIFEST] = true, ["LEIA-ME.txt"] = true, ["README.txt"] = true, ["LEIAME.txt"] = true }
+M.IGNORED_ROOT = { [M.MANIFEST] = true, ["LEIA-ME.txt"] = true, ["README.txt"] = true, ["LEIAME.txt"] = true, ["README.md"] = true, ["NOTICE.md"] = true, ["LICENSE"] = true, ["CHANGELOG.md"] = true }
 M.MAX_FILES = 5000
 M.MAX_TOTAL = 512 * 1024 * 1024
 
@@ -57,7 +57,7 @@ function M.compare(a, b)
   return 0
 end
 
-function M.valid_version(v) return type(v) == "string" and v:match("^%d+[%.%d]*$") ~= nil end
+function M.valid_version(v) return type(v) == "string" and (v:match("^%d+%.%d+%.%d+$") ~= nil or v:match("^%d+%.%d+%.%d+%-beta$") ~= nil) end
 
 --- le e confere o manifesto. Devolve a tabela ou nil, motivo (codigo curto)
 function M.parse_manifest(text)
