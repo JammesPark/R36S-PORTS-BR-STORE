@@ -6,7 +6,6 @@ import shutil
 import sys
 from pathlib import Path
 from PIL import Image
-from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -66,6 +65,8 @@ def check_logo_and_geometry():
     assert (640-252)//2 + 252 <= 640
 
 def check_force_screens():
+    # Importar apenas quando executar QA visual; unittest discovery nao possui Chromium.
+    from playwright.sync_api import sync_playwright
     out=ROOT/"dist"/"qa_all_themes"
     out.mkdir(parents=True,exist_ok=True)
     png=base64.b64encode((ROOT/"game/assets/logo/logo_header.png").read_bytes()).decode()
