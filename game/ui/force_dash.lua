@@ -11,6 +11,7 @@ local C=require("config")
 local Catalog=require("core.catalog")
 local Covers=require("core.covers")
 local Stats=require("core.download_stats")
+local ForceFeed=require("core.force_feed")
 local Icons=require("ui.icons")
 local Clock=require("core.clock")
 local lg=love.graphics
@@ -78,6 +79,7 @@ local function skin()
       tile1=hex("#3B1020"), tile2=hex("#1E0A13"), tileedge=hex("#8C2B41"),
       select1=hex("#F5002E"), select2=hex("#B80028"), selectline=hex("#FF6973"),
       glow=hex("#F5002E"), accent=hex("#FF1744"), label=hex("#FF6973"),
+      yellow=hex("#FFE0A8"),
       text=hex("#FFF0F1"), subtle=hex("#C09AA4"), faint=hex("#906875"),
       footer=hex("#0D070B"), poster=hex("#230A15"),
       index=hex("#620D24"), shadow=hex("#000000")
@@ -90,6 +92,7 @@ local function skin()
     tile1=hex("#1C3951"), tile2=hex("#112439"), tileedge=hex("#365E7A"),
     select1=hex("#266DB5"), select2=hex("#214A84"), selectline=hex("#81DFFF"),
     glow=hex("#349FFF"), accent=hex("#5FD0FF"), label=hex("#B0E9FF"),
+    yellow=hex("#FFE0A8"),
     text=hex("#F1F9FF"), subtle=hex("#A3C7D8"), faint=hex("#729CAD"),
     footer=hex("#071A2A"), poster=hex("#0C2134"),
     index=hex("#09354C"), shadow=hex("#000000")
@@ -153,49 +156,42 @@ local function background(P)
     lg.ellipse("fill",12,408,190*k,153*k,28)
   end
 end
-local function current_recent()
-  local out,seen={},{}
-  local function add(id)
-    if #out>=4 then return end -- O HTML V4 exibe quatro posicoes no carrossel.
-    local p=Catalog.by_id and Catalog.by_id[id]
-    if p and p.section=="games" and not p.builtin and not seen[id] then
-      seen[id]=true
-      out[#out+1]=p
-    end
+local function active_feed(self)
+  local source=self.fn_feeds or {}
+  return source[self.fn_tab or "novos"] or {}
+end
+local function choose_feed(self,tab)
+  if tab~="novos" and tab~="breve" then return end
+  if self.fn_tab~=tab then
+    self.fn_tab=tab
+    self.fn_i=1
+    self.fn_elapsed=0
   end
-  for id in (require("core.prefs").get("recent_ports") or ""):gmatch("[^,]+") do add(id) end
-  local installed={}
-  for id,rec in pairs(require("core.manifest").data or {}) do
-    installed[#installed+1]={id=id,date=tostring(rec.date or "")}
-  end
-  table.sort(installed,function(a,b) return a.date>b.date end)
-  for _,v in ipairs(installed) do add(v.id) end
-  -- Sem inventar historico: se nunca houve jogo aberto, mostra somente uma
-  -- mensagem de vazio. O ranking e as capas nao utilizam exemplos falsos.
-  return out
 end
 local function recent_move(self,n)
-  local list=self.fn_recent or {}
-  if #list==0 then return end
-  self.fn_i=((self.fn_i or 1)-1+n)%#list+1
+  local items=active_feed(self)
+  if #items==0 then return end
+  self.fn_i=((self.fn_i or 1)-1+n)%#items+1
   self.fn_elapsed=0
 end
 function M.update(_,self,dt)
   local source=Catalog.catalog_source()
-  if self.dash_dirty or not self.fn_recent or self.fn_source~=source then
-    self.fn_recent=current_recent()
-    self.fn_i=math.min(self.fn_i or 1,math.max(#self.fn_recent,1))
+  if self.dash_dirty or not self.fn_feeds or self.fn_source~=source then
+    self.fn_feeds=ForceFeed.build()
+    self.fn_tab=self.fn_tab or "novos"
+    self.fn_i=math.min(self.fn_i or 1,math.max(#active_feed(self),1))
     self.fn_source=source
     self.dash_dirty=false
     self.fn_elapsed=0
     Stats.refresh_top(source)
   end
-  self.fn_zone=self.fn_zone or "tiles" -- HTML V4: Central de Conteudo selecionada
+  self.fn_zone=self.fn_zone or "tiles"
   self.fn_tile=self.fn_tile or 1
   self.fn_link=self.fn_link or 1
   self.fn_top=self.fn_top or 1
   self.fn_elapsed=(self.fn_elapsed or 0)+(dt or 0)
-  if self.fn_elapsed>=5.5 and #self.fn_recent>1 and (not App.animations or App.animations()) then
+  if self.fn_elapsed>=5.5 and #active_feed(self)>1
+      and (not App.animations or App.animations()) then
     recent_move(self,1)
   end
 end
@@ -223,15 +219,32 @@ local function head(S,self,P,templ)
   S.wifi_icon(568,13,c,off)
   battery(601,17,P)
 end
+local function fmt_date(s)
+  local y,m,d=tostring(s or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+  return y and (d.."/"..m.."/"..y) or ""
+end
+local function feed_tabs(self,P)
+  -- Exatamente duas abas, no lugar do antigo titulo PORTS RECENTES.
+  -- Desenhadas tambem quando o fundo HTML esta ativo para refletir mudanca real.
+  for i,it in ipairs({{"novos","NOVIDADES"},{"breve","EM BREVE"}}) do
+    local x,y,w,h=26+(i-1)*83,68,77,18
+    local active=self.fn_tab==it[1]
+    G.rect(x,y,w,h,active and P.select2 or P.side2,4)
+    G.frame(x,y,w,h,active and P.accent or P.sideedge,4,
+      self.fn_zone=="tabs" and active and 2 or 1)
+    txt(it[2],x+5,y+4,9,active and P.text or P.label,true,w-10)
+  end
+end
 local function recent_slide(self,P)
-  local x,y,w,h=26,91,160,200
+  local x,y,w,h=26,93,160,200
   G.rect(x,y,w,h,P.poster,8)
-  local rec=(self.fn_recent or {})[self.fn_i]
+  local feed=active_feed(self)
+  local item=feed[self.fn_i]
+  local p=item and item.port
   G.clip(x+1,y+1,w-2,h-2)
-  if rec then
-    local img=Covers.get(rec)
+  if p then
+    local img=Covers.get(p)
     if img then
-      -- A capa preenche o carrossel vertical; sem cortinhos ou miniatura central.
       local iw,ih=img:getDimensions()
       local scale=math.max(w/iw,h/ih)
       color(hex("#FFFFFF"))
@@ -242,32 +255,43 @@ local function recent_slide(self,P)
       lg.circle("fill",x+w*.86,y+45,55)
       Icons.draw("games",x+55,y+64,P.label,46/24)
     end
-    -- Degrade escuro como no poster HTML, garantindo legibilidade.
+    -- Gradiente para garantir contraste com a capa original do catalogo.
     for i=0,21 do
       local yy=y+95+math.floor(i*105/22)
       color(P.bg,math.min(.93,(i/21)*.88))
       lg.rectangle("fill",x,yy,w,6)
     end
-    local n=math.min(#(self.fn_recent or {}),99)
-    txt(string.format("PORT RECENTE · %02d",math.min(self.fn_i,n)),x+12,y+105,9,P.label,true,142)
+    local soon=self.fn_tab=="breve"
+    local label=soon and "EM BREVE" or "NOVO"
+    local badge_w=soon and 70 or 44
+    G.rect(x+9,y+11,badge_w,20,soon and P.index or P.side3,4,.95)
+    G.frame(x+9,y+11,badge_w,20,soon and P.yellow or P.accent,4,1)
+    txt(label,x+14,y+16,9,soon and P.yellow or P.text,true,badge_w-10)
+    txt(soon and "LANÇAMENTO FUTURO" or "ADICIONADO AO CATÁLOGO",
+      x+12,y+113,9,P.label,true,139)
     local f=font(17,true)
-    local upper=string.upper(tostring(rec.name or ""))
+    local upper=string.upper(tostring(p.name or ""))
     local _,lines=f:getWrap(upper,137)
-    -- Nome em caixa alta, ate tres linhas; sobe o bloco quando for longo.
     local count=math.min(3,#lines)
-    local line_h=17
-    local sy=y+163-count*line_h
+    local sy=y+169-count*17
     for i=1,count do
-      G.text_fit(f,lines[i],x+12,sy+(i-1)*line_h,137,P.text)
+      G.text_fit(f,lines[i],x+12,sy+(i-1)*17,137,P.text)
     end
-    local sub=tostring(rec.category or "")
-    txt(sub~="" and sub or L("Port recente"),x+12,y+179,10,P.subtle,false,137)
+    local sub=fmt_date(item.date)
+    if sub=="" then sub=tostring(p.category or "") end
+    txt(sub,x+12,y+178,10,P.subtle,false,137)
   else
     gradient(x,y,w,h,P.side1,P.poster)
-    txt(L("NENHUM PORT"),x+12,y+82,14,P.text,true,138)
-    txt(L("RECENTE"),x+12,y+100,14,P.text,true,138)
-    txt(L("Abra um jogo para"),x+12,y+158,10,P.subtle,false,138)
-    txt(L("exibir aqui"),x+12,y+171,10,P.subtle,false,138)
+    if self.fn_tab=="breve" then
+      txt("SEM ANÚNCIOS",x+12,y+83,14,P.text,true,139)
+      txt("EM BREVE",x+12,y+102,14,P.text,true,139)
+      txt("Quando houver ports",x+12,y+159,10,P.subtle,false,139)
+      txt("anunciados, aparecerão aqui",x+12,y+173,9,P.subtle,false,139)
+    else
+      txt("SEM NOVIDADES",x+12,y+89,14,P.text,true,139)
+      txt("Novos ports datados",x+12,y+159,10,P.subtle,false,139)
+      txt("aparecerão aqui",x+12,y+173,10,P.subtle,false,139)
+    end
   end
   G.unclip()
   G.frame(x,y,w,h,P.accent,8,self.fn_zone=="recent" and 2 or 1)
@@ -287,10 +311,10 @@ end
 local function left(self,P,templ)
   if not templ then
     panel(14,54,182,382,P.side1,P.side2,P.sideedge,false,P,12)
-    txt(L("PORTS RECENTES"),26,71,11,P.label,true)
   end
+  feed_tabs(self,P)
   recent_slide(self,P)
-  local len=#(self.fn_recent or {})
+  local len=#active_feed(self)
   txt(string.format("%02d / %02d",len>0 and self.fn_i or 0,len),26,307,9,P.label,true)
   local dots=math.min(6,len)
   if dots>0 then
@@ -434,8 +458,14 @@ function M.draw(S,self)
   footer(P,templ)
 end
 local function show_recent(self)
-  local item=(self.fn_recent or {})[self.fn_i]
-  if item then App.push("details",{port=item}) else require("ui.screens.menu").open("store") end
+  local item=active_feed(self)[self.fn_i]
+  if item and item.port then
+    App.push("details",{port=item.port})
+  else
+    App.toast(self.fn_tab=="breve" and
+      "Ainda não existem ports anunciados." or
+      "Nenhum port novo com data cadastrada.", "info")
+  end
 end
 local function show_top(self)
   local item=(Stats.get_top(Catalog.catalog_source()) or {})[self.fn_top]
@@ -450,21 +480,32 @@ function M.action(S,self,act)
     return
   elseif act=="select" and require("core.updnotice").pending() then App.push("update");return
   elseif act=="y" then App.push("search");return
+  elseif act=="x" then
+    choose_feed(self,self.fn_tab=="novos" and "breve" or "novos")
+    self.fn_zone="tabs"
+    return
   elseif act=="l1" or act=="r1" then
-    -- HTML V4: os controles laterais mudam o carrossel de recentes.
+    -- L1/R1: deslocar itens do carrossel ativo (Novidades ou Em Breve).
     recent_move(self,act=="r1" and 1 or -1)
     self.fn_zone="recent"
     return
   end
   local z=self.fn_zone
   if act=="a" then
-    if z=="recent" then show_recent(self)
+    if z=="tabs" then
+      choose_feed(self,self.fn_tab=="novos" and "breve" or "novos")
+    elseif z=="recent" then show_recent(self)
     elseif z=="top" then show_top(self)
     elseif z=="links" then S.open(LINK[self.fn_link].id)
     else S.open(TILE[self.fn_tile].id) end
     return
   end
-  if z=="tiles" then
+  if z=="tabs" then
+    if act=="left" then choose_feed(self,"novos")
+    elseif act=="right" then choose_feed(self,"breve")
+    elseif act=="down" then self.fn_zone="recent"
+    elseif act=="up" then self.fn_zone="top";self.fn_top=1 end
+  elseif z=="tiles" then
     local i=self.fn_tile
     local col=(i-1)%3
     local row=math.floor((i-1)/3)
@@ -486,7 +527,7 @@ function M.action(S,self,act)
     if act=="left" then recent_move(self,-1)
     elseif act=="right" then recent_move(self,1)
     elseif act=="down" then self.fn_zone="links"
-    elseif act=="up" then self.fn_zone="top";self.fn_top=1 end
+    elseif act=="up" then self.fn_zone="tabs" end
   elseif z=="links" then
     if act=="up" then
       if self.fn_link>1 then self.fn_link=self.fn_link-1 else self.fn_zone="recent" end

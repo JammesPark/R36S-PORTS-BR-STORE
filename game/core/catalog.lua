@@ -108,6 +108,8 @@ local function normalize_port(raw, idx, cat_names)
   p.pm_name = str(raw.pm_name or raw.portmaster_name)
   -- Novidades (opcionais): datas no formato AAAA-MM-DD
   p.added = str(raw.added or raw.added_at or raw.adicionado_em)
+  -- Anuncio de port ainda sem download: data opcional para a aba Em Breve.
+  p.announced_at = str(raw.announced_at or raw.anunciado_em)
   p.updated_at = str(raw.updated or raw.updated_at or raw.atualizado_em)
   p.changelog = str(raw.changelog or raw.notas_versao or raw.whats_new)
 

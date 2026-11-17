@@ -93,6 +93,18 @@ local function load_def(dir, builtin)
   return th
 end
 
+-- Permite tema instalado mais recente substituir visualmente um tema incluso,
+-- mantendo os arquivos originais intactos e recuperaveis.
+local function newer_version(a,b)
+  local x,y,z=tostring(a or ""):match("^(%d+)%.(%d+)%.(%d+)")
+  local u,v,w=tostring(b or ""):match("^(%d+)%.(%d+)%.(%d+)")
+  x,y,z=tonumber(x) or 0,tonumber(y) or 0,tonumber(z) or 0
+  u,v,w=tonumber(u) or 0,tonumber(v) or 0,tonumber(w) or 0
+  if x~=u then return x>u end
+  if y~=v then return y>v end
+  return z>w
+end
+
 --- procura os temas inclusos e os instalados pelo usuario
 function M.scan()
   M.list, M.by_id, M.errors = {}, {}, {}
@@ -101,6 +113,13 @@ function M.scan()
     if th and not M.by_id[th.id] then
       M.list[#M.list + 1] = th
       M.by_id[th.id] = th
+    elseif th and not builtin and M.by_id[th.id] and M.by_id[th.id].builtin
+        and newer_version(th.version,M.by_id[th.id].version) then
+      -- So sobrepoe com pacote mais recente; apagar pacote restaura o incluso.
+      for i, old in ipairs(M.list) do
+        if old.id==th.id then M.list[i]=th; break end
+      end
+      M.by_id[th.id]=th
     elseif not th then
       M.errors[#M.errors + 1] = dir .. ": " .. tostring(err)
       U.log("tema ignorado:", dir, err)
