@@ -4,11 +4,23 @@ local C = require("config")
 local U = require("lib.util")
 local json = require("lib.json")
 
-local Stats = { pending = {}, top = {}, initialized = false, thread = nil, busy = false,
-  next_try = 0, retry = 30, top_requested = false, last_top = -99999 }
+-- Os rankings nunca sao misturados, nem durante trocas de catalogo ou uso offline.
+local Stats = { pending = {}, top = { lira = {}, r36sbr = {} },
+  initialized = false, thread = nil, busy = false, next_try = 0, retry = 30,
+  top_requested = { lira = false, r36sbr = false },
+  last_top = { lira = -99999, r36sbr = -99999 }, top_inflight = nil }
 local EVENTS_FILE = "download_stats_pending.json"
-local TOP_FILE = "download_stats_top.json"
 local MAX_BATCH = 10
+local SOURCES = { "lira", "r36sbr" }
+
+local function source_or_current(source)
+  if source == "lira" or source == "r36sbr" then return source end
+  return require("core.catalog").catalog_source()
+end
+
+local function top_file(source)
+  return "download_stats_top_" .. source .. ".json"
+end
 
 local function read_json(file)
   local ok, raw = pcall(love.filesystem.read, file)
@@ -45,9 +57,16 @@ function Stats.init()
       end
     end
   end
-  local cache = read_json(TOP_FILE)
-  if type(cache) == "table" and type(cache.ranking) == "table" then
-    Stats.top = cache.ranking
+  -- O cache antigo (catalog=all) nao e importado: poderia conter jogos misturados.
+  for _, source in ipairs(SOURCES) do
+    local cache = read_json(top_file(source))
+    if type(cache) == "table" and cache.catalog == source and type(cache.ranking) == "table" then
+      local valid = true
+      for _, entry in ipairs(cache.ranking) do
+        if type(entry) ~= "table" or entry.catalog ~= source then valid = false; break end
+      end
+      if valid then Stats.top[source] = cache.ranking end
+    end
   end
 end
 
@@ -136,24 +155,40 @@ local function on_post(message, now)
 end
 
 local function on_top(message, now)
+  local source = Stats.top_inflight
+  Stats.top_inflight = nil
   Stats.busy = false
   Stats.next_try = now + 2
-  if not message.ok then return end
+  if not source then return end
+  if not message.ok then
+    Stats.top_requested[source] = true
+    return failed(now, message.error)
+  end
   local ok, body = pcall(json.decode, message.body or "")
-  if not ok or type(body) ~= "table" or type(body.ranking) ~= "table" then return end
-  Stats.top = body.ranking
-  Stats.last_top = now
-  atomic_write(TOP_FILE, json.encode({ ranking = Stats.top }))
+  if not ok or type(body) ~= "table" or body.catalog ~= source
+      or type(body.ranking) ~= "table" then
+    Stats.top_requested[source] = true
+    return failed(now, "ranking de catalogo incorreto")
+  end
+  for _, entry in ipairs(body.ranking) do
+    if type(entry) ~= "table" or entry.catalog ~= source then
+      Stats.top_requested[source] = true
+      return failed(now, "ranking mistura catalogos")
+    end
+  end
+  Stats.top[source] = body.ranking
+  Stats.last_top[source] = now
+  atomic_write(top_file(source), json.encode({ catalog = source, ranking = body.ranking }))
 end
 
-function Stats.refresh_top()
+function Stats.refresh_top(source)
   Stats.init()
-  Stats.top_requested = true
+  Stats.top_requested[source_or_current(source)] = true
 end
 
-function Stats.get_top()
+function Stats.get_top(source)
   Stats.init()
-  return Stats.top
+  return Stats.top[source_or_current(source)]
 end
 
 function Stats.update(_dt)
@@ -174,7 +209,8 @@ function Stats.update(_dt)
     end
   end
   if Stats.busy or now < Stats.next_try then return end
-  if #Stats.pending == 0 and not Stats.top_requested then return end
+  if #Stats.pending == 0 and not Stats.top_requested.lira
+      and not Stats.top_requested.r36sbr then return end
   local base = Stats.api_url()
   if not base then return end
   local state = require("core.net").current()
@@ -190,10 +226,17 @@ function Stats.update(_dt)
       kind = "post", url = base .. "/v1/events",
       payload = json.encode({ events = events })
     })
-  elseif Stats.top_requested and (now - Stats.last_top) >= 60 then
-    start_thread()
-    Stats.top_requested, Stats.busy = false, true
-    Stats.requests:push({ kind = "top", url = base .. "/v1/top?catalog=all" })
+  else
+    local current = source_or_current()
+    local source = Stats.top_requested[current] and current
+      or (Stats.top_requested.lira and "lira" or (Stats.top_requested.r36sbr and "r36sbr" or nil))
+    if source and (now - Stats.last_top[source]) >= 60 then
+      start_thread()
+      Stats.top_requested[source] = false
+      Stats.top_inflight = source
+      Stats.busy = true
+      Stats.requests:push({ kind = "top", url = base .. "/v1/top?catalog=" .. source })
+    end
   end
 end
 
