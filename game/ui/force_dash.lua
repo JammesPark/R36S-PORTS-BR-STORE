@@ -224,10 +224,6 @@ local function head(S,self,P,templ)
   S.wifi_icon(568,13,c,off)
   battery(601,17,P)
 end
-local function fmt_date(s)
-  local y,m,d=tostring(s or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
-  return y and (d.."/"..m.."/"..y) or ""
-end
 local function feed_tabs(self,P)
   -- Exatamente duas abas, no lugar do antigo titulo PORTS RECENTES.
   -- Desenhadas tambem quando o fundo HTML esta ativo para refletir mudanca real.
@@ -260,7 +256,7 @@ local function recent_slide(self,P)
       lg.circle("fill",x+w*.86,y+45,55)
       Icons.draw("games",x+55,y+64,P.label,46/24)
     end
-    -- A vitrine mostra somente a arte do jogo, sem titulo, data ou selo.
+    -- REGRA PERMANENTE: sem nome, data, selo 'adicionado ao catalogo' na vitrine.
 
   else
     gradient(x,y,w,h,P.side1,P.poster)
@@ -377,7 +373,7 @@ local function top(self,P,templ)
     G.frame(x+5,y+6,20,14,P.label,4,1)
     txt(string.format("%02d",i),x+7,y+8,9,P.text,true)
     if p then
-      -- Sem nome: exibimos somente a capa, posição e total de downloads.
+      -- REGRA PERMANENTE: Top 5 exibe somente capa, posicao e total de downloads.
       txt(tostring(item.downloads or 0).."↓",x+51,y+7,9,P.text,true,22)
     else
       if limit==0 and i==1 then
