@@ -90,17 +90,25 @@ jobs:
           PY
           putfile() {
             local path="$1" localfile="$2" note="$3"
-            local args=()
-            local sha
+            local sha payload
             sha="$(gh api "repos/$PUBLIC_REPO/contents/$path" --jq '.sha' 2>/dev/null || true)"
-            if [ -n "$sha" ]; then args+=(--field "sha=$sha"); fi
-            gh api "repos/$PUBLIC_REPO/contents/$path" --method PUT \
-              --field "message=$note" \
-              --field "content=$(base64 -w0 "$localfile")" "${args[@]}" >/dev/null
+            # Arquivos PNG ultrapassam o limite de argumentos do Linux.
+            # GitHub CLI deve ler o JSON do disco, nunca via --field content=...
+            payload="$(mktemp)"
+            python3 - "$localfile" "$note" "$sha" > "$payload" <<'PYJSON'
+          import base64,json,sys
+          from pathlib import Path
+          localfile,note,sha=sys.argv[1:4]
+          obj={"message":note,"content":base64.b64encode(Path(localfile).read_bytes()).decode("ascii")}
+          if sha: obj["sha"]=sha
+          print(json.dumps(obj,separators=(",",":")))
+          PYJSON
+            gh api "repos/$PUBLIC_REPO/contents/$path" --method PUT --input "$payload" >/dev/null
+            rm -f "$payload"
           }
           for id in forcejedi forcesith; do
             putfile "themes/previews/${id}.png" "theme_packages/${id}/preview.png" \
-              "Publicar preview oficial ${id} 320x240"
+              "Publicar preview oficial ${id} 640x480"
           done
           python3 - <<'PY'
           import hashlib,json
