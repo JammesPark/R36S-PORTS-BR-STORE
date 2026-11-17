@@ -204,18 +204,19 @@ local function battery(x,y,P)
   if b and b.charging then txt("+",x+7,y-3,10,P.text,true) end
 end
 local function head(S,self,P,templ)
-  if not templ then
-    G.rect(0,0,640,46,P.header)
-    G.rect(0,45,640,1,P.sideedge)
-    local lw=G.logo(14,6,"header",1)
-    local tx=70
-    if lw and lw>54 then tx=18+lw end
-    txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
-    local Themes=require("core.themes")
-    local def=Themes.by_id and Themes.by_id[Themes.current]
-    local version=def and def.version or ""
-    txt(P.name.." EDITION · v"..version,tx,27,9,P.label,true,225)
-  end
+  -- A logo dos fundos HTML fica gravada na imagem do tema. Refazemos SEMPRE
+  -- o cabecalho usando os assets globais, inclusive quando existe template.
+  -- Isso elimina o icone antigo dos temas Sith que ainda nao foram atualizados.
+  G.rect(0,0,640,46,P.header)
+  G.rect(0,45,640,1,P.sideedge)
+  local lw=G.logo(14,3,"header",1)
+  local tx=70
+  if lw and lw>54 then tx=18+lw end
+  txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
+  local Themes=require("core.themes")
+  local def=Themes.by_id and Themes.by_id[Themes.current]
+  local version=def and def.version or ""
+  txt(P.name.." EDITION · v"..version,tx,27,9,P.label,true,225)
   local clock=Clock.time()
   txt(clock,519,16,11,P.text,true,50)
   local _,c,off=S.wifi_state()
