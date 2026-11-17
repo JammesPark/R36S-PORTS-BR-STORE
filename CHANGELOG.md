@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## [0.0.24-beta] - 2026-11-17
+
+- Corrigida a logo minuscula do cabecalho em TODOS os temas, confirmada nas fotos reais do console (Force Sith e Neon Grid).
+- Icone do console com nuvem agora usa asset de 42x38 com 2px de margem, ampliando significativamente a arte util (antes 46x32 com 4px de margem).
+- Em todas as telas, a imagem oficial global (BR cromado com bandeira brasileira) tem prioridade sobre arquivos antigos incluidos nos temas instalados.
+- O cabecalho Force Jedi/Sith e redesenhado em runtime mesmo com fundo HTML de tema antigo, impedindo arte velha ou esverdeada de aparecer.
+- Removido filtro hue-rotate da logo azul no HTML Sith/Jedi, antes responsavel por altera-la de cor.
+- Posicao do logo generico corrigida dentro do cabecalho de 40px, com reserva de margem de seguranca e texto ao lado.
+- Logo completa mantida sem cortes no menu, Sobre e splash. Creditos/dev logo, catalogos, ranking, Cloudflare, SD1/SD2 preservados.
+- Temas Jedi/Sith v1.0.9 com previews atualizadas. Testes automatizados verificam tamanho, visibilidade, prioridade global e ausencia de filtro.
+
 ## [0.0.23-beta] - 2026-11-17
 
 - Logo oficial trocada para a variante R36S PORTS BR STORE HUB com BR prateado igual ao PORTS e bandeirinha do Brasil, como aprovada pelo usuario.

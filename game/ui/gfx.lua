@@ -587,12 +587,15 @@ local function logo_img(variant)
   end
   if LOGOS[key] == nil then
     local img
-    if dir then
-      local ok, im = pcall(love.graphics.newImage, dir .. "/logo_" .. variant .. ".png")
-      if ok then img = im end
-    end
-    if not img then
-      local ok, im = pcall(love.graphics.newImage, "assets/logo/logo_" .. variant .. ".png")
+    -- Identidade oficial da STORE prevalece sobre logos de temas antigos.
+    -- Sem esta prioridade, pacotes Sith/Neon antigos reapresentavam a imagem
+    -- anterior, mesmo apos atualizar o app e seus assets globais.
+    local ok, im = pcall(love.graphics.newImage,
+      "assets/logo/logo_" .. variant .. ".png")
+    if ok then img = im end
+    -- Compatibilidade apenas quando um instalador nao possui a imagem global.
+    if not img and dir then
+      ok, im = pcall(love.graphics.newImage, dir .. "/logo_" .. variant .. ".png")
       if ok then img = im end
     end
     LOGOS[key] = img or false
@@ -765,7 +768,7 @@ function G.header(title, right)
     G.rect(120, 40, 80, 1, T.c.accent2)
   end
   local pill = T.style.chrome == "pill"
-  local lw = G.logo(pill and 20 or 12, pill and 6 or 4, "header")
+  local lw = G.logo(pill and 20 or 12, pill and 4 or 1, "header")
   if pill then lw = lw + 8 end
   -- relogio (hora do sistema do console) sempre no canto direito
   local clock = require("core.clock").time()
