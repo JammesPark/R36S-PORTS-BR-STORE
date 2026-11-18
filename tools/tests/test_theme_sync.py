@@ -28,13 +28,7 @@ class ThemeSyncTests(unittest.TestCase):
         self.assertIn("python3 tools/tests/test_all_theme_layouts.py",workflow)
         self.assertIn("dist/qa_all_themes/*.png",workflow)
         self.assertIn("theme_updates/{th}/{name}",workflow)
-        expected={
-            "default":"1.0.1",
-            "neongrid":"4.0.1",
-            "wiiblue":"1.0.1",
-            "pastel":"1.0.1",
-            "forcejedi":"1.0.12",
-        }
+        expected={"forcejedi":"1.0.12", "forcesith":"1.0.12"}
         for name,version in expected.items():
             manifest=ROOT/"game/themes"/name/"theme.json"
             self.assertTrue(manifest.is_file(),name)
@@ -43,6 +37,11 @@ class ThemeSyncTests(unittest.TestCase):
             self.assertEqual(meta["version"],version)
             for asset in ("logo_header.png","logo_menu.png","logo_about.png","logo_splash.png"):
                 self.assertTrue((manifest.parent/asset).exists(),(name,asset))
+        for name in ("default","neongrid","wiiblue","pastel"):
+            self.assertFalse((ROOT/"game/themes"/name/"theme.json").exists(),name)
+            meta=json.loads((ROOT/"theme_packages"/name/"theme.json").read_text(encoding="utf-8"))
+            self.assertIn("Lag do Lira",meta["author"],name)
+            self.assertTrue((ROOT/"game/theme_updates"/name/"theme.json").exists(),name)
         for name in ("forcejedi","forcesith"):
             meta=json.loads((ROOT/"theme_packages"/name/"theme.json").read_text(encoding="utf-8"))
             self.assertEqual(meta["version"],"1.0.12")
