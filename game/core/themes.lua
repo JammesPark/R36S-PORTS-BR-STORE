@@ -13,9 +13,9 @@ local U = require("lib.util")
 local json = require("lib.json")
 local T = require("ui.theme")
 
-local M = { list = {}, current = "default", DEFAULT = "default" }
--- tema da primeira abertura (sem escolha salva): o Tema Padrao (original do hub).
--- Ele tambem e a reserva quando um tema falha.
+local M = { list = {}, current = "forcejedi", DEFAULT = "forcejedi" }
+-- Os Force Nexus Jedi e Sith sao os unicos temas incluidos por padrao.
+-- Jedi inicia a loja e funciona como reserva caso outro tema falhe.
 M.FIRST = "forcejedi"
 -- ids antigos -> ids atuais (quem usava o tema antigo continua com ele, ja renomeado)
 M.ALIASES = { xbox = "neongrid" }
@@ -105,9 +105,8 @@ local function newer_version(a,b)
   return z>w
 end
 
--- Atualiza temas OPCIONAIS que ja estavam instalados quando o usuario
--- instala uma versao geral da STORE. Nunca instala o Sith sem permissao,
--- nunca apaga arquivos extras nem rebaixa a versao de um tema instalado.
+-- Atualiza somente temas OPCIONAIS previamente instalados, sem apagar
+-- arquivos extras ou rebaixar versoes existentes.
 local THEME_FILES = {
   "background_v4.png", "selected_tiles_v4.png", "preview.png",
   "logo_header.png", "logo_menu.png", "logo_about.png", "logo_splash.png"
@@ -130,11 +129,15 @@ local function sync_bundled_installed_themes()
             and newer_version(newest.version, current.version) then
           local valid = true
           for _, name in ipairs(THEME_FILES) do
-            local data = love.filesystem.read(src .. "/" .. name)
-            if not data or not love.filesystem.write(dst .. "/" .. name, data) then
-              valid = false
-              U.log("tema opcional: falha ao atualizar", id, name)
-              break
+            -- Os temas do Lira nao usam background_v4/selected_tiles_v4.
+            -- Atualizar apenas os assets que EXISTEM no pacote oficial.
+            if love.filesystem.getInfo(src .. "/" .. name, "file") then
+              local data = love.filesystem.read(src .. "/" .. name)
+              if not data or not love.filesystem.write(dst .. "/" .. name, data) then
+                valid = false
+                U.log("tema opcional: falha ao atualizar", id, name)
+                break
+              end
             end
           end
           -- Gravar versao por ultimo; se houver falha, permite retentar.
@@ -147,8 +150,50 @@ local function sync_bundled_installed_themes()
   end
 end
 
+-- Compatibilidade com usuarios vindos da linha 0.6.2: o tema do Lira
+-- que JA ESTAVA SELECIONADO continua aplicado, mesmo sem internet.
+-- O bundle "theme_updates/<id>" e um pacote de migracao, nao tema de fabrica.
+-- Nao toca em outras pastas nem instala automaticamente os quatro legados.
+local LEGACY = { default=true, neongrid=true, wiiblue=true, pastel=true }
+local function migrate_selected_legacy()
+  local ok, wanted = pcall(love.filesystem.read, PREF)
+  wanted = ok and wanted and resolve(U.trim(wanted)) or nil
+  if not LEGACY[wanted] then return end
+  local src = "theme_updates/" .. wanted
+  local dst = M.USER_DIR .. "/" .. wanted
+  if love.filesystem.getInfo(dst .. "/theme.json", "file") then return end
+  -- Se a pasta ja existe sem manifesto, preserva tudo; nao sobrescreve custom.
+  if love.filesystem.getInfo(dst, "directory") then
+    U.log("tema legado: destino personalizado/incompleto preservado", wanted)
+    return
+  end
+  local data = love.filesystem.read(src .. "/theme.json")
+  local meta = data and json.decode(data) or nil
+  if type(meta) ~= "table" or meta.id ~= wanted or type(meta.colors) ~= "table" then
+    U.log("tema legado: pacote de migracao nao encontrado", wanted)
+    return
+  end
+  if not love.filesystem.createDirectory(dst) then
+    U.log("tema legado: nao foi possivel criar pasta de destino", wanted)
+    return
+  end
+  for _, name in ipairs(THEME_FILES) do
+    if love.filesystem.getInfo(src .. "/" .. name, "file") then
+      local body = love.filesystem.read(src .. "/" .. name)
+      if not body or not love.filesystem.write(dst .. "/" .. name, body) then
+        U.log("tema legado: copia incompleta", wanted, name)
+        return -- o manifesto sera gravado SOMENTE apos todos os PNGs
+      end
+    end
+  end
+  if love.filesystem.write(dst .. "/theme.json", data) then
+    U.log("tema legado preservado ao migrar para opcional:", wanted)
+  end
+end
+
 --- procura os temas inclusos e os instalados pelo usuario
 function M.scan()
+  migrate_selected_legacy()
   sync_bundled_installed_themes()
   M.list, M.by_id, M.errors = {}, {}, {}
   local function add(dir, builtin)
@@ -168,8 +213,8 @@ function M.scan()
       U.log("tema ignorado:", dir, err)
     end
   end
-  -- inclusos: Pastel Pop, Wii Blue, Neon Grid e Padrao primeiro (nessa ordem), depois os outros
-  local FIXED = { "forcejedi", "pastel", "wiiblue", "neongrid", "default" }
+  -- Apenas os dois Force fazem parte da instalacao inicial.
+  local FIXED = { "forcejedi", "forcesith" }
   local fixed = {}
   for _, n in ipairs(FIXED) do
     fixed[n] = true
@@ -182,8 +227,7 @@ function M.scan()
   if love.filesystem.getInfo(M.USER_DIR, "directory") then
     for _, n in ipairs(love.filesystem.getDirectoryItems(M.USER_DIR)) do add(M.USER_DIR .. "/" .. n, false) end
   end
-  -- Force Nexus — Sith fica imediatamente abaixo de Force Nexus — Jedi,
-  -- inclusive quando o Sith e um tema opcional instalado pelo usuario.
+  -- Force Nexus — Sith fica imediatamente abaixo de Force Nexus — Jedi.
   -- Apenas ordem de exibicao; os arquivos e a escolha atual nao mudam.
   local jedi,sith
   for i,th in ipairs(M.list) do
@@ -226,7 +270,7 @@ function M.init()
     if applied then return nil end
     U.log("tema salvo indisponivel:", saved)
     M.apply(M.DEFAULT, true)
-    return L("O tema escolhido não pôde ser carregado. Usando o Tema Padrão.")
+    return L("O tema escolhido não pôde ser carregado. Usando Force Nexus — Jedi.")
   end
   if not M.apply(M.DEFAULT, false) then
     -- sem o theme.json padrao: continua com as cores embutidas em ui/theme.lua
