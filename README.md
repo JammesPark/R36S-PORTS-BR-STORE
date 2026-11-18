@@ -5,7 +5,9 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.6.3-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
+**Status:** versão 0.6.3-beta
+
+**Temas:** Force Nexus — Jedi e Sith incluídos. Tema Padrão, Neon Grid, Wii Blue e Pastel Pop são opcionais em Configurações → Temas → Baixar Novos Temas. Ao atualizar, o tema legado anteriormente selecionado é preservado offline. com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
 
 ## Idiomas da interface
 
