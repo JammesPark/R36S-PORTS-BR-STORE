@@ -55,13 +55,8 @@ end
 function M.probe_physical(read, list)
   read = read or read_file
   list = list or drm_connectors
-  for _, path in ipairs({
-    "/sys/class/graphics/fb0/mode",
-    "/sys/class/graphics/fb0/modes",
-  }) do
-    local w,h = parse_mode(read(path))
-    if w then return w,h,path end
-  end
+  local fw,fh=parse_mode(read("/sys/class/graphics/fb0/mode"))
+  local dw,dh,dp
   local ok, connectors = pcall(list)
   if ok and type(connectors)=="table" then
     table.sort(connectors)
@@ -69,12 +64,20 @@ function M.probe_physical(read, list)
       if type(base)=="string" and base:match("^/sys/class/drm/card[%w%-]+$") then
         local status=(read(base.."/status") or ""):match("^%s*(%S+)")
         if status=="connected" then
-          local w,h = parse_mode(read(base.."/modes"))
-          if w then return w,h,base.."/modes" end
+          dw,dh=parse_mode(read(base.."/modes"))
+          if dw then dp=base.."/modes"; break end
         end
       end
     end
   end
+  -- Modo fb0 pode refletir framebuffer LOGICO 640x480, escalado pelo
+  -- KMS para um painel 720x720. Quando as proporcoes divergem, a saida
+  -- DRM conectada representa melhor a resolucao FISICA do painel.
+  if dw and fw and math.abs(dw/dh-fw/fh)>0.04 then return dw,dh,dp end
+  if fw then return fw,fh,"/sys/class/graphics/fb0/mode" end
+  if dw then return dw,dh,dp end
+  local mw,mh=parse_mode(read("/sys/class/graphics/fb0/modes"))
+  if mw then return mw,mh,"/sys/class/graphics/fb0/modes" end
   local fbs = read("/sys/class/graphics/fb0/virtual_size")
   if type(fbs)=="string" then
     local w,h=fbs:match("(%d+)%s*,%s*(%d+)")
