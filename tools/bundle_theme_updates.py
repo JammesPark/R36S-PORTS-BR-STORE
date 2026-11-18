@@ -14,8 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = {"theme.json","preview.png","background_v4.png",
            "selected_tiles_v4.png","logo_header.png","logo_menu.png",
            "logo_about.png","logo_splash.png"}
-REQUIRED = {"theme.json","preview.png","background_v4.png",
-            "selected_tiles_v4.png","logo_header.png"}
+REQUIRED = {"theme.json", "preview.png", "logo_header.png"}
 
 def bundle(root=ROOT):
     supplied = root/"theme_packages"
@@ -31,11 +30,13 @@ def bundle(root=ROOT):
         meta=json.loads((theme/"theme.json").read_text(encoding="utf-8"))
         name=theme.name
         assert name==meta.get("id") and name.replace("_","").replace("-","").isalnum(),name
-        # O Jedi esta incluso em game/themes; nao precisa instalar como extra.
+        # Temas Force internos nunca entram no pacote de opcionais.
         if (included/name/"theme.json").exists():
             continue
         files={p.name for p in theme.iterdir() if p.is_file()}
-        assert REQUIRED <= files,(name,REQUIRED-files)
+        required = REQUIRED | ({"background_v4.png", "selected_tiles_v4.png"}
+                               if meta.get("style", {}).get("layout") == "force" else set())
+        assert required <= files,(name,required-files)
         assert files <= ALLOWED,(name,files-ALLOWED)
         dst=target/name
         dst.mkdir()
