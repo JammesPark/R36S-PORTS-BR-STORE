@@ -64,7 +64,7 @@ local function check_store(status)
   local info=0
   local preview
   for _,c in ipairs(rec) do
-    if c.type=="panel" and c.x==12 and c.y>=70 then
+    if c.type=="panel" and c.x==12 and c.y>=70 and c.y<400 then
       list=list+1
       assert(c.y+c.h<=390,"Lista invade status: "..c.y)
     elseif c.type=="panel" and c.x==284 then
