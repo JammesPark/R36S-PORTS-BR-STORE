@@ -2,7 +2,7 @@
 -- e Force Nexus Sith imediatamente apos Jedi sem reinstalar arquivos.
 package.path="game/?.lua;game/?/init.lua;"..package.path
 
-local calls={}, pushes=0
+local calls,pushes={},0
 local mock={}
 for _,method in ipairs({"setColor","setLineWidth","rectangle","circle","arc","polygon",
   "line","translate","scale"}) do
