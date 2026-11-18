@@ -40,6 +40,7 @@ jobs:
           python3 tools/tests/test_brand_logos.py
           python3 tools/tests/test_force_v4.py
           python3 tools/prepare_theme_distribution.py
+          python3 tools/bundle_theme_updates.py
           python3 tools/tests/test_theme_sync.py
       - name: Gerar quatro ZIPs opcionais com hashes
         shell: bash
