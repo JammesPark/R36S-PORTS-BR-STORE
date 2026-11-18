@@ -85,6 +85,7 @@ jobs:
           set -euo pipefail
           luajit tools/tests/test_theme_sync_runtime.lua
           luajit tools/tests/test_theme_update_first.lua
+          luajit tools/tests/test_theme_store_alignment.lua
           luajit tools/tests/test_display_auto.lua
 
       - name: Testar arquivos protegidos, TAR, volumes e migracao 0.6

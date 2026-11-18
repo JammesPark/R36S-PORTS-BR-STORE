@@ -60,8 +60,12 @@ function S:draw()
       G.text_fit(T.f.bodyb,U.upper(th.name),lx+56,y+9,lw-70,on and T.c.text or T.c.dim)
       local sub=th.builtin and L("Incluso no app") or L("Instalado")
       if th.version~="" then sub=sub.."  •  v"..th.version end
-      G.text_fit(T.f.small,sub,lx+56,y+31,lw-66,T.c.faint)
-      if th.id==Themes.current then G.tag(L("EM USO"),lx+lw-70,y+32,T.c.green,T.c.bg0,T.f.pix8) end
+      -- O selo EM USO ocupa a direita da segunda linha. Reservar a largura
+      -- antes de escrever "Incluso/Instalado • versão" para impedir sobreposicao.
+      local active=th.id==Themes.current
+      local sub_w=active and lw-134 or lw-66
+      G.text_fit(T.f.small,sub,lx+56,y+31,sub_w,T.c.faint)
+      if active then G.tag(L("EM USO"),lx+lw-70,y+32,T.c.green,T.c.bg0,T.f.pix8) end
     else
       G.text_fit(T.f.bodyb,L("BAIXAR NOVOS TEMAS"),lx+16,y+10,lw-28,on and T.c.text or T.c.dim)
       G.text_fit(T.f.small,L("Catálogo online e atualização"),lx+16,y+32,lw-28,T.c.faint)
@@ -84,10 +88,23 @@ function S:draw()
     local y=py+24+ih
     G.text_fit(T.f.h3,L(th.name),px+14,y,pw-28,T.c.text)
     y=y+24
-    local df,dl,dlh=G.fit_lines(T.f.small,L(th.description),pw-28,py+ph-28-y,true)
-    dlh=G.step(df,15)
-    for _,line in ipairs(dl) do G.text(df,line,px+14,y,T.c.dim);y=y+dlh end
-    if th.id==Themes.current then G.text(T.f.pix8,L("TEMA EM USO"),px+14,py+ph-22,T.c.green) end
+    -- Proteger o rodape do painel: tema ativo exibe TEMA EM USO,
+    -- que nao pode receber texto da descricao por baixo.
+    local active=th.id==Themes.current
+    local desc_bottom=py+ph-(active and 42 or 16)
+    local avail=math.max(0,desc_bottom-y)
+    if avail>0 then
+      local df,dl=G.fit_lines(T.f.small,L(th.description),pw-28,avail,true)
+      G.clip(px+14,y,pw-28,avail)
+      local step=G.step(df,15)
+      for _,line in ipairs(dl) do
+        if y+df:getHeight()>desc_bottom then break end
+        G.text(df,line,px+14,y,T.c.dim)
+        y=y+step
+      end
+      G.unclip()
+    end
+    if active then G.text(T.f.pix8,L("TEMA EM USO"),px+14,py+ph-22,T.c.green) end
   elseif it then
     G.text(T.f.pix16,L("NOVOS TEMAS"),px,py+105,T.c.accent2,"center",pw)
     G.text(T.f.body,L("Baixe, atualize ou remova temas visuais da STORE pelo catálogo oficial."),

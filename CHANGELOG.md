@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.6.1-beta] - 2026-11-18
+
+- Ajustado o alinhamento dos textos de Configuracoes > Temas > Baixar Novos Temas em 640x480, em todos os temas visuais do Hub.
+- Cabecalho e subtitulo separados da lista; cinco cartoes com altura adequada e sem invadir avisos de download.
+- Redimensionada a pre-visualizacao de capas de temas para reservar area propria de nome e descricao, com recorte para evitar sobreposicao com o rodape.
+- Download, erros de rede e progresso de instalacao possuem zona exclusiva acima das dicas de controles.
+- Corrigido Configuracoes > Temas: selo EM USO nao cobre o texto da versao, e selo TEMA EM USO nao fica sob a descricao longa.
+- Testes automatizados de geometria para fontes normais e grandes, painel de detalhes, status e selos; preservados todos os temas, catálogos, SD1 e SD2.
+- Mantidos os creditos e avisos GPL-3.0 do projeto de origem, por Lag do Lira.
+
 ## [0.6.0-beta] - 2026-11-17
 
 - Nova etapa da R36SPORTSBR STORE HUB, migrando a numeracao propria de 0.0.33-beta diretamente para 0.6.0-beta, sem depender da numeracao do projeto de origem.
