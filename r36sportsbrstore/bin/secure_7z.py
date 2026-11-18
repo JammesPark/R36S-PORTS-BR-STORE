@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Executa 7-Zip com senha por PTY, nunca pela linha de comando.
 Adaptacao independente para R36SPORTSBR STORE HUB (GPL-3.0).
-Recebe a senha por FIFO (modo 0600), que nao armazena bytes no cartao.
+Recebe a senha de arquivo temporario privado (modo 0600, /dev/shm).
 A senha nao aparece na lista de processos, logs, excecoes nem na saida.
 """
 import fcntl
@@ -14,17 +14,17 @@ import termios
 def main():
     if len(sys.argv) < 5:
         return 7
-    fifo, exe, *args = sys.argv[1:]
-    if not os.path.isabs(fifo) or not os.path.isfile(exe):
+    secret_path, exe, *args = sys.argv[1:]
+    if not os.path.isabs(secret_path) or not os.path.isfile(exe):
         return 7
     try:
-        with open(fifo, "rb", buffering=0) as f:
+        with open(secret_path, "rb", buffering=0) as f:
             pw = f.readline(1025).rstrip(b"\r\n")
     except OSError:
         return 7
     finally:
         try:
-            os.unlink(fifo)
+            os.unlink(secret_path)
         except OSError:
             pass
     if not pw or len(pw) > 256 or b"\n" in pw or b"\r" in pw:
