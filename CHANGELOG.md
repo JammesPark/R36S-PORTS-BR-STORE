@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.6.3-beta] - 2026-11-18
+
+- Temas de fabrica: Force Nexus — Jedi e Force Nexus — Sith, ambos incluidos no game.love e disponiveis sem internet.
+- Temas da base original Lag do Lira: Tema Padrao, Neon Grid, Wii Blue e Pastel Pop passam a ser opcionais e instalaveis pela Loja de Temas online, preservando nomes, autoria e licenca GPL-3.0.
+- Atualizacao da 0.6.2-beta: se um tema legado estiver selecionado em theme.txt, sua preferencia e visual serao migrados automaticamente para user_themes com os assets de compatibilidade do pacote, sem conexao de rede. Nao instala outros temas sem escolha previa.
+- Temas opcionais ja instalados continuam a receber arquivos atualizados nas atualizacoes gerais, sem sobrescrever personalizacoes desconhecidas nem rebaixar versoes superiores.
+- Publicacao de ZIPs individuais com SHA256/tamanho comprovado, previews e catalogo online separado. Force Nexus sempre Jedi seguido de Sith na lista.
+- Migracao feita somente no empacotamento: os arquivos originais e creditos permanecem no repositorio. Foram mantidos os catalogos de ports, BIOS, ferramentas, SD1/SD2, logos e a identidade visual oficial.
+- Novos testes de distribuicao, preservacao seletiva offline, exclusao de temas legados da lista de fabrica, integridade de pacotes opcionais e cabecalhos 640x480.
+
 ## [0.6.2-beta] - 2026-11-18
 
 - Force Nexus — Sith agora aparece imediatamente abaixo de Force Nexus — Jedi na lista de temas, mesmo quando o Sith e opcional; sem alterar a ordem dos demais temas nem aplicar ou reinstalar tema automaticamente.

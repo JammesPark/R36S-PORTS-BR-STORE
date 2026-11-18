@@ -1,5 +1,16 @@
-# Temas do R36S PORT HUB
+# Temas do R36SPORTSBR STORE HUB
 
+## Distribuicao atual — 0.6.3-beta
+
+**Inclusos na instalacao:** Force Nexus — Jedi e Force Nexus — Sith. O Jedi e o tema inicial, e o Sith fica imediatamente abaixo dele.
+
+**Opcionais para download:** Tema Padrao, Neon Grid, Wii Blue e Pastel Pop (temas originais de Lag do Lira, com creditos e licenca GPL-3.0 preservados). Baixe em Configuracoes > Temas > Baixar Novos Temas. Cada pacote possui SHA-256 validado e nao executa codigo.
+
+**Migracao sem perda de aparencia:** se a 0.6.2-beta usava algum dos quatro temas antigos, ao atualizar o Hub identifica a escolha ja salva em `theme.txt` e copia somente aquele tema para a pasta de temas do usuario usando o pacote de compatibilidade offline. Nenhum outro tema opcional e ativado ou instalado automaticamente. Temas ja baixados nao sao removidos.
+
+As informacoes abaixo registram a evolucao historica do projeto, incluindo versoes anteriores em que os quatro legados vinham inclusos.
+
+---
 Configurações → **Temas** lista os temas instalados. **A** aplica o tema na hora (sem reiniciar). A escolha fica salva em `theme.txt`, na pasta de dados do app (`r36sporthub/conf/...`), e é aplicada automaticamente ao abrir. Se o tema salvo não puder ser carregado, o app volta ao **Tema Padrão** e avisa. Sem escolha salva (primeira abertura), o app usa o **Tema Padrão**.
 
 Nesta versão vêm quatro temas, nesta ordem:

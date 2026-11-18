@@ -85,7 +85,12 @@ class ForceV4Tests(unittest.TestCase):
         themes=(ROOT/"game/core/themes.lua").read_text()
         self.assertIn('M.FIRST = "forcejedi"',themes)
         for preserved in ("default","wiiblue","neongrid","pastel"):
-            self.assertTrue((ROOT/"game/themes"/preserved/"theme.json").exists())
+            old=ROOT/"game/themes"/preserved/"theme.json"
+            optional=ROOT/"theme_packages"/preserved/"theme.json"
+            self.assertTrue(old.exists() or optional.exists())
+            if (ROOT/"game/themes/forcesith/theme.json").exists():
+                self.assertFalse(old.exists(),preserved)
+                self.assertTrue(optional.exists(),preserved)
 
     def test_official_logo_source_and_generator(self):
         source=ROOT/"tools"/"brand"/"logo_oficial_cloud.webp"

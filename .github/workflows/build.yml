@@ -84,6 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           luajit tools/tests/test_theme_sync_runtime.lua
+          luajit tools/tests/test_theme_legacy_migration.lua
           luajit tools/tests/test_theme_update_first.lua
           luajit tools/tests/test_theme_store_alignment.lua
           luajit tools/tests/test_062_central_icons.lua
@@ -124,6 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/render_force_v4.py
+          python3 tools/prepare_theme_distribution.py
           # Gera o indice de atualizacao de TODOS os temas opcionais presentes.
           # Instala somente em consoles que ja possuem esses temas.
           python3 tools/bundle_theme_updates.py
@@ -142,18 +144,21 @@ jobs:
           from pathlib import Path
           with zipfile.ZipFile("r36sportsbrstore/game.love") as z:
               entries=set(z.namelist())
-              for th in ("default","neongrid","wiiblue","pastel","forcejedi"):
+              for th in ("forcejedi", "forcesith"):
                   for name in ("theme.json","logo_header.png","logo_menu.png",
-                               "logo_about.png","logo_splash.png"):
+                               "logo_about.png","logo_splash.png",
+                               "preview.png","background_v4.png","selected_tiles_v4.png"):
                       entry=f"themes/{th}/{name}"
                       assert entry in entries,entry
                       installed=json.loads(z.read(f"themes/{th}/theme.json"))
                       source=json.loads((Path("game/themes")/th/"theme.json").read_text())
                       assert installed["version"]==source["version"],th
+              for th in ("default","neongrid","wiiblue","pastel"):
+                  assert f"themes/{th}/theme.json" not in entries, th
+                  assert f"theme_updates/{th}/theme.json" in entries, th
               for source in Path("game/theme_updates").glob("*/theme.json"):
                   th=source.parent.name
-                  for name in ("theme.json","background_v4.png",
-                               "selected_tiles_v4.png","preview.png","logo_header.png"):
+                  for name in ("theme.json","preview.png","logo_header.png"):
                       entry=f"theme_updates/{th}/{name}"
                       assert entry in entries,entry
                   m=json.loads(z.read(f"theme_updates/{th}/theme.json"))
