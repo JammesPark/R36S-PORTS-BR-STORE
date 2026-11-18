@@ -7,7 +7,7 @@ local G = require("ui.gfx")
 local U = require("lib.util")
 local Catalog = require("core.catalog")
 local Cats = require("core.categories")
-local Icons = require("ui.icons")
+local CentralIcons = require("ui.central_icons")
 local Favorites = require("core.favorites")
 local Downloads = require("core.downloads")
 local News = require("core.news")
@@ -98,7 +98,7 @@ function S:draw()
     local pal, cx, cy, cw, chh = G.card(x, y, w, h, on, G.focus_k("sec" .. i, on), 12)
     local c = G.ink(INFO[card.id].color, pal)
     G.rect(cx, cy, cw, 6, c, 3, on and 1 or 0.5)
-    Icons.draw(card.id, cx + cw / 2 - 28, cy + 16, on and pal.icon or c, 56 / 24)
+    CentralIcons.draw(card.id, cx + cw / 2 - 28, cy + 16, 56, on and pal.icon or c)
     -- nome (ate 2 linhas) e descricao: diminuem ou sao encurtados para caber no cartao
     local nf, nl, nlh = G.fit_lines(T.f.h3, card.name, cw - 20, 2 * T.base_font(T.f.h3):getHeight() + 6)
     local ny = cy + 80
@@ -133,7 +133,8 @@ function S:draw()
     local on = self.row == 2 and i == self.sc
     -- Mantem a geometria da grade fixa mesmo quando o tema expande o cartao em foco.
     local pal, cx, cy, cw, ch = G.card(x, y, sw, sh, on, G.focus_k("secs" .. i, on), 10)
-    Icons.draw(sc.icon, cx + cw / 2 - 14, cy + 10, pal.icon, 28 / 24)
+    CentralIcons.draw(sc.id == "favs" and "favs" or sc.id,
+      cx + cw / 2 - 14, cy + 10, 28, on and pal.icon or G.ink(T.c.accent, pal))
     local title = sc.label
     local font = G.fit(T.f.bodyb, require("lib.i18n").tr(title), cw - 12)
     G.text(font, title, cx + 6, cy + 42, pal.text, "center", cw - 12)

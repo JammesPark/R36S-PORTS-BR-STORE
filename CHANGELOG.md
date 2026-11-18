@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.6.2-beta] - 2026-11-18
+
+- Force Nexus — Sith agora aparece imediatamente abaixo de Force Nexus — Jedi na lista de temas, mesmo quando o Sith e opcional; sem alterar a ordem dos demais temas nem aplicar ou reinstalar tema automaticamente.
+- Central de Conteudo: nova familia visual de icones vetoriais premium, consistentes e coloridos pela paleta ativa de todos os temas, sem dependencias de PNGs e sem mudar os icones de outras telas.
+- Simbolos desenhados para Ports de Jogos (controle), BIOS do Sistema (chip), Ports Utilitarios e Ferramentas (caixa de ferramentas), Pesquisa, Favoritos, Novidades, Downloads e Top Downloads.
+- Escalas de 56px nos paineis principais e 28px nos atalhos, calibradas para a resolucao 640x480 com desenhos leves para GPU Mali do R36S.
+- Testes automatizados via LuaJIT: renderizacao dos 8 tipos de icones nos dois tamanhos, pilha de desenho equilibrada e ordenacao Jedi/Sith opcional.
+- Preservados temas, logos, catálogos, firmware SD1/SD2, avisos, creditores e licenca GPL-3.0 do projeto original Lag do Lira.
+
 ## [0.6.1-beta] - 2026-11-18
 
 - Ajustado o alinhamento dos textos de Configuracoes > Temas > Baixar Novos Temas em 640x480, em todos os temas visuais do Hub.

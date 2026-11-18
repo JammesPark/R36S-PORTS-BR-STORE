@@ -182,6 +182,18 @@ function M.scan()
   if love.filesystem.getInfo(M.USER_DIR, "directory") then
     for _, n in ipairs(love.filesystem.getDirectoryItems(M.USER_DIR)) do add(M.USER_DIR .. "/" .. n, false) end
   end
+  -- Force Nexus — Sith fica imediatamente abaixo de Force Nexus — Jedi,
+  -- inclusive quando o Sith e um tema opcional instalado pelo usuario.
+  -- Apenas ordem de exibicao; os arquivos e a escolha atual nao mudam.
+  local jedi,sith
+  for i,th in ipairs(M.list) do
+    if th.id=="forcejedi" then jedi=i elseif th.id=="forcesith" then sith=i end
+  end
+  if jedi and sith and sith~=jedi+1 then
+    local th=table.remove(M.list,sith)
+    if sith<jedi then jedi=jedi-1 end
+    table.insert(M.list,jedi+1,th)
+  end
 end
 
 --- aplica um tema (sem reiniciar). Devolve true ou false, motivo
