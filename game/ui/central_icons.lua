@@ -64,8 +64,11 @@ local function search(c)
 end
 local function favorites(c)
   -- Coracao com contorno proprio e brilho interno.
-  ink(c,0.14);lg.polygon("fill",24,37,9,23,9,17,13,13,19,13,24,17,
-    29,13,35,13,39,17,39,23)
+  -- Preenchimento por formas convexas (evita triangulacao concava na Mali).
+  ink(c,0.14)
+  lg.circle("fill",17,20,8)
+  lg.circle("fill",31,20,8)
+  lg.polygon("fill",10,23,38,23,24,38)
   ink(c,1);lg.setLineWidth(2.6)
   ln(24,37,11,25,9,21,9,17,13,13,18,13,24,18,
      30,13,35,13,39,17,39,21,37,25,24,37)
