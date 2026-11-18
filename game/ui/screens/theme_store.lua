@@ -9,7 +9,12 @@ local Fetcher=require("core.fetcher")
 local C=require("config")
 local lg=love.graphics
 local S={}
-local ROW_H,TOP,VIS=74,54,5
+-- Tela logica 640x480: header 0-41, subtitulo 46-60, lista e preview
+-- 70-390, avisos 402-443 e dicas de botoes a partir de 448.
+-- Essas zonas sao fixas em TODOS os temas (inclusive tamanho de texto grande).
+local ROW_H,TOP,VIS=65,70,5
+local CONTENT_BOTTOM=390
+local STATUS_TOP=402
 
 function S:enter()
   self.sel,self.scroll=1,0
@@ -61,10 +66,11 @@ function S:draw()
   if self.sel<=self.scroll then self.scroll=self.sel-1 end
   if self.sel>self.scroll+VIS then self.scroll=self.sel-VIS end
   G.header("Baixar Temas",M.source=="online" and "CATÁLOGO ONLINE" or "CATÁLOGO EM CACHE")
-  G.text_fit(T.f.small,"Temas exclusivos da R36SPORTSBR STORE",16,34,T.W-32,T.c.dim)
+  -- O subtitulo nao pode ficar em y=34: a faixa de cabecalho acaba em 40.
+  G.text_fit(T.f.small,"Temas exclusivos da R36SPORTSBR STORE",16,47,T.W-32,T.c.dim)
   local lx,lw=12,260
   if #items==0 then
-    G.panel(lx,TOP,lw,352,{bg=T.c.bg1})
+    G.panel(lx,TOP,lw,CONTENT_BOTTOM-TOP,{bg=T.c.bg1})
     G.text(T.f.bodyb,M.state=="loading" and "Carregando catálogo..." or "Nenhum tema disponível",
       lx+16,TOP+120,T.c.dim,"center",lw-32)
   else
@@ -73,44 +79,60 @@ function S:draw()
       local y=TOP+(i-self.scroll-1)*ROW_H
       local on=i==self.sel
       local st=M.status(p)
-      G.panel(lx,y,lw,ROW_H-5,{bg=on and T.c.bg3 or T.c.bg1,
+      G.panel(lx,y,lw,ROW_H-6,{bg=on and T.c.bg3 or T.c.bg1,
         border=on and T.c.accent or T.c.line,lw=on and 2 or 1})
-      G.text_fit(T.f.bodyb,U.upper(p.name),lx+12,y+9,lw-24,on and T.c.text or T.c.dim)
-      G.text_fit(T.f.small,"v"..p.version.."  •  "..label(st),lx+12,y+34,lw-24,
+      G.text_fit(T.f.bodyb,U.upper(p.name),lx+12,y+7,lw-24,on and T.c.text or T.c.dim)
+      G.text_fit(T.f.small,"v"..p.version.."  •  "..label(st),lx+12,y+26,lw-24,
         st=="update" and T.c.yellow or st=="available" and T.c.accent2 or T.c.green)
-      G.text_fit(T.f.small,p.author,lx+12,y+51,lw-24,T.c.faint)
+      G.text_fit(T.f.small,p.author or "",lx+12,y+44,lw-24,T.c.faint)
     end
   end
-  local px,py,pw,ph=284,TOP,T.W-296,352
+  local px,py,pw,ph=284,TOP,T.W-296,CONTENT_BOTTOM-TOP
   G.panel(px,py,pw,ph,{bg=T.c.bg1})
   local item=items[self.sel]
   if item then
     local img=self:preview_image(item)
-    local iw,ih=pw-24,math.floor((pw-24)*3/4)
+    -- Reduzir a previa a 280x210: o tamanho 320x240 ocupava quase todo
+    -- o painel e empurrava nome/descricao para o rodape.
+    local iw=math.min(pw-32,280)
+    local ih=math.floor(iw*3/4)
+    local ix=px+math.floor((pw-iw)/2)
+    local iy=py+12
     if img then
       lg.setColor(1,1,1,1)
-      lg.draw(img,px+12,py+12,0,iw/img:getWidth(),ih/img:getHeight())
+      lg.draw(img,ix,iy,0,iw/img:getWidth(),ih/img:getHeight())
     else
-      G.rect(px+12,py+12,iw,ih,T.c.bg0,5)
-      G.text(T.f.bodyb,"640 x 480",px+12,py+ih/2,T.c.accent,"center",iw)
+      G.rect(ix,iy,iw,ih,T.c.bg0,5)
+      G.text(T.f.bodyb,"640 x 480",ix,iy+ih/2-8,T.c.accent,"center",iw)
     end
-    local yy=py+25+ih
-    G.text_fit(T.f.h3,item.name,px+12,yy,pw-24,T.c.text)
-    yy=yy+27
-    local f,ls,step=G.fit_lines(T.f.small,item.description,pw-24,py+ph-28-yy,true)
-    for _,line in ipairs(ls) do G.text(f,line,px+12,yy,T.c.dim); yy=yy+G.step(f,15) end
+    local title_y=iy+ih+12
+    G.text_fit(T.f.h3,item.name,px+12,title_y,pw-24,T.c.text)
+    local desc_y=title_y+24
+    local desc_bottom=py+ph-12
+    local avail=math.max(0,desc_bottom-desc_y)
+    if avail>0 then
+      local f,ls=G.fit_lines(T.f.small,item.description or "",pw-24,avail,true)
+      G.clip(px+12,desc_y,pw-24,avail)
+      local step=G.step(f,15)
+      for _,line in ipairs(ls) do
+        if desc_y+f:getHeight()>desc_bottom then break end
+        G.text(f,line,px+12,desc_y,T.c.dim)
+        desc_y=desc_y+step
+      end
+      G.unclip()
+    end
   end
   local j=M.job
   if j and not j.finished then
-    G.panel(12,412,T.W-24,39,{bg=T.c.bg2,border=T.c.accent})
-    G.text(T.f.small,"Tema: "..j.name.." • "..j.phase,24,420,T.c.text)
+    G.panel(12,STATUS_TOP,T.W-24,41,{bg=T.c.bg2,border=T.c.accent})
+    G.text_fit(T.f.small,"Tema: "..j.name.." • "..j.phase,24,STATUS_TOP+8,T.W-48,T.c.text)
     if j.phase=="download" and j.total>0 then
-      G.progress(24,439,T.W-48,6,math.min(1,j.done/j.total),T.c.accent)
-    else G.progress_busy(24,439,T.W-48,6,App.t,T.c.accent) end
+      G.progress(24,STATUS_TOP+29,T.W-48,6,math.min(1,j.done/j.total),T.c.accent)
+    else G.progress_busy(24,STATUS_TOP+29,T.W-48,6,App.t,T.c.accent) end
   elseif j and j.finished and j.status=="error" then
-    G.text_fit(T.f.small,"Erro: "..tostring(j.error),14,421,T.W-28,T.c.red)
+    G.text_fit(T.f.small,"Erro: "..tostring(j.error),14,STATUS_TOP+8,T.W-28,T.c.red)
   elseif self.msg then
-    G.text_fit(T.f.small,self.msg,14,421,T.W-28,T.c.yellow)
+    G.text_fit(T.f.small,self.msg,14,STATUS_TOP+8,T.W-28,T.c.yellow)
   end
   local hints={{"dpad","Navegar"},{"a",item and (label(M.status(item))) or "Selecionar"},
     {"y","Atualizar"},{"b","Voltar"}}
