@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE - thread de instalacao
+--  R36SPORTSBR STORE HUB - thread de instalacao
 --  Roda fora da thread principal para nao travar a interface.
 --  Etapas: espaco -> download -> verificacao -> extracao (pasta temporaria)
 --          -> analise da estrutura -> confirmacao de sobrescrita -> instalacao
@@ -111,6 +111,47 @@ local function find_7z()
   return nil
 end
 
+-- senha que abriu o arquivo (nil = sem senha). Nunca vai para o log.
+local PWD = nil
+local TARF = ""   -- opcao de compressao do tar ("", "z", "J" ou "j")
+-- O helper recebe a senha em /dev/shm por arquivo privado 0600, le e apaga
+-- imediatamente; o 7-Zip recebe '-p' interativamente via terminal PTY.
+-- Nunca passar senha nos argumentos do processo ou nos logs.
+local function open_7z(exe, action, args, pw)
+  local cmd, secret
+  if pw then
+    if type(job.secure_7z) ~= "string" or not sh("test -f " .. shq(job.secure_7z))
+        or not sh("command -v python3 >/dev/null 2>&1") then
+      return nil
+    end
+    secret = capture("mktemp /dev/shm/r36sbr-password.XXXXXX 2>/dev/null"):match("^(%S+)")
+      or capture("mktemp /tmp/r36sbr-password.XXXXXX 2>/dev/null"):match("^(%S+)")
+    if not secret then return nil end
+    local sf = io.open(secret, "wb")
+    if not sf then os.remove(secret); return nil end
+    sf:write(pw, "\n")
+    sf:close()
+    cmd = "python3 " .. shq(job.secure_7z) .. " " .. shq(secret)
+      .. " " .. shq(exe) .. " " .. action .. " " .. args
+  else
+    cmd = shq(exe) .. " " .. action .. " -p- " .. args
+  end
+  local h = io.popen(cmd .. " 2>&1; echo __PHX:$?")
+  if not h then
+    if secret then os.remove(secret) end
+    return nil
+  end
+  return h, function() if secret then os.remove(secret) end end
+end
+local function call_7z(exe, action, args, pw)
+  local h, done = open_7z(exe, action, args, pw)
+  if not h then return "__PHX:127" end
+  local out=h:read("*a") or ""
+  h:close()
+  done()
+  return out
+end
+
 extract_7z = function(fmt)
   local X = find_7z()
   local unrar = (not X and fmt == "rar") and capture("command -v unrar 2>/dev/null"):match("^(%S+)") or nil
@@ -120,10 +161,44 @@ extract_7z = function(fmt)
   if X then
     log("extrator:", X)
     -- lista tecnica: caminhos, tamanhos, pastas, criptografia
-    local listing = capture(shq(X) .. " l -slt -ba -p- " .. shq(ZIP) .. " 2>&1; echo __PHX:$?")
+    local function lst(pw) return call_7z(X, "l", "-slt -ba " .. shq(ZIP), pw) end
+    local listing = lst(nil)
     local lcode = tonumber(listing:match("__PHX:(%d+)")) or 2
-    if listing:find("Wrong password") or listing:find("Encrypted = %+") or listing:find("Can not open encrypted") then
-      fail("encrypted"); return false
+    local pwlist = job.passwords or {}
+    if lcode > 1 and (listing:find("Wrong password") or listing:find("Can not open encrypted")) then
+      -- nomes tambem criptografados: so lista com a senha certa
+      local found = false
+      for i, pw in ipairs(pwlist) do
+        local l2 = lst(pw)
+        local c2 = tonumber(l2:match("__PHX:(%d+)")) or 2
+        if c2 <= 1 and not l2:find("Wrong password") then
+          PWD, listing, lcode, found = pw, l2, c2, true
+          log("arquivo com senha: senha salva n." .. i .. " funcionou")
+          break
+        end
+      end
+      if not found then fail("encrypted"); return false end
+    elseif listing:find("Encrypted = %+") then
+      -- conteudo criptografado: testa a senha num arquivo pequeno do pacote
+      local test, tsz
+      for block in (listing .. "\n\n"):gmatch("(Path = .-)\n\n") do
+        if block:find("\nEncrypted = %+") and not block:find("\nFolder = %+") then
+          local sz = tonumber(block:match("\nSize = (%d+)")) or 0
+          if not tsz or sz < tsz then test, tsz = block:match("^Path = ([^\n]*)"), sz end
+        end
+      end
+      local found = false
+      for i, pw in ipairs(pwlist) do
+        local testout = call_7z(X, "t", "-bso0 -bse0 -bsp0 " .. shq(ZIP)
+          .. (test and (" " .. shq(test)) or ""), pw)
+        local code = tonumber(testout:match("__PHX:(%d+)")) or 2
+        if code == 0 or code == 1 then
+          PWD, found = pw, true
+          log("arquivo com senha: senha salva n." .. i .. " funcionou")
+          break
+        end
+      end
+      if not found then fail("encrypted"); return false end
     end
     if lcode > 1 then fail("bad_zip", (listing:match("ERROR: ([^\n]+)") or ""):sub(1, 80)); return false end
     for block in (listing .. "\n\n"):gmatch("(Path = .-)\n\n") do
@@ -140,6 +215,11 @@ extract_7z = function(fmt)
   else
     log("extrator: unrar", unrar)
     local listing = capture(shq(unrar) .. " lb -p- " .. shq(ZIP) .. " 2>/dev/null")
+    if listing == "" then
+      -- O unrar exige senha em argumentos: nao permitir vazamento via ps.
+      fail("no_extractor", "7-Zip/Python3 necessario para RAR com senha")
+      return false
+    end
     for line in listing:gmatch("[^\n]+") do
       entries = entries + 1
       if line:sub(1, 1) == "/" or line:find("%.%./") then fail("unsafe_zip", line); return false end
@@ -153,14 +233,15 @@ extract_7z = function(fmt)
   end
 
   send({ t = "phase", phase = "extract", total = entries })
-  local cmd
+  local h, cleanup_password
   if X then
-    -- -mmt1: um processo de descompactacao (menos memoria no R36S)
-    cmd = shq(X) .. " x -y -p- -mmt1 -bb1 -bso1 -bse1 -bsp0 -o" .. shq(STAGE) .. " " .. shq(ZIP) .. " 2>&1; echo __PHX:$?"
+    -- -mmt1 limita uso de RAM/CPU; senha via PTY protegido quando necessaria.
+    h, cleanup_password = open_7z(X, "x", "-y -mmt1 -bb1 -bso1 -bse1 -bsp0 -o"
+      .. shq(STAGE) .. " " .. shq(ZIP), PWD)
   else
-    cmd = "cd " .. shq(STAGE) .. " && " .. shq(unrar) .. " x -o+ -y -p- " .. shq(ZIP) .. " 2>&1; echo __PHX:$?"
+    h = io.popen("cd " .. shq(STAGE) .. " && " .. shq(unrar)
+      .. " x -o+ -y -p- " .. shq(ZIP) .. " 2>&1; echo __PHX:$?")
   end
-  local h = io.popen(cmd)
   local count, code, lastpct, errl = 0, nil, -1, nil
   if h then
     for line in h:lines() do
@@ -182,6 +263,7 @@ extract_7z = function(fmt)
     end
     h:close()
   end
+  if cleanup_password then cleanup_password() end
   if cancelled then cancel_done(); return false end
   -- 7-Zip: 0 = ok, 1 = aviso; 2 = erro fatal; 8 = sem memoria. unrar: 0 = ok
   if code == nil or code > 1 then
@@ -199,8 +281,7 @@ local function run()
 
   -- 0) preparacao -----------------------------------------------------------
   send({ t = "phase", phase = "prepare" })
-  -- A pasta ports pode ainda nao existir no SD selecionado. So criamos
-  -- quando o proprio cartao ja foi validado e esta montado.
+  -- Criar a pasta ports apenas no SD previamente validado pelo PortStorage.
   if not sh("test -d " .. shq(job.ports_dir)) then
     if job.ports_dir ~= "/roms/ports" and job.ports_dir ~= "/roms2/ports" then
       return fail("no_ports_dir", job.ports_dir)
@@ -296,6 +377,10 @@ local function run()
   if head:sub(1, 2) == "PK" then fmt = "zip"
   elseif head:sub(1, 7) == "Rar!\26\7\0" or head:sub(1, 8) == "Rar!\26\7\1\0" then fmt = "rar"
   elseif head:sub(1, 6) == "7z\188\175\39\28" then fmt = "7z"
+  elseif head:sub(258, 262) == "ustar" then fmt = "tar"; TARF = ""            -- .tar
+  elseif head:sub(1, 2) == "\31\139" then fmt = "tar"; TARF = "z"            -- .tar.gz / .tgz
+  elseif head:sub(1, 6) == "\253\55\122\88\90\0" then fmt = "tar"; TARF = "J" -- .tar.xz
+  elseif head:sub(1, 3) == "BZh" then fmt = "tar"; TARF = "j"                -- .tar.bz2
   end
   if not fmt then
     local low = lower(head):gsub("^%s+", "")
@@ -335,8 +420,22 @@ local function run()
   end
   if check_cancel() then return cancel_done() end
 
+  -- ZIP com senha ou dividido em partes: o 7-Zip (incluso no hub) cuida, como
+  -- no PC. O unzip nao abre ZIP dividido nem testa varias senhas.
+  local zip_pw = false
+  if fmt == "zip" then
+    if job.multipart then
+      if find_7z() then fmt = "zip7" else return fail("no_extractor", "ZIP") end
+    elseif sh("unzip -Z -v " .. shq(ZIP) .. " 2>/dev/null | grep -qiE 'file security status:[[:space:]]+encrypted'") then
+      if find_7z() then fmt = "zip7" else zip_pw = true end
+    end
+  end
   if fmt == "zip" then
     if not sh("command -v unzip >/dev/null 2>&1") then return fail("no_unzip") end
+    if zip_pw then
+      -- 7-Zip/Python3 evitam expor a senha no ps (unzip -P exporia).
+      return fail("no_extractor", "7-Zip necessario para ZIP com senha")
+    end
     -- lista do ZIP: tamanho descompactado, quantidade de itens, caminhos perigosos
     local listing = capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
     local entries = 0
@@ -390,9 +489,62 @@ local function run()
       if code == 50 then return fail("no_space", "") end
       return fail("bad_zip", detail)
     end
+  elseif fmt == "tar" then
+    -- TAR (.tar, .tar.gz, .tar.xz, .tar.bz2): o tar do sistema
+    if not sh("command -v tar >/dev/null 2>&1") then return fail("no_extractor", "TAR") end
+    -- lista: quantidade de itens, tamanho descompactado e caminhos perigosos
+    local listing = capture("tar -tv" .. TARF .. "f " .. shq(ZIP) .. " 2>/dev/null")
+    local entries, unpacked = 0, 0
+    for line in listing:gmatch("[^\n]+") do
+      -- "-rwxr-xr-x user/grupo 1234 2024-01-01 12:00 caminho" (links: "a -> b")
+      local size, name = line:match("^%S+%s+%S+%s+(%d+)%s+%S+%s+%S+%s+(.+)$")
+      if name then
+        entries = entries + 1
+        unpacked = unpacked + (tonumber(size) or 0)
+        name = name:gsub(" %-> .*$", ""):gsub(" link to .*$", "")
+        if line:sub(1,1) == "l" or line:sub(1,1) == "h" then
+          return fail("unsafe_zip", "TAR: link nao permitido")
+        end
+        if name:sub(1, 1) == "/" or name:find("%.%./") or name:find("/%.%.$") or name == ".." then
+          return fail("unsafe_zip", name)
+        end
+      end
+    end
+    if entries == 0 then return fail("bad_zip", "TAR") end
+    local avail = free_bytes(job.ports_dir)
+    if avail and avail < unpacked + job.margin then
+      return fail("no_space", string.format("%d|%d", unpacked + job.margin, avail))
+    end
+    send({ t = "phase", phase = "extract", total = entries })
+    local h = io.popen("tar -xv" .. TARF .. "f " .. shq(ZIP) .. " -C " .. shq(STAGE) .. " 2>&1; echo __PHX:$?")
+    local count, code, lastpct = 0, nil, -1
+    local errlines = {}
+    if h then
+      for line in h:lines() do
+        local c = line:match("^__PHX:(%d+)")
+        if c then
+          code = tonumber(c)
+        else
+          if line:lower():find("^tar:") then errlines[#errlines + 1] = line else count = count + 1 end
+          local pct = math.floor(math.min(count, entries) / entries * 100)
+          if pct ~= lastpct then
+            send({ t = "progress", phase = "extract", done = math.min(count, entries), total = entries })
+            lastpct = pct
+          end
+          if count % 25 == 0 and check_cancel() then break end
+        end
+      end
+      h:close()
+    end
+    if cancelled then return cancel_done() end
+    if code ~= 0 then
+      local detail = errlines[1] or (L("codigo ") .. tostring(code))
+      if detail:find("No space") then return fail("no_space", "") end
+      return fail("bad_zip", detail)
+    end
   else
     -- RAR / 7z: extrator 7-Zip (incluso no hub) ou o do sistema
-    local ok7, err7 = extract_7z(fmt)
+    local ok7, err7 = extract_7z(fmt == "zip7" and "zip" or fmt)
     if not ok7 then return end
   end
 
@@ -445,6 +597,30 @@ local function run()
 
   local items = list(root)
   if #items == 0 then return fail("empty_pkg") end
+
+  -- porthub.txt (creditos do port: desenvolvedor, grupo, versao...) ao lado do
+  -- .sh: o hub le e guarda dentro da pasta do jogo, para nao ficar solto na
+  -- pasta ports (cada port traria o seu e um apagaria o do outro)
+  local porthub_txt
+  if job.mode ~= "extract" then
+    local keep = {}
+    local dirs = {}
+    for _, it in ipairs(items) do if it.dir then dirs[#dirs + 1] = it.name end end
+    for _, it in ipairs(items) do
+      if not it.dir and lower(it.name) == "porthub.txt" then
+        porthub_txt = read_all(root .. "/" .. it.name)
+        if #dirs == 1 then
+          sh("mv -f " .. shq(root .. "/" .. it.name) .. " " .. shq(root .. "/" .. dirs[1] .. "/porthub.txt"))
+        else
+          os.remove(root .. "/" .. it.name)
+        end
+        log("porthub.txt encontrado no pacote")
+      else
+        keep[#keep + 1] = it
+      end
+    end
+    items = keep
+  end
   if job.mode ~= "extract" and not has_script(items) and not job.allow_no_script then
     return fail("no_script")
   end
@@ -468,9 +644,9 @@ local function run()
       it.exists = true
     end
   end
-  -- Mesmo se a tela anterior reconheceu o port como instalado, nao
-  -- ignoramos esta confirmacao: aqui estao os nomes EXATOS do novo pacote.
-  if #conflicts > 0 then
+  if #conflicts > 0 and job.preapproved then
+    log("substituicao ja confirmada pelo usuario:", table.concat(conflicts, ", "))
+  elseif #conflicts > 0 then
     send({ t = "confirm", items = conflicts })
     local answer
     while answer == nil do
@@ -531,10 +707,19 @@ local function run()
   local deleted = false
   if job.local_file and job.delete_source then
     deleted = os.remove(job.local_file) and true or false
+    -- arquivo em partes: as outras partes saem junto
+    for _, ptn in ipairs(job.parts or {}) do
+      if ptn ~= job.local_file then os.remove(ptn) end
+    end
     log(deleted and L("arquivo compactado excluido:") or L("nao foi possivel excluir:"), job.local_file)
   end
   log("instalado:", table.concat(installed, ", "))
-  send({ t = "done", entries = installed, skipped = skipped, deleted = deleted })
+  -- origem: a senha dos grupos de ports e o proprio nome do grupo
+  local source
+  if PWD then
+    for _, g in ipairs(job.groups or {}) do if g == PWD then source = g end end
+  end
+  send({ t = "done", entries = installed, skipped = skipped, deleted = deleted, source = source, porthub = porthub_txt })
 end
 
 local okrun, err = pcall(run)

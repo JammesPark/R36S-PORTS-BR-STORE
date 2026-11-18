@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## [0.6.0-beta] - 2026-11-17
+
+- Nova etapa da R36SPORTSBR STORE HUB, migrando a numeracao propria de 0.0.33-beta diretamente para 0.6.0-beta, sem depender da numeracao do projeto de origem.
+- Arquivos compactados protegidos por senha: tenta abrir sem senha, depois as senhas de grupos de ports e as do senhas.txt, com teclado para tentativa manual e salvamento opcional.
+- Senhas enviadas ao 7-Zip pelo terminal PTY com segredo temporario privado, sem aparecer na linha de comando ou nos registros; senha no teclado fica mascarada.
+- Arquivos TAR, TAR.GZ, TAR.XZ e TAR.BZ2 reconhecidos no Gerenciador de Arquivos, com verificacao de caminhos e bloqueio de links perigosos.
+- Arquivos divididos RAR, 7Z e ZIP (inclusive ZIP + .z01) reconhecidos, associados a primeira parte, com deteccao de volumes intermediarios ausentes e opcao de exclusao conjunta apos confirmacao ou instalacao bem-sucedida.
+- Meus Ports mostra arquivos compactados prontos para instalar nos dois cartoes separadamente (SD1/SD2), com Instalar e Instalar todos usando a Central de Downloads.
+- Listagens de ports ganham modo Recem adicionados por data added, alternado entre Padrao, A-Z e Recentes pelo botao X.
+- Botao FN permanece disponivel no teste de controles existente, sem alterar os controles do console.
+- Mantidos temas e logos, os dois catalogos de ports independentes, as BIOS, o suporte a 4 idiomas e a atualizacao online cumulativa.
+- Recursos adaptados do R36S PORT HUB v0.5.4, por Lag do Lira, sob GPL-3.0. Creditos do projeto original preservados.
+- Testes de regressao em LuaJIT e Python para TAR, senhas, volumes incompletos, filas SD1/SD2, seguranca do helper PTY e migracao de versao.
+
 ## [0.0.33-beta] - 2026-11-17
 
 - Corrigida detecção automática em telas quadradas 720x720: o Hub compara a resolução física do painel Linux (DRM ou fb0) com a superfície lógica informada pelo LÖVE/SDL2.

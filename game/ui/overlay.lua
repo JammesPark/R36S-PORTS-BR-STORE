@@ -374,8 +374,11 @@ local function ask_delete_archive(app, path, name, extracted_body)
     body = (extracted_body or (name .. L(" foi extraído."))) .. "\n\n" .. L("Deseja excluir o arquivo compactado?"),
     buttons = {
       { label = L("EXCLUIR"), danger = true, fn = function()
-        local ok = os.remove(path)
-        app.toast(ok and (name .. L(" excluído.")) or L("Não foi possível excluir o arquivo compactado."), ok and "ok" or "error")
+        local ok = true
+        local members = require("core.archives").parts(path)
+        for _, p in ipairs(members) do if not os.remove(p) then ok = false end end
+        app.toast(ok and (name .. L(" excluído (todas as partes)."))
+          or L("Não foi possível excluir todas as partes."), ok and "ok" or "error")
         refresh()
       end },
       { label = L("MANTER"), fn = function() app.toast(L("Arquivo compactado mantido."), "info") end },
@@ -384,6 +387,32 @@ local function ask_delete_archive(app, path, name, extracted_body)
   })
 end
 
+-- Quando a senha padrao nao serve, abre teclado protegido. O arquivo
+-- original permanece intacto caso a tentativa falhe ou seja cancelada.
+local function ask_password(app, p, opts, wrong)
+  local cur = app.current and app.current()
+  if app.dialog or (cur and cur.name=="textinput") then
+    app.toast(L("Arquivo com senha: abra o arquivo novamente para digitar."), "warn")
+    return
+  end
+  app.push("textinput", {
+    title = L("Senha do arquivo"), secret = true, mode = "full", max = 64,
+    label = wrong and L("Senha incorreta. Digite novamente:")
+      or L("Nenhuma senha salva funcionou. Digite a senha:"),
+    validate = function(v) return v ~= "", L("Digite a senha.") end,
+    on_ok = function(v)
+      local next_opts = {}
+      for k,val in pairs(opts or {}) do next_opts[k] = val end
+      next_opts.password = v
+      app.install(p, next_opts)
+    end,
+    on_cancel = function()
+      app.toast(L("Instalação cancelada. Arquivo original mantido."), "info")
+    end,
+  })
+end
+O.ask_password = ask_password
+
 function O.on_install_finished(app, j)
   O._confirm = nil
   pcall(function() require("core.compat").invalidate() end)
@@ -391,6 +420,35 @@ function O.on_install_finished(app, j)
   app.update_free_space()
   app.on_catalog_changed()
   local jo0 = j.opts or {}
+  if j.result == "error" and j.error_code == "encrypted" and jo0.local_file then
+    Installer.clear()
+    ask_password(app, p, jo0, jo0.password ~= nil)
+    return
+  end
+  if j.result == "done" and jo0.password and not jo0.pw_asked then
+    jo0.pw_asked = true
+    local AR = require("core.archives")
+    if not AR.is_saved(jo0.password) then
+      local pw = jo0.password
+      local function cont() O.on_install_finished(app, j) end
+      if not app.dialog then
+        app.show_dialog({
+          title = L("Salvar senha?"), kind = "ok",
+          body = L("A senha funcionou. Deseja salvar no senhas.txt para próximos arquivos?"),
+          buttons = {
+            { label = L("SALVAR"), fn = function()
+              local ok = AR.add_user_password(pw)
+              app.toast(ok and L("Senha salva.") or L("Não foi possível salvar a senha."),
+                ok and "ok" or "error")
+              cont()
+            end },
+            { label = L("NÃO SALVAR"), fn = cont },
+          }, cancel = cont,
+        })
+        return
+      end
+    end
+  end
   if j.background and j.result == "done" and jo0.ask_delete and jo0.local_file then
     -- extracao em segundo plano: a pergunta aparece assim que nao houver outra janela
     if not app.dialog then
@@ -440,7 +498,7 @@ function O.on_install_finished(app, j)
     return
   end
   if j.result == "done" then
-    local body = p.name .. L(" foi instalado em ") .. C.PORTS_DIR .. "." .. del_txt .. "\n\n"
+    local body = p.name .. L(" foi instalado em ") .. ((j.opts and j.opts.dest_dir) or C.PORTS_DIR) .. "." .. del_txt .. "\n\n"
       .. (j.es_cover and L("Reinicie o EmulationStation para o jogo aparecer na lista de Ports com a capa.")
         or L("Reinicie o EmulationStation para o jogo aparecer na lista de Ports."))
     if p.requires_files then

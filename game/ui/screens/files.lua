@@ -51,7 +51,12 @@ local function is_inside_roots(path, rs)
   return false
 end
 
+local PART_TYPE = { rar = "RAR", ["7z"] = "7Z", zipsplit = "ZIP", zipspan = "ZIP" }
 local function archive_type(name)
+  local pi = require("core.archives").part_info(name)
+  if pi then return PART_TYPE[pi.kind] end
+  local tk = require("core.archives").tar_kind(name)
+  if tk then return tk end
   local ext = name:lower():match("%.([%w]+)$")
   return ext and ARCHIVE[ext] or nil
 end
@@ -60,13 +65,18 @@ end
 local function protected(path, rs)
   for _, r in ipairs(rs) do if path == r.path then return true end end
   local dir, name = parent(path), basename(path):lower()
-  if dir == C.PORTS_DIR and C.PROTECTED_NAMES[name] then return true end
+  if (dir == "/roms/ports" or dir == "/roms2/ports") and C.PROTECTED_NAMES[name] then return true end
   if path == C.APP_DIR or path:sub(1, #C.APP_DIR + 1) == C.APP_DIR .. "/" then return true end
   -- arquivo sendo usado por uma extracao/instalacao em andamento
   local Inst = require("core.installer")
   local j = Inst.job
   local lf = j and not j.finished and j.opts and j.opts.local_file
-  if lf and (lf == path or lf:sub(1, #path + 1) == path .. "/") then return true end
+  if lf then
+    if lf == path or lf:sub(1, #path + 1) == path .. "/" then return true end
+    for _, member in ipairs(require("core.archives").parts(path)) do
+      if lf == member then return true end
+    end
+  end
   return false
 end
 
@@ -102,6 +112,36 @@ function S:load(keep)
         local dir = kind == "directory"
         items[#items + 1] = { name = name, dir = dir, size = tonumber(size), arc = (not dir) and archive_type(name) or nil,
           path = self.path .. "/" .. name }
+      end
+    end
+    -- arquivos em partes (part1.rar, .7z.001, .zip.001, .z01): a primeira parte
+    -- mostra quantas partes e o tamanho total; as outras mostram "PARTE n"
+    local AR = require("core.archives")
+    local groups = {}
+    for _, it in ipairs(items) do
+      if it.arc then
+        local pi = AR.part_info(it.name)
+        local key = pi and (pi.kind:gsub("zipspan", "zip") .. ":" .. pi.base:lower())
+          or (it.name:lower():match("^(.-)%.zip$") and ("zip:" .. it.name:lower():match("^(.-)%.zip$")))
+        if pi and pi.kind == "zipsplit" then key = "zipsplit:" .. pi.base:lower() end
+        if key then
+          local g = groups[key] or { n = 0, size = 0 }
+          groups[key] = g
+          g.n, g.size = g.n + 1, g.size + (it.size or 0)
+          it.part_key, it.part_idx = key, pi and pi.index or 0
+          if pi and pi.kind == "zipspan" then it.part_idx = pi.index + 1 end
+        end
+      end
+    end
+    for _, it in ipairs(items) do
+      local g = it.part_key and groups[it.part_key]
+      if g and g.n > 1 then
+        local first = (it.part_idx == 1) or (it.part_idx == 0)
+        if first then
+          it.parts, it.total = g.n, g.size
+        else
+          it.extra_part = it.part_idx
+        end
       end
     end
     table.sort(items, function(a, b)
@@ -170,12 +210,15 @@ function S:draw()
     icon(it, 26, y + 5, c)
     local label = it.up and L(".. (voltar)") or it.name
     local right = ""
-    if it.arc then right = U.format_bytes(it.size)
+    if it.arc then right = U.format_bytes(it.total or it.size)
     elseif not it.dir and it.size then right = U.format_bytes(it.size) end
     local tagw = 0
     if it.arc then
-      tagw = T.f.pix8:getWidth(it.arc) + 12
-      G.tag(it.arc, T.W - 28 - tagw - 76, y + 7, T.c.yellow, T.c.bg0)
+      local tag = it.arc
+      if it.parts then tag = tag .. string.format(require("lib.i18n").tr(L(" • %d PARTES")), it.parts)
+      elseif it.extra_part then tag = string.format(require("lib.i18n").tr(L("PARTE %d")), it.extra_part) end
+      tagw = T.f.pix8:getWidth(tag) + 12
+      G.tag(tag, T.W - 28 - tagw - 76, y + 7, it.extra_part and T.c.faint or T.c.yellow, T.c.bg0)
     end
     G.text_fit(T.f.body, label, 54, y + 5, T.W - 54 - 120 - tagw, on and T.c.text or (it.arc and T.c.text or T.c.dim))
     if right ~= "" then G.text(T.f.small, right, T.W - 28 - T.f.small:getWidth(right), y + 7, T.c.faint) end
@@ -199,24 +242,44 @@ function S:draw()
   G.hints(h)
 end
 
+--- arquivo em partes: qualquer parte escolhida vira a primeira (como no PC)
+local function first_part_item(it)
+  local AR = require("core.archives")
+  local fp = AR.first_part(it.path)
+  if fp == it.path then return it end
+  if not U.exists(fp) then return it end
+  return { path = fp, name = fp:match("([^/]+)$"), size = U.file_size(fp) or it.size, arc = it.arc }
+end
+
 function S:extract(it)
+  it = first_part_item(it)
   local p = { id = "file:" .. it.path, slug = U.slug("file_" .. it.name), name = it.name, size = it.size,
     download_url = "", install_check = {}, version = "" }
   -- o arquivo compactado so e excluido se o usuario confirmar depois da extracao
   App.install(p, { local_file = it.path, delete_source = false, ask_delete = true, mode = "extract", dest_dir = self.path })
 end
 
+local function port_destination(path)
+  if path:sub(1,7)=="/roms2/" then return "/roms2/ports" end
+  if path:sub(1,6)=="/roms/" then return "/roms/ports" end
+  return C.PORTS_DIR
+end
+
 function S:install_port(it)
+  it = first_part_item(it)
+  local dest = port_destination(it.path)
+  local nparts = require("core.archives").count(it.path)
   local p = { id = "file:" .. it.path, slug = U.slug("file_" .. it.name), name = it.name, size = it.size,
     download_url = "", install_check = {}, version = "" }
   App.show_dialog({
     title = L("Instalar como port?"),
     kind = "info",
-    body = it.name .. "  (" .. U.format_bytes(it.size) .. ")\n\n"
-      .. L("INSTALAR COMO PORT: instala em ") .. C.PORTS_DIR .. L(" com as verificações da loja (script .sh, sem pastas duplicadas).\n\n")
+    body = it.name .. "  (" .. U.format_bytes(it.size) .. ")"
+      .. (nparts > 1 and string.format(require("lib.i18n").tr(L("\nArquivo em %d partes: todas serão usadas, como no PC.")), nparts) or "")
+      .. "\n\n" .. L("INSTALAR COMO PORT: instala em ") .. dest .. L(" com as verificações da loja (script .sh, sem pastas duplicadas).\n\n")
       .. L("Após a instalação bem-sucedida, o arquivo compactado será excluído."),
     buttons = {
-      { label = L("INSTALAR"), fn = function() App.install(p, { local_file = it.path, delete_source = true, mode = "port" }) end },
+      { label = L("INSTALAR"), fn = function() App.install(p, { local_file = it.path, delete_source = true, dest_dir = dest, mode = "port" }) end },
       { label = L("CANCELAR") },
     },
   })
@@ -273,9 +336,13 @@ function S:ask_delete(it)
   if protected(it.path, self.roots) then
     App.toast(L("Este item é protegido e não pode ser excluído."), "warn"); return
   end
+  local members = (not it.dir and it.arc) and require("core.archives").parts(it.path) or nil
   local body = it.name .. (it.dir and L("  [pasta]") or ("  (" .. U.format_bytes(it.size or 0) .. ")")) .. "\n\n"
-    .. (it.dir and L("A pasta e todo o conteúdo dela serão apagados do cartão.") or L("O arquivo será apagado do cartão."))
-    .. L(" Não dá para desfazer.")
+  if members and #members > 1 then
+    body = body .. string.format(require("lib.i18n").tr(L("Este conjunto tem %d partes. Todas serao excluidas juntas.\n\n")), #members)
+  end
+  body = body .. (it.dir and L("A pasta e todo o conteúdo dela serão apagados do cartão.")
+    or L("O arquivo será apagado do cartão.")) .. L(" Não dá para desfazer.")
   if it.dir and first_level(it.path, self.roots) then
     body = body .. "\n\n" .. L("Atenção: esta é uma pasta principal do cartão (sistema, jogos ou BIOS).")
   end
@@ -284,7 +351,10 @@ function S:ask_delete(it)
     kind = "error",
     body = body,
     buttons = {
-      { label = L("EXCLUIR"), danger = true, fn = function() self:run_op({ op = "delete", path = it.path }, it.name) end },
+      { label = L("EXCLUIR"), danger = true, fn = function()
+        self:run_op((members and #members > 1) and { op = "delete_parts", paths = members }
+          or { op = "delete", path = it.path }, it.name)
+      end },
       { label = L("CANCELAR") },
     },
     sel = 2,
@@ -354,7 +424,8 @@ function S:run_op(job, name)
   local th = love.thread.newThread("threads/fileop_thread.lua")
   th:start(ch_name, job)
   self.op = { ch = ch, th = th, job = job, name = name }
-  self.busy = job.op == "move" and (L("Movendo ") .. name .. "...")
+  self.busy = (job.op == "delete_parts" and (L("Excluindo todas as partes de ") .. name .. "..."))
+    or (job.op == "move" and (L("Movendo ") .. name .. "..."))
     or (job.op == "copy" and (L("Copiando ") .. name .. "..."))
     or (job.op == "install_dir" and (L("Instalando ") .. name .. "...") or (L("Excluindo ") .. name .. "..."))
 end
@@ -392,7 +463,11 @@ function S:update(dt)
       App.show_dialog({ title = L("Não foi possível mover"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) })
     end
   else
-    if CLIP and (CLIP.path == o.job.path or CLIP.path:sub(1, #o.job.path + 1) == o.job.path .. "/") then CLIP = nil end
+    if CLIP then
+      local target = o.job.path
+      if target and (CLIP.path == target or CLIP.path:sub(1,#target+1) == target.."/") then CLIP=nil end
+      for _,pt in ipairs(o.job.paths or {}) do if CLIP and CLIP.path==pt then CLIP=nil end end
+    end
     if r.ok then App.toast(o.name .. L(" excluído."), "ok")
     else App.show_dialog({ title = L("Não foi possível excluir"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) }) end
   end

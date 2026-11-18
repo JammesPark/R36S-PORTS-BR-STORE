@@ -397,6 +397,12 @@ local function new_ref()
   new_ref_cache = { n = n, day = today, ports = Catalog.ports, ref = ref }
   return ref
 end
+-- Data numerica usada no modo Recentes; campos invalidos ficam no fim.
+function Catalog.added_day(p)
+  if not p then return nil end
+  return day_num(p.added)
+end
+
 function Catalog.is_new(p)
   if not p or p.builtin then return false end
   local a = day_num(p.added)

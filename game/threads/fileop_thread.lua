@@ -74,6 +74,27 @@ elseif job.op == "install_dir" then
     end
     os.execute("sync")
   end
+elseif job.op == "delete_parts" then
+  -- Um grupo so pode conter arquivos da MESMA pasta. Nunca rm -r em
+  -- pacotes divididos; evita apagar pastas acidentalmente.
+  local group = job.paths or {}
+  local dir = type(group[1])=="string" and group[1]:match("^(.*)/[^/]+$") or nil
+  local valid = dir and #group > 1 and #group <= 999
+  for _, p in ipairs(group) do
+    if type(p)~="string" or p:match("^(.*)/[^/]+$")~=dir
+        or p:find("[%z\1-\31]") or not exists(p)
+        or not (os.execute("test -f " .. shq(p)) == 0) then valid=false; break end
+  end
+  if not valid then r.ok,r.error=false,"partes invalidas ou ausentes"
+  else
+    local args={}
+    for _,p in ipairs(group) do args[#args+1]=shq(p) end
+    local ok, out=run("rm -f -- "..table.concat(args," "))
+    r.ok=ok
+    for _,p in ipairs(group) do if exists(p) then r.ok=false end end
+    if not r.ok then r.error=out~="" and out or "nao foi possivel excluir todas as partes" end
+    os.execute("sync")
+  end
 elseif job.op == "delete" then
   local ok, out = run("rm -rf -- " .. shq(job.path))
   r.ok = ok and not exists(job.path)
