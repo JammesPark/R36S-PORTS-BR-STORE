@@ -114,7 +114,43 @@ end
 -- senha que abriu o arquivo (nil = sem senha). Nunca vai para o log.
 local PWD = nil
 local TARF = ""   -- opcao de compressao do tar ("", "z", "J" ou "j")
-local function popt(pw) return pw and ("-p" .. shq(pw)) or "-p-" end
+-- O helper recebe a senha em /dev/shm por arquivo privado 0600, le e apaga
+-- imediatamente; o 7-Zip recebe '-p' interativamente via terminal PTY.
+-- Nunca passar senha nos argumentos do processo ou nos logs.
+local function open_7z(exe, action, args, pw)
+  local cmd, secret
+  if pw then
+    if type(job.secure_7z) ~= "string" or not sh("test -f " .. shq(job.secure_7z))
+        or not sh("command -v python3 >/dev/null 2>&1") then
+      return nil
+    end
+    secret = capture("mktemp /dev/shm/r36sbr-password.XXXXXX 2>/dev/null"):match("^(%S+)")
+      or capture("mktemp /tmp/r36sbr-password.XXXXXX 2>/dev/null"):match("^(%S+)")
+    if not secret then return nil end
+    local sf = io.open(secret, "wb")
+    if not sf then os.remove(secret); return nil end
+    sf:write(pw, "\n")
+    sf:close()
+    cmd = "python3 " .. shq(job.secure_7z) .. " " .. shq(secret)
+      .. " " .. shq(exe) .. " " .. action .. " " .. args
+  else
+    cmd = shq(exe) .. " " .. action .. " -p- " .. args
+  end
+  local h = io.popen(cmd .. " 2>&1; echo __PHX:$?")
+  if not h then
+    if secret then os.remove(secret) end
+    return nil
+  end
+  return h, function() if secret then os.remove(secret) end end
+end
+local function call_7z(exe, action, args, pw)
+  local h, done = open_7z(exe, action, args, pw)
+  if not h then return "__PHX:127" end
+  local out=h:read("*a") or ""
+  h:close()
+  done()
+  return out
+end
 
 extract_7z = function(fmt)
   local X = find_7z()
@@ -125,7 +161,7 @@ extract_7z = function(fmt)
   if X then
     log("extrator:", X)
     -- lista tecnica: caminhos, tamanhos, pastas, criptografia
-    local function lst(pw) return capture(shq(X) .. " l -slt -ba " .. popt(pw) .. " " .. shq(ZIP) .. " 2>&1; echo __PHX:$?") end
+    local function lst(pw) return call_7z(X, "l", "-slt -ba " .. shq(ZIP), pw) end
     local listing = lst(nil)
     local lcode = tonumber(listing:match("__PHX:(%d+)")) or 2
     local pwlist = job.passwords or {}
@@ -153,9 +189,10 @@ extract_7z = function(fmt)
       end
       local found = false
       for i, pw in ipairs(pwlist) do
-        local okt = sh(shq(X) .. " t " .. popt(pw) .. " -bso0 -bse0 -bsp0 " .. shq(ZIP)
-          .. (test and (" " .. shq(test)) or "") .. " >/dev/null 2>&1")
-        if okt then
+        local testout = call_7z(X, "t", "-bso0 -bse0 -bsp0 " .. shq(ZIP)
+          .. (test and (" " .. shq(test)) or ""), pw)
+        local code = tonumber(testout:match("__PHX:(%d+)")) or 2
+        if code == 0 or code == 1 then
           PWD, found = pw, true
           log("arquivo com senha: senha salva n." .. i .. " funcionou")
           break
@@ -179,13 +216,9 @@ extract_7z = function(fmt)
     log("extrator: unrar", unrar)
     local listing = capture(shq(unrar) .. " lb -p- " .. shq(ZIP) .. " 2>/dev/null")
     if listing == "" then
-      for _, pw in ipairs(job.passwords or {}) do
-        local l2 = capture(shq(unrar) .. " lb -p" .. shq(pw) .. " " .. shq(ZIP) .. " 2>/dev/null")
-        if l2 ~= "" and sh(shq(unrar) .. " t -idq -p" .. shq(pw) .. " " .. shq(ZIP) .. " >/dev/null 2>&1") then
-          PWD, listing = pw, l2
-          break
-        end
-      end
+      -- O unrar exige senha em argumentos: nao permitir vazamento via ps.
+      fail("no_extractor", "7-Zip/Python3 necessario para RAR com senha")
+      return false
     end
     for line in listing:gmatch("[^\n]+") do
       entries = entries + 1
@@ -200,14 +233,15 @@ extract_7z = function(fmt)
   end
 
   send({ t = "phase", phase = "extract", total = entries })
-  local cmd
+  local h, cleanup_password
   if X then
-    -- -mmt1: um processo de descompactacao (menos memoria no R36S)
-    cmd = shq(X) .. " x -y " .. popt(PWD) .. " -mmt1 -bb1 -bso1 -bse1 -bsp0 -o" .. shq(STAGE) .. " " .. shq(ZIP) .. " 2>&1; echo __PHX:$?"
+    -- -mmt1 limita uso de RAM/CPU; senha via PTY protegido quando necessaria.
+    h, cleanup_password = open_7z(X, "x", "-y -mmt1 -bb1 -bso1 -bse1 -bsp0 -o"
+      .. shq(STAGE) .. " " .. shq(ZIP), PWD)
   else
-    cmd = "cd " .. shq(STAGE) .. " && " .. shq(unrar) .. " x -o+ -y " .. popt(PWD) .. " " .. shq(ZIP) .. " 2>&1; echo __PHX:$?"
+    h = io.popen("cd " .. shq(STAGE) .. " && " .. shq(unrar)
+      .. " x -o+ -y -p- " .. shq(ZIP) .. " 2>&1; echo __PHX:$?")
   end
-  local h = io.popen(cmd)
   local count, code, lastpct, errl = 0, nil, -1, nil
   if h then
     for line in h:lines() do
@@ -229,6 +263,7 @@ extract_7z = function(fmt)
     end
     h:close()
   end
+  if cleanup_password then cleanup_password() end
   if cancelled then cancel_done(); return false end
   -- 7-Zip: 0 = ok, 1 = aviso; 2 = erro fatal; 8 = sem memoria. unrar: 0 = ok
   if code == nil or code > 1 then
@@ -398,14 +433,8 @@ local function run()
   if fmt == "zip" then
     if not sh("command -v unzip >/dev/null 2>&1") then return fail("no_unzip") end
     if zip_pw then
-      for i, pw in ipairs(job.passwords or {}) do
-        if sh("unzip -P " .. shq(pw) .. " -tqq " .. shq(ZIP) .. " >/dev/null 2>&1") then
-          PWD = pw
-          log("arquivo com senha: senha salva n." .. i .. " funcionou")
-          break
-        end
-      end
-      if not PWD then return fail("encrypted") end
+      -- 7-Zip/Python3 evitam expor a senha no ps (unzip -P exporia).
+      return fail("no_extractor", "7-Zip necessario para ZIP com senha")
     end
     -- lista do ZIP: tamanho descompactado, quantidade de itens, caminhos perigosos
     local listing = capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
@@ -428,7 +457,7 @@ local function run()
 
     -- 5) extracao para a pasta temporaria ------------------------------------
     send({ t = "phase", phase = "extract", total = entries })
-    local h = io.popen("unzip -o " .. (PWD and ("-P " .. shq(PWD) .. " ") or "") .. shq(ZIP) .. " -d " .. shq(STAGE) .. " 2>&1; echo __PHX:$?")
+    local h = io.popen("unzip -o " .. shq(ZIP) .. " -d " .. shq(STAGE) .. " 2>&1; echo __PHX:$?")
     local count, code, lastpct = 0, nil, -1
     local errlines = {}
     if h then
