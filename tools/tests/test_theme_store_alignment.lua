@@ -32,7 +32,15 @@ G.tag=function(s,x,y,_,_,f)
 end
 G.progress=function(x,y,w,h)event("progress",{x=x,y=y,w=w,h=h})end
 G.progress_busy=G.progress
-G.hints=function()event("hints",{y=454})end
+G.hints=function(list)
+  local size=14
+  for _,hint in ipairs(list) do
+    local icon=(hint[1]=="select") and 58 or 16
+    size=size+icon+6+T.f.small:getWidth(hint[2])+16
+  end
+  event("hints",{y=454,labels=list,width=size})
+  assert(size<630,"Dicas de botoes ultrapassam 640: "..size)
+end
 package.loaded["ui.theme"]=T
 package.loaded["ui.gfx"]=G
 package.loaded["lib.i18n"]={L=function(s)return s end,tr=function(s)return s end}
