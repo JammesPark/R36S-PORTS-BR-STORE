@@ -18,9 +18,10 @@ local ERRORS = {
   http_error = L("O servidor recusou o download (link inválido ou removido)."),
   net_error = L("Falha de conexão durante o download. Verifique o Wi-Fi e tente de novo."),
   empty_file = L("O download terminou, mas o arquivo veio vazio."),
-  not_zip = L("O arquivo baixado não é um pacote válido (ZIP, RAR ou 7z)."),
+  not_zip = L("O arquivo baixado não é um pacote válido (ZIP, RAR, 7z ou TAR)."),
   no_extractor = L("Não há extrator de %s disponível no console."),
-  encrypted = L("O arquivo está protegido por senha e não pode ser instalado."),
+  encrypted = L("Nenhuma senha salva abriu o arquivo compactado. Digite a senha no teclado do console."),
+  incomplete_parts = L("Arquivo dividido incompleto ou primeira parte ausente: %s"),
   no_memory = L("Memória insuficiente para extrair este arquivo no console."),
   size_mismatch = L("Download incompleto: o tamanho do arquivo não confere."),
   checksum = L("Arquivo corrompido: a verificação (checksum) falhou."),
@@ -60,9 +61,20 @@ function I.start(p, opts)
     return false, ERRORS.no_url
   end
   local dest_dir = opts.dest_dir or C.PORTS_DIR
-  if not opts.local_file then
+  if (opts.mode or "port") ~= "extract" then
     local valid, details = PortStorage.validate(dest_dir)
     if not valid then return false, details end
+  end
+  local AR = require("core.archives")
+  local parts
+  if opts.local_file then
+    local first, found = AR.validate_parts(opts.local_file)
+    if not first then return false, ERRORS.incomplete_parts .. ": " .. tostring(found or "") end
+    parts = found
+    if first ~= opts.local_file then
+      opts.local_file = first
+      p.id = "file:" .. first
+    end
   end
   I.seq = I.seq + 1
   local j = {
@@ -89,7 +101,7 @@ function I.start(p, opts)
     url = p.download_url,
     expected_size = p.size_exact and p.size or 0,
     sha256 = p.sha256, md5 = p.md5,
-    ports_dir = dest_dir, tmp_dir = opts.local_file and C.TMP_DIR or PortStorage.tmp_dir(dest_dir),
+    ports_dir = dest_dir, tmp_dir = (opts.mode == "extract") and C.TMP_DIR or PortStorage.tmp_dir(dest_dir),
     local_file = opts.local_file, delete_source = opts.delete_source and true or false,
     mode = opts.mode or "port",
     fetch_sh = C.FETCH_SH,
@@ -98,6 +110,11 @@ function I.start(p, opts)
     allow_no_script = p.allow_no_script,
     bundled_7z = C.APP_DIR .. "/bin/7zzs",
     sevenzip = os.getenv("R36SBR_7Z") or "",
+    preapproved = opts.preapproved and true or false,
+    passwords = opts.password and { opts.password } or AR.passwords(),
+    groups = AR.DEFAULT_PASSWORDS,
+    parts = parts,
+    multipart = parts and #parts > 1 or false,
   })
   I.job = j
   U.log("instalacao iniciada:", p.name, p.download_url)
@@ -154,6 +171,9 @@ function I.update()
       j.finished, j.result = true, "error"
       j.error = I.error_text(m.code, m.detail)
       j.error_code = m.code
+      if m.code == "encrypted" and j.opts and j.opts.password then
+        j.error = L("Senha incorreta.")
+      end
     elseif m.t == "cancelled" then
       j.finished, j.result = true, "cancelled"
     end
