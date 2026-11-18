@@ -254,8 +254,15 @@ function S:extract(it)
   App.install(p, { local_file = it.path, delete_source = false, ask_delete = true, mode = "extract", dest_dir = self.path })
 end
 
+local function port_destination(path)
+  if path:sub(1,7)=="/roms2/" then return "/roms2/ports" end
+  if path:sub(1,6)=="/roms/" then return "/roms/ports" end
+  return C.PORTS_DIR
+end
+
 function S:install_port(it)
   it = first_part_item(it)
+  local dest = port_destination(it.path)
   local nparts = require("core.archives").count(it.path)
   local p = { id = "file:" .. it.path, slug = U.slug("file_" .. it.name), name = it.name, size = it.size,
     download_url = "", install_check = {}, version = "" }
@@ -264,10 +271,10 @@ function S:install_port(it)
     kind = "info",
     body = it.name .. "  (" .. U.format_bytes(it.size) .. ")"
       .. (nparts > 1 and string.format(require("lib.i18n").tr(L("\nArquivo em %d partes: todas serão usadas, como no PC.")), nparts) or "")
-      .. "\n\n" .. L("INSTALAR COMO PORT: instala em ") .. C.PORTS_DIR .. L(" com as verificações da loja (script .sh, sem pastas duplicadas).\n\n")
+      .. "\n\n" .. L("INSTALAR COMO PORT: instala em ") .. dest .. L(" com as verificações da loja (script .sh, sem pastas duplicadas).\n\n")
       .. L("Após a instalação bem-sucedida, o arquivo compactado será excluído."),
     buttons = {
-      { label = L("INSTALAR"), fn = function() App.install(p, { local_file = it.path, delete_source = true, mode = "port" }) end },
+      { label = L("INSTALAR"), fn = function() App.install(p, { local_file = it.path, delete_source = true, dest_dir = dest, mode = "port" }) end },
       { label = L("CANCELAR") },
     },
   })
@@ -412,7 +419,8 @@ function S:run_op(job, name)
   local th = love.thread.newThread("threads/fileop_thread.lua")
   th:start(ch_name, job)
   self.op = { ch = ch, th = th, job = job, name = name }
-  self.busy = job.op == "move" and (L("Movendo ") .. name .. "...")
+  self.busy = (job.op == "delete_parts" and (L("Excluindo todas as partes de ") .. name .. "..."))
+    or (job.op == "move" and (L("Movendo ") .. name .. "..."))
     or (job.op == "copy" and (L("Copiando ") .. name .. "..."))
     or (job.op == "install_dir" and (L("Instalando ") .. name .. "...") or (L("Excluindo ") .. name .. "..."))
 end
@@ -450,7 +458,11 @@ function S:update(dt)
       App.show_dialog({ title = L("Não foi possível mover"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) })
     end
   else
-    if CLIP and (CLIP.path == o.job.path or CLIP.path:sub(1, #o.job.path + 1) == o.job.path .. "/") then CLIP = nil end
+    if CLIP then
+      local target = o.job.path
+      if target and (CLIP.path == target or CLIP.path:sub(1,#target+1) == target.."/") then CLIP=nil end
+      for _,pt in ipairs(o.job.paths or {}) do if CLIP and CLIP.path==pt then CLIP=nil end end
+    end
     if r.ok then App.toast(o.name .. L(" excluído."), "ok")
     else App.show_dialog({ title = L("Não foi possível excluir"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) }) end
   end
