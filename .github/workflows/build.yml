@@ -87,6 +87,16 @@ jobs:
           luajit tools/tests/test_theme_update_first.lua
           luajit tools/tests/test_display_auto.lua
 
+      - name: Testar arquivos protegidos, TAR, volumes e migracao 0.6
+        shell: bash
+        run: |
+          set -euo pipefail
+          luajit tools/tests/test_archives_060.lua
+          luajit tools/tests/test_060_compat.lua
+          python3 -m py_compile r36sportsbrstore/bin/secure_7z.py
+          python3 tools/tests/test_archive_security.py
+          test -f r36sportsbrstore/bin/7zzs
+
       - name: Testar contador D1 e idempotencia
         shell: bash
         run: |
