@@ -10,7 +10,8 @@ package.loaded["core.clock"]={}
 package.loaded["core.catalog"]={added_day=function(p)
   local s=p.added
   if not s or not s:match("^%d%d%d%d%-%d%d%-%d%d$") then return nil end
-  return tonumber(s:gsub("%-",""))
+  local clean=s:gsub("%-","")
+  return tonumber(clean)
 end}
 App={status=function()return "none" end}
 local X=require("ui.settings_extra")
