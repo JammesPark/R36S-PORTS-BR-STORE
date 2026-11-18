@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## [0.6.6-beta] - 2026-11-18
+
+- Restaurados integralmente os ícones originais da Central de Conteúdo da versão 0.6.3-beta, conforme preferência do usuário, revertendo o redesenho simplificado de 0.6.4-beta que piorou o visual.
+- Mantida a interface de avaliação com triângulos vazados e contadores locais, sem alterar funcionalidades de instalação, catálogos e temas.
+- Protótipo HTML interativo adicionado ao código-fonte em design/ para comparação de grades 3×3, 4×4, lista, e capas retrato (2:3) e paisagem (16:9). Essas opções ainda são apenas demonstração HTML.
+- Preservados os dois Force integrados, temas opcionais do Lira, créditos GPL-3.0, SD1/SD2 e atualização automática.
+
 ## [0.6.5-beta] - 2026-11-18
 
 - A tela Avaliar Port usa triângulos de contorno transparente para positivo ▲ e negativo ▼, substituindo as silhuetas de mãos.

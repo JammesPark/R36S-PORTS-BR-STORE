@@ -19,7 +19,7 @@ for _,size in ipairs({28,56}) do
     assert(I.has(id),id.." sem arte")
     assert(I.draw(id,14,16,size,{0.3,0.65,1}),id.." nao desenhou")
     assert(pushes==0,"pilha graphics desequilibrada: "..id)
-    assert(#calls>=7,"icone vazio ou inacabado: "..id)
+    assert(#calls>=10,"icone vazio ou inacabado: "..id)
     assert(not I.has("missing-id"))
   end
 end
