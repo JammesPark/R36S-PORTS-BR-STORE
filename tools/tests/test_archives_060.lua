@@ -19,6 +19,7 @@ local util={
   is_dir=function(path) return files[path]~=nil end,
   file_size=function(path) return isfile(path) and 1024 or 0 end,
   safe_utf8=function(s)return s end,
+  slug=function(s)return tostring(s):lower():gsub("[^%w]","_") end,
   read_file=function(path)
     if path=="/app/senhas.txt" then return "# comentario\r\nminhasenha\n\n outra  \r\n" end
   end,
