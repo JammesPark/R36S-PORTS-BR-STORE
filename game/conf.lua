@@ -2,10 +2,19 @@ function love.conf(t)
   t.identity = "r36sportsbrstore"
   t.version = "11.5"
   t.window.title = "R36SPORTSBR STORE"
-  -- 0x0 em fullscreen pede ao SDL2/KMSDRM o modo físico nativo.
-  -- A resolucao real e identificada depois da inicializacao da janela.
+  -- Em alguns firmwares KMSDRM, 0x0 usa o modo SDL legado 640x480
+  -- mesmo quando o painel Linux e 720x720. Consultar fb0/DRM ANTES de
+  -- abrir a janela. Se o backend nao aceitar o modo, o renderizador
+  -- compensa a escala fisica sem alterar o sistema ou os jogos.
   t.window.width = 0
   t.window.height = 0
+  local ok, detector = pcall(require, "core.display")
+  if ok and detector then
+    local found, w, h = pcall(detector.probe_physical)
+    if found and w and h then
+      t.window.width, t.window.height = w, h
+    end
+  end
   t.window.fullscreen = true
   t.window.resizable = false
   t.window.vsync = 1
