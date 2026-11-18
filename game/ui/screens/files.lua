@@ -65,13 +65,18 @@ end
 local function protected(path, rs)
   for _, r in ipairs(rs) do if path == r.path then return true end end
   local dir, name = parent(path), basename(path):lower()
-  if dir == C.PORTS_DIR and C.PROTECTED_NAMES[name] then return true end
+  if (dir == "/roms/ports" or dir == "/roms2/ports") and C.PROTECTED_NAMES[name] then return true end
   if path == C.APP_DIR or path:sub(1, #C.APP_DIR + 1) == C.APP_DIR .. "/" then return true end
   -- arquivo sendo usado por uma extracao/instalacao em andamento
   local Inst = require("core.installer")
   local j = Inst.job
   local lf = j and not j.finished and j.opts and j.opts.local_file
-  if lf and (lf == path or lf:sub(1, #path + 1) == path .. "/") then return true end
+  if lf then
+    if lf == path or lf:sub(1, #path + 1) == path .. "/" then return true end
+    for _, member in ipairs(require("core.archives").parts(path)) do
+      if lf == member then return true end
+    end
+  end
   return false
 end
 
