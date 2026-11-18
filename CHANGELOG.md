@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## [0.6.5-beta] - 2026-11-18
+
+- A tela Avaliar Port usa triângulos de contorno transparente para positivo ▲ e negativo ▼, substituindo as silhuetas de mãos.
+- Contadores individuais de avaliação local em cada seta: 0 ou 1 por port/console, recalculados ao trocar ou remover o voto; sem fingir placar global.
+- Mantida persistência offline, um voto por port e isolamento dos catálogos R36SPORTSBR e Lira.
+- Protótipo HTML separado oferece os três modos de catálogo: grid 3×3, grid 4×4 com capas em retrato e lista vertical rolável em 640×480. Não altera a grade padrão do console.
+- Preservados os temas Force de fábrica, os quatro temas opcionais do Lira, atualizador, SD1/SD2 e licença GPL-3.0.
+
 ## [0.6.4-beta] - 2026-11-18
 
 - Force Nexus Jedi/Sith: abas NOVOS e EM BREVE em tamanho compacto 8px sem sobreposição com textos do PNG de fundo.

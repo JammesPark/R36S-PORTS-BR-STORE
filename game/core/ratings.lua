@@ -36,6 +36,12 @@ local function persist()
  local fallback,saved=pcall(love.filesystem.write,FILE,data)
  return fallback and saved and true or false
 end
+-- Um unico usuario local pode ter no maximo um voto; contagens globais
+-- so existirao apos habilitar API remota com deduplicacao de usuarios.
+function R.counts(p,cat)
+ local vote=R.get(p,cat)
+ return {up=vote=="up" and 1 or 0, down=vote=="down" and 1 or 0}
+end
 function R.set(p,v,cat)
  if not good(p) or (v~=nil and v~="up" and v~="down") then return false,nil end
  if not R.loaded then R.load() end
