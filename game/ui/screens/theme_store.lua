@@ -134,10 +134,17 @@ function S:draw()
   elseif self.msg then
     G.text_fit(T.f.small,self.msg,14,STATUS_TOP+8,T.W-28,T.c.yellow)
   end
-  local hints={{"dpad","Navegar"},{"a",item and (label(M.status(item))) or "Selecionar"},
-    {"y","Atualizar"},{"b","Voltar"}}
-  if j and not j.finished then hints[#hints+1]={"select","Cancelar download"} end
-  if item and M.status(item)=="installed" then hints[#hints+1]={"x","Remover"} end
+  -- Rodape de 640 px: labels curtos e nunca mais de cinco dicas.
+  -- Em download a acao Cancelar substitui Remover, evitando textos fora da tela.
+  local st=item and M.status(item) or nil
+  local button=st=="available" and "Instalar"
+    or st=="update" and "Atualizar" or (item and "Aplicar" or "Selecionar")
+  local hints={{"dpad","Escolher"},{"a",button},{"y","Recarregar"},{"b","Voltar"}}
+  if j and not j.finished then
+    hints[#hints+1]={"select","Cancelar"}
+  elseif st=="installed" then
+    hints[#hints+1]={"x","Remover"}
+  end
   G.hints(hints)
 end
 function S:action(act)
