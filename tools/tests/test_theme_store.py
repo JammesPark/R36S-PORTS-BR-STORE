@@ -18,8 +18,15 @@ class TestThemeStore(unittest.TestCase):
         self.assertIn('M.FIRST = "forcejedi"', themes)
         self.assertIn('DEFAULT = "forcejedi"', themes)
         for n in ("neongrid","pastel","wiiblue","default"):
-            self.assertTrue((ROOT/f"theme_packages/{n}/theme.json").exists())
-            self.assertFalse((ROOT/f"game/themes/{n}/theme.json").exists())
+            bundled=ROOT/f"game/themes/{n}/theme.json"
+            optional=ROOT/f"theme_packages/{n}/theme.json"
+            # No Git os binarios de origem seguem sob game/themes;
+            # durante o build sao movidos ao catalogo opcional.
+            self.assertTrue(bundled.exists() or optional.exists(),n)
+            location=optional if optional.exists() else bundled
+            self.assertIn("Lag do Lira",json.loads(location.read_text())["author"])
+            if (ROOT/"game/themes/forcesith/theme.json").exists():
+                self.assertFalse(bundled.exists(),n)
     def test_no_remote_code_execution(self):
         t=(ROOT/"game/threads/theme_store_thread.lua").read_text()
         self.assertIn('sha256sum',t)
