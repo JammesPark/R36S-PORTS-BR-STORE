@@ -1,14 +1,16 @@
-name: Publicar temas Jedi e Sith (catalogo separado)
+name: Publicar temas opcionais do Lira (catalogo separado)
 on:
   push:
     branches: [main]
     paths:
+      - 'game/themes/**'
       - 'theme_packages/**'
+      - 'tools/prepare_theme_distribution.py'
+      - 'tools/build_legacy_theme_catalog.py'
       - 'tools/render_force_v4.py'
       - 'tools/make_brand_logos.py'
       - 'tools/brand/**'
       - 'design/force-v4/**'
-      - 'game/ui/force_dash.lua'
       - '.github/workflows/publish-themes.yml'
   workflow_dispatch:
 
@@ -20,98 +22,80 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
-      THEME_TAG: themes-v1.0.12
+      THEME_TAG: themes-lira-v0.6.3
     steps:
-      - name: Checkout do codigo completo
+      - name: Checkout dos fontes e creditos originais
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Preparar Chrome para reproduzir os HTMLs V4
+      - name: Renderizar as artes oficiais
+        shell: bash
         run: |
+          set -euo pipefail
           python3 -m pip install --disable-pip-version-check playwright==1.56.0 pillow
           if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
             python3 -m playwright install --with-deps chromium
           fi
-      - name: Gerar previews de forma reproduzivel
-        run: |
           python3 tools/render_force_v4.py
           python3 tools/tests/test_brand_logos.py
           python3 tools/tests/test_force_v4.py
-          python3 tools/tests/test_all_theme_layouts.py
-      - name: Validar e montar os dois ZIPs
+          python3 tools/prepare_theme_distribution.py
+          python3 tools/tests/test_theme_sync.py
+      - name: Gerar quatro ZIPs opcionais com hashes
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist
+          python3 tools/build_legacy_theme_catalog.py
           python3 - <<'PY'
-          import json,hashlib,zipfile
+          import json, zipfile
           from pathlib import Path
-          for id in ('forcejedi','forcesith'):
-              p=Path('theme_packages')/id
-              meta=json.loads((p/'theme.json').read_text(encoding='utf-8'))
-              assert meta['id']==id
-              out=Path('dist')/(id+'-1.0.12.zip')
-              with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-                  z.write(p/'theme.json','theme.json')
-                  z.write(p/'preview.png','preview.png')
-                  z.write(p/'background_v4.png','background_v4.png')
-                  z.write(p/'selected_tiles_v4.png','selected_tiles_v4.png')
-                  for logo in ('logo_header.png','logo_menu.png','logo_about.png','logo_splash.png'):
-                      z.write(p/logo,logo)
-              with zipfile.ZipFile(out) as z:
-                  assert set(z.namelist())=={'theme.json','preview.png','background_v4.png','selected_tiles_v4.png',
-                                             'logo_header.png','logo_menu.png','logo_about.png','logo_splash.png'}
-                  assert json.loads(z.read('theme.json'))['id']==id
-              print(id,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
+          root=Path("dist/legacy_themes")
+          data=json.loads((root/"themes.json").read_text())
+          expected={"default","neongrid","wiiblue","pastel"}
+          assert {x["id"] for x in data["themes"]}==expected
+          for theme in data["themes"]:
+              file=root/(theme["id"]+"-"+theme["version"]+".zip")
+              assert file.is_file()
+              with zipfile.ZipFile(file) as z:
+                  assert z.testzip() is None
+                  assert json.loads(z.read("theme.json"))["author"]==theme["author"]
+              print("Opcional OK:", theme["id"], file.stat().st_size)
           PY
-          unzip -tq dist/forcesith-1.0.12.zip
-          unzip -tq dist/forcejedi-1.0.12.zip
-      - name: Publicar Release e indice somente apos integridade
+      - name: Publicar ZIPs e indice somente apos verificacao
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${GH_TOKEN:-}" || { echo "Secret STORE_UPDATES_TOKEN ausente" >&2; exit 1; }
-          if gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
-            echo "Release de temas existente; validar arquivos sem sobrescrever."
-          else
-            gh release create "$THEME_TAG" \
-              dist/forcejedi-1.0.12.zip dist/forcesith-1.0.12.zip \
+          test -n "${GH_TOKEN:-}" || { echo "STORE_UPDATES_TOKEN ausente" >&2; exit 1; }
+          if ! gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release create "$THEME_TAG" dist/legacy_themes/*.zip \
               --repo "$PUBLIC_REPO" \
-              --title "Force Nexus — Jedi e Sith 1.0.12 (HTML V4)" \
-              --notes "Temas visuais 640x480 para R36SPORTSBR STORE. Baseados nos conceitos Jedi/Sith V4; preservam os temas originais. GPL-3.0." \
+              --title "Temas opcionais do Lira — R36SPORTSBR STORE" \
+              --notes "Temas Padrão, Neon Grid, Wii Blue e Pastel Pop (base visual de Lag do Lira, com adaptações e creditos preservados). Force Nexus Jedi e Sith ja acompanham a STORE. GPL-3.0." \
               --prerelease
           fi
-          assets="$(gh release view "$THEME_TAG" --repo "$PUBLIC_REPO" --json assets --jq '.assets[].name')"
-          grep -Fxq forcejedi-1.0.12.zip <<< "$assets"
-          grep -Fxq forcesith-1.0.12.zip <<< "$assets"
-          mkdir -p dist/published
+          mkdir -p dist/review
           gh release download "$THEME_TAG" --repo "$PUBLIC_REPO" \
-            --pattern 'force*-1.0.12.zip' --dir dist/published
+            --pattern '*.zip' --dir dist/review
           python3 - <<'PY'
-          import json,zipfile
+          import hashlib,json
           from pathlib import Path
-          previews=Path('dist/published/previews')
-          previews.mkdir(parents=True,exist_ok=True)
-          for id in ('forcejedi','forcesith'):
-              pub=Path('dist/published')/(id+'-1.0.12.zip')
-              with zipfile.ZipFile(pub) as z:
-                  if z.testzip(): raise SystemExit('ZIP publicado corrompido: '+id)
-                  m=json.loads(z.read('theme.json'))
-                  if m.get('id')!=id or m.get('version')!='1.0.12':
-                      raise SystemExit('Release com manifesto incorreto: '+id)
-                  expected={'theme.json','preview.png','background_v4.png','selected_tiles_v4.png',
-                         'logo_header.png','logo_menu.png','logo_about.png','logo_splash.png'}
-                  if set(z.namelist())!=expected: raise SystemExit('Arquivos incompletos: '+id)
-                  (previews/(id+'.png')).write_bytes(z.read('preview.png'))
+          root=Path("dist/legacy_themes")
+          data=json.loads((root/"themes.json").read_text())
+          expected={x["id"]+"-"+x["version"]+".zip" for x in data["themes"]}
+          have={p.name for p in Path("dist/review").glob("*.zip")}
+          assert expected==have, (expected,have)
+          for item in data["themes"]:
+              file=item["id"]+"-"+item["version"]+".zip"
+              payload=(Path("dist/review")/file).read_bytes()
+              assert len(payload)==item["size"] and hashlib.sha256(payload).hexdigest()==item["sha256"], file
+          print("Quatro pacotes publicados: SHA-256 verificado")
           PY
           putfile() {
             local path="$1" localfile="$2" note="$3"
             local sha payload
             sha="$(gh api "repos/$PUBLIC_REPO/contents/$path" --jq '.sha' 2>/dev/null || true)"
-            # Arquivos PNG ultrapassam o limite de argumentos do Linux.
-            # GitHub CLI deve ler o JSON do disco, nunca via --field content=...
             payload="$(mktemp)"
             python3 - "$localfile" "$note" "$sha" > "$payload" <<'PYJSON'
           import base64,json,sys
@@ -124,31 +108,10 @@ jobs:
             gh api "repos/$PUBLIC_REPO/contents/$path" --method PUT --input "$payload" >/dev/null
             rm -f "$payload"
           }
-          for id in forcejedi forcesith; do
-            putfile "themes/previews/${id}.png" "dist/published/previews/${id}.png" \
-              "Publicar preview oficial ${id} 640x480"
+          for id in default neongrid wiiblue pastel; do
+            putfile "themes/previews/$id.png" "dist/legacy_themes/previews/$id.png" \
+              "Adicionar preview do tema opcional $id com autoria preservada"
           done
-          python3 - <<'PY'
-          import hashlib,json
-          from pathlib import Path
-          items=[]
-          for id,name in (
-              ('forcejedi','Force Nexus — Jedi'),
-              ('forcesith','Force Nexus — Sith'),
-          ):
-              p=Path('dist/published')/(id+'-1.0.12.zip')
-              items.append({
-                  'id': id, 'name': name, 'version': '1.0.12',
-                  'author':'R36SPORTSBR STORE',
-                  'description':'Tema visual 640x480 baseado no conceito HTML V4.',
-                  'url':'https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/themes-v1.0.12/'+p.name,
-                  'preview_url':'https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/previews/'+id+'.png',
-                  'size':p.stat().st_size,
-                  'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
-              })
-          Path('dist/themes.json').write_text(json.dumps({'catalog_version':1,'themes':items},
-              ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-          PY
-          putfile 'themes/themes.json' 'dist/themes.json' \
-            'Publicar catalogo de temas Jedi e Sith com SHA-256 verificado'
-          echo 'Catalogo de temas publicado apos a Release e previews verificados.'
+          putfile "themes/themes.json" "dist/legacy_themes/themes.json" \
+            "Catalogo separado de quatro temas opcionais de Lag do Lira"
+          echo "Catalogo de quatro temas opcionais publicado com integridade verificada."
