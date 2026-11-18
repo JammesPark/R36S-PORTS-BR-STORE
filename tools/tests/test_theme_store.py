@@ -16,9 +16,10 @@ class TestThemeStore(unittest.TestCase):
     def test_preserves_default_and_neongrid(self):
         themes=(ROOT/"game/core/themes.lua").read_text()
         self.assertIn('M.FIRST = "forcejedi"', themes)
-        self.assertIn('DEFAULT = "default"', themes)
+        self.assertIn('DEFAULT = "forcejedi"', themes)
         for n in ("neongrid","pastel","wiiblue","default"):
-            self.assertTrue((ROOT/f"game/themes/{n}/theme.json").exists())
+            self.assertTrue((ROOT/f"theme_packages/{n}/theme.json").exists())
+            self.assertFalse((ROOT/f"game/themes/{n}/theme.json").exists())
     def test_no_remote_code_execution(self):
         t=(ROOT/"game/threads/theme_store_thread.lua").read_text()
         self.assertIn('sha256sum',t)
