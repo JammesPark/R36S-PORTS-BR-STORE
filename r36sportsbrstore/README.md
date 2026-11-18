@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.6.0-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações aponta para o canal público oficial. Não é uma versão oficial do projeto original.
+**Status:** versão 0.6.1-beta com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações aponta para o canal público oficial. Não é uma versão oficial do projeto original.
 
 ## Instalação (SD1)
 
