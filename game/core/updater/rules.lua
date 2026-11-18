@@ -15,7 +15,7 @@ M.LAUNCHER = "R36SPORTSBR STORE.sh"
 M.APP = "r36sportsbrstore"
 --- itens do hub que guardam dados do usuario: nunca vem de um pacote
 M.PROTECTED = { conf = true, tmp = true, logs = true, gravacoes = true, update = true, backups = true,
-  bios = true, ["bios_url.txt"] = true,
+  bios = true, ["bios_url.txt"] = true, ["senhas.txt"] = true,
   ["catalog.json"] = true, ["catalog_url.txt"] = true, ["update_url.txt"] = true, ["log.txt"] = true }
 --- arquivos na raiz do pacote que sao lidos mas nunca instalados
 M.IGNORED_ROOT = { [M.MANIFEST] = true, ["LEIA-ME.txt"] = true, ["README.txt"] = true, ["LEIAME.txt"] = true, ["README.md"] = true, ["NOTICE.md"] = true, ["LICENSE"] = true, ["CHANGELOG.md"] = true }
