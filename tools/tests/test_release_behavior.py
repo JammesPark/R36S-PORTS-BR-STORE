@@ -31,7 +31,7 @@ def check_game_love(data):
         source_version = (Path(__file__).resolve().parents[2] / "game/config.lua").read_text(encoding="utf-8")
         expected = next(line for line in source_version.splitlines() if line.startswith("C.VERSION_NUM = "))
         assert expected in version, f"game.love tem versao divergente: {expected}"
-        for theme in ("forcejedi",):
+        for theme in ("forcejedi","forcesith"):
             assert f"themes/{theme}/background_v4.png" in z.namelist()
 
 def main():
