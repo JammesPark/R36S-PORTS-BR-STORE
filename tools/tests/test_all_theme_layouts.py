@@ -29,7 +29,7 @@ def check_logo_and_geometry():
     assert 3.1 < (bbox[2]-bbox[0])/(bbox[3]-bbox[1]) < 3.6
     raw = (ROOT/"game/assets/logo/logo_header.png").read_bytes()
     for name, (layout, x, y, tx) in EXPECTED.items():
-        subdir = ROOT/("theme_packages" if name=="forcesith" else "game/themes")/name
+        subdir = ROOT/("game/themes" if name in ("forcejedi","forcesith") else "theme_packages")/name
         meta = json.loads((subdir/"theme.json").read_text())
         assert meta["id"] == name and meta["version"]
         assert (subdir/"logo_header.png").read_bytes() == raw, name
