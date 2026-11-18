@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.0.33-beta] - 2026-11-17
+
+- Corrigida detecção automática em telas quadradas 720x720: o Hub compara a resolução física do painel Linux (DRM ou fb0) com a superfície lógica informada pelo LÖVE/SDL2.
+- Caso o firmware esteja esticando uma superfície 640x480 para um painel 720x720, o renderizador compensa a distorção com escalas X/Y independentes, preservando o aspecto 4:3 e centralizando a interface.
+- O modo físico do painel é solicitado ainda na inicialização quando detectado com segurança; caso o SDL mantenha outro tamanho, o ajuste de viewport atua sem precisar alterar manualmente a resolução do console.
+- Informações do console priorizam o painel real; log do Hub registra fonte da detecção, tamanho físico, tamanho SDL e escalas aplicadas.
+- Testes simulam framebuffer 640x480 em painel 720x720, DRM conectado, fb0, ausência de dados, múltiplas proporções e atualização dinâmica.
+- Mantidos os temas, quatro idiomas, catálogos separados, atualização online entre versões, SD1 e SD2 e créditos originais.
+
 ## [0.0.32-beta] - 2026-11-17
 
 - Implementada detecção automática da resolução física da tela ao abrir o Hub, pela janela LÖVE/SDL2, com leitura de modo alternativo e fallback seguro 640x480.

@@ -732,9 +732,11 @@ function App.configure_display(width, height)
     App.canvas = nil
   end
   if changed then
-    U.log("video: resolucao automatica", Display.label(),
-      "fonte", Display.source, "escala", string.format("%.3f", Display.scale),
-      "viewport", Display.x, Display.y, "layout", T.W .. "x" .. T.H)
+    U.log("video: painel fisico", Display.label(), "origem", Display.physical_source,
+      "SDL", Display.width .. "x" .. Display.height, "via", Display.source,
+      "escala SDL", string.format("%.3fx%.3f",Display.scale_x,Display.scale_y),
+      "viewport", string.format("%.1f,%.1f",Display.x,Display.y),
+      "layout", T.W .. "x" .. T.H)
   end
 end
 
@@ -1254,13 +1256,13 @@ function love.draw()
     draw_scene()
     lg.setCanvas()
     Cap.after_draw(cv)
-    local sc, ox, oy = Display.scale, Display.x, Display.y
+    local sx, sy, ox, oy = Display.scale_x, Display.scale_y, Display.x, Display.y
     lg.clear(0, 0, 0, 1)
     lg.setColor(1, 1, 1, 1)
-    lg.draw(cv, ox, oy, 0, sc, sc)
+    lg.draw(cv, ox, oy, 0, sx, sy)
     lg.push()
     lg.translate(ox, oy)
-    lg.scale(sc, sc)
+    lg.scale(sx, sy)
     draw_live_badges()
     lg.pop()
   else
@@ -1270,7 +1272,7 @@ function love.draw()
       lg.clear(0, 0, 0, 1)
       lg.push()
       lg.translate(Display.x, Display.y)
-      lg.scale(Display.scale, Display.scale)
+      lg.scale(Display.scale_x, Display.scale_y)
       draw_scene()
       draw_live_badges()
       lg.pop()
