@@ -341,8 +341,8 @@ function S:ask_delete(it)
   if members and #members > 1 then
     body = body .. string.format(require("lib.i18n").tr(L("Este conjunto tem %d partes. Todas serao excluidas juntas.\n\n")), #members)
   end
-    .. (it.dir and L("A pasta e todo o conteúdo dela serão apagados do cartão.") or L("O arquivo será apagado do cartão."))
-    .. L(" Não dá para desfazer.")
+  body = body .. (it.dir and L("A pasta e todo o conteúdo dela serão apagados do cartão.")
+    or L("O arquivo será apagado do cartão.")) .. L(" Não dá para desfazer.")
   if it.dir and first_level(it.path, self.roots) then
     body = body .. "\n\n" .. L("Atenção: esta é uma pasta principal do cartão (sistema, jogos ou BIOS).")
   end
