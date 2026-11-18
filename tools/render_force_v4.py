@@ -54,6 +54,8 @@ def render(page,filename,theme,preview):
         document.querySelector('#rail').style.visibility='hidden';
         document.querySelector('#recentRow').style.visibility='hidden';
         document.querySelector('.tile.selected')?.classList.remove('selected');
+        // Tab labels sao desenhados exclusivamente em Lua; sem texto fantasma no PNG.
+        document.querySelector('.release-switch')?.style.setProperty('visibility','hidden');
       }
     }""",{"name":theme,"preview":preview})
     page.locator("#stage").screenshot(path=str(

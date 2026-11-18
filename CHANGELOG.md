@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## [0.6.4-beta] - 2026-11-18
+
+- Force Nexus Jedi/Sith: abas NOVOS e EM BREVE em tamanho compacto 8px sem sobreposição com textos do PNG de fundo.
+- Ícones da Central refeitos para evitar artefatos de contornos e arcos no OpenGL ES, nos tamanhos 28 e 56px e em todas as paletas.
+- Avaliação de port via X em Detalhes: 👍 Gostei / 👎 Não gostei, uma escolha editável por port e por catálogo, salva offline no console.
+- A votação desta entrega é local; placar público depende de serviço de avaliação online e não exibe números fictícios.
+- HTML de demonstração separado para comparar grid 3x3 e 4x3; a grade original da loja não foi alterada.
+- Preservados temas do Lira opcionais, Force integrados, SD1/SD2, dados, autoria e GPL-3.0.
+
 ## [0.6.3-beta] - 2026-11-18
 
 - Temas de fabrica: Force Nexus — Jedi e Force Nexus — Sith, ambos incluidos no game.love e disponiveis sem internet.

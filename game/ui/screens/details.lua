@@ -278,7 +278,7 @@ function S:draw()
   if Favorites.is(p) then
     Icons.draw("generic", 20 + 200 - 30, 62, T.c.yellow, 1)
   end
-  local hs = { { "a", L("Confirmar") }, { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") } }
+  local hs = { { "a", L("Confirmar") }, { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") }, { "x", L("Avaliar") } }
   if self.compat then hs[#hs + 1] = { "y", L("Compatibilidade") } end
   hs[#hs + 1] = { "b", L("Voltar") }
   hs[#hs + 1] = { "dpad", L("Rolar / escolher") }
@@ -404,6 +404,7 @@ function S:draw_neon()
   local hs = { { "dpad", L("Escolher / rolar") }, { "a", L("Confirmar") } }
   if self.compat then hs[#hs + 1] = { "y", L("Compatibilidade") } end
   hs[#hs + 1] = { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") }
+  hs[#hs + 1] = { "x", L("Avaliar") }
   hs[#hs + 1] = { "b", L("Voltar") }
   G.hints(hs)
 end
@@ -434,6 +435,9 @@ function S:neon_action(act)
 end
 
 function S:action(act)
+  if act == "x" and self.port and not self.port.builtin then
+    App.push("rating", { port = self.port }); return
+  end
   if neon() and self:neon_action(act) then return end
   if neon() and act == "a" then self.btn = 1 end
   if act == "select" then

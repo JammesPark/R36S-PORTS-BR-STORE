@@ -233,7 +233,7 @@ local function feed_tabs(self,P)
     G.rect(x,y,w,h,active and P.select2 or P.side2,4)
     G.frame(x,y,w,h,active and P.accent or P.sideedge,4,
       self.fn_zone=="tabs" and active and 2 or 1)
-    txt(it[2],x+5,y+4,9,active and P.text or P.label,true,w-10)
+    txt(it[2],x+6,y+5,8,active and P.text or P.label,true,w-12)
   end
 end
 local function recent_slide(self,P)
