@@ -109,6 +109,7 @@ function I.start(p, opts)
     protected = C.PROTECTED_NAMES,
     allow_no_script = p.allow_no_script,
     bundled_7z = C.APP_DIR .. "/bin/7zzs",
+    secure_7z = C.APP_DIR .. "/bin/secure_7z.py",
     sevenzip = os.getenv("R36SBR_7Z") or "",
     preapproved = opts.preapproved and true or false,
     passwords = opts.password and { opts.password } or AR.passwords(),
