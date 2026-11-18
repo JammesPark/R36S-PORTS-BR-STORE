@@ -69,6 +69,6 @@ assert(names[2]=="forcesith",table.concat(names,","))
 assert(Th.by_id["forcejedi"] and Th.by_id["forcesith"], "ids nao preservados")
 installed=false
 Th.scan()
-assert(Th.list[1].id=="forcejedi" and Th.list[2].id=="pastel",
-  "tema ausente nao deveria alterar ordem de temas internos")
+assert(Th.list[1].id=="forcejedi" and Th.list[2].id=="default",
+  "sem Sith opcional, o primeiro tema carregado vem depois do Jedi")
 print("Icones Central 28/56 e ordem Jedi > Sith (opcional) em todos os temas: OK")
