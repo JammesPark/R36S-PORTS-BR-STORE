@@ -92,6 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           luajit tools/tests/test_archives_060.lua
+          luajit tools/tests/test_sort_060.lua
           luajit tools/tests/test_060_compat.lua
           python3 -m py_compile r36sportsbrstore/bin/secure_7z.py
           python3 tools/tests/test_archive_security.py
