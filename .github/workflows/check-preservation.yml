@@ -36,4 +36,4 @@ jobs:
       - name: Confirmar que geradores nao mudaram o aplicativo
         run: |
           set -eu
-          git diff --exit-code -- game/ r36sportsbrstore/ "R36SPORTSBR STORE.sh"
+          git diff --exit-code -- game/ r36sportsbrstore/ "R36S PORTS BR STORE.sh"

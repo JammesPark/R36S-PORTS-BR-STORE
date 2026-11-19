@@ -21,7 +21,7 @@ local X = { job = nil, seq = 0 }
 
 -- nomes que nunca sao apagados, mesmo que algum metadado os cite
 local NEVER = {
-  ["portmaster"] = true, ["portmaster.sh"] = true, ["r36sportsbrstore"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true,
+  ["portmaster"] = true, ["portmaster.sh"] = true, ["r36sportsbrstore"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true,
   ["gamelist.xml"] = true, ["images"] = true, ["videos"] = true, ["manuals"] = true,
   ["libs"] = true, ["runtimes"] = true, ["ports"] = true, ["bios"] = true, ["themes"] = true,
   ["tools"] = true, ["roms"] = true, ["roms2"] = true, ["."] = true, [".."] = true,

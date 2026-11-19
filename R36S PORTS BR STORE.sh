@@ -73,7 +73,7 @@ rm -f "$CONFDIR/.restart_app"
 #   state=applying -> a instalacao foi interrompida no meio: restaura o backup
 #   state=pending  -> instalada; ao abrir, vira "booting"
 #   state=booting  -> se o app fechar sem confirmar que abriu, restaura o backup
-# So arquivos da loja ("R36SPORTSBR STORE.sh" e r36sportsbrstore/...) sao tocados.
+# So arquivos da loja ("R36S PORTS BR STORE.sh" e r36sportsbrstore/...) sao tocados.
 # -----------------------------------------------------------------------------
 UPD_J="$GAMEDIR/backups/.journal"
 upd_get() { sed -n "s/^$1=//p" "$UPD_J" 2>/dev/null | head -n 1; }
@@ -86,7 +86,7 @@ upd_restore() {
   if [ -f "$B/added.txt" ]; then
     while IFS= read -r rel; do
       case "$rel" in ""|/*|*..*) continue ;; esac
-      case "$rel" in "R36SPORTSBR STORE.sh"|r36sportsbrstore/*) rm -f -- "$PORTSD/$rel" ;; esac
+      case "$rel" in "R36S PORTS BR STORE.sh"|"R36SPORTSBR STORE.sh"|r36sportsbrstore/*) rm -f -- "$PORTSD/$rel" ;; esac
     done < "$B/added.txt"
   fi
   # arquivos antigos de volta (copia + troca por renomeacao)
@@ -94,7 +94,7 @@ upd_restore() {
     ( cd "$B/files" && find . -type f ) | while IFS= read -r f; do
       rel="${f#./}"
       case "$rel" in *..*) continue ;; esac
-      case "$rel" in "R36SPORTSBR STORE.sh"|r36sportsbrstore/*) ;; *) continue ;; esac
+      case "$rel" in "R36S PORTS BR STORE.sh"|"R36SPORTSBR STORE.sh"|r36sportsbrstore/*) ;; *) continue ;; esac
       case "$rel" in r36sportsbrstore/conf/*|r36sportsbrstore/backups/*|r36sportsbrstore/update/*|r36sportsbrstore/gravacoes/*|r36sportsbrstore/logs/*|r36sportsbrstore/bios/*|r36sportsbrstore/bios_url.txt) continue ;; esac
       dst="$PORTSD/$rel"
       mkdir -p "$(dirname "$dst")"

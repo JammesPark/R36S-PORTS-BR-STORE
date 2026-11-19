@@ -33,7 +33,7 @@ def main():
     # As fontes da STORE nao podem desaparecer durante atualizacoes.
     for file in ["game/catalog/catalog.json", "game/catalog/lira_catalog.json",
                  "game/core/portstorage.lua", "game/config.lua",
-                 "R36SPORTSBR STORE.sh", "NOTICE.md", "LICENSE"]:
+                 "R36S PORTS BR STORE.sh", "NOTICE.md", "LICENSE"]:
         if not (ROOT / file).is_file():
             raise SystemExit("Arquivo proprio da STORE ausente: " + file)
 

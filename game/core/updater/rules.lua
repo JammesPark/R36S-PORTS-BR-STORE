@@ -11,7 +11,11 @@ local json = require("lib.json")
 local M = {}
 
 M.MANIFEST = "update_manifest.json"
-M.LAUNCHER = "R36SPORTSBR STORE.sh"
+M.LAUNCHER = "R36S PORTS BR STORE.sh"
+M.LEGACY_LAUNCHER = "R36SPORTSBR STORE.sh"
+function M.is_launcher(p)
+  return p == M.LAUNCHER or p == M.LEGACY_LAUNCHER
+end
 M.APP = "r36sportsbrstore"
 --- itens do hub que guardam dados do usuario: nunca vem de um pacote
 M.PROTECTED = { conf = true, tmp = true, logs = true, gravacoes = true, update = true, backups = true,
@@ -31,7 +35,7 @@ function M.check_path(p)
   for part in (p .. "/"):gmatch("([^/]*)/") do
     if part == "" or part == "." or part == ".." then return false, "componente" end
   end
-  if p == M.LAUNCHER then return true end
+  if M.is_launcher(p) then return true end
   local rel = p:match("^" .. M.APP .. "/(.+)$")
   if not rel then return false, "fora" end
   local top = rel:match("^([^/]+)")

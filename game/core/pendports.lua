@@ -90,7 +90,7 @@ local function looks_like_port(names)
   for _, n in ipairs(names) do
     local l = n:gsub("\\", "/"):lower():gsub("^%./", "")
     if l == "update_manifest.json" or l == "r36sporthub" or l:find("^r36sporthub/") or l == "r36s port hub.sh"
-      or l == "r36sportsbrstore" or l:find("^r36sportsbrstore/") or l == "r36sportsbr store.sh"
+      or l == "r36sportsbrstore" or l:find("^r36sportsbrstore/") or l == "r36sportsbr store.sh" or l == "r36s ports br store.sh"
       or l == "portmaster" or l:find("^portmaster/") or l == "portmaster.sh" then
       return false
     end

@@ -18,7 +18,11 @@ local C = require("config")
 
 local E = {}
 
-local SCRIPT = "R36SPORTSBR STORE.sh"
+local SCRIPT = "R36S PORTS BR STORE.sh"
+local LEGACY_SCRIPT = "R36SPORTSBR STORE.sh"
+local function matches_launcher(p, script)
+  return p == "./" .. script or p == script or p:sub(-#script - 1) == "/" .. script
+end
 local TAGS = {
   { "image", "./r36sportsbrstore/cover.png" },
   { "thumbnail", "./r36sportsbrstore/cover.png" },
@@ -69,7 +73,7 @@ function E.ensure()
       if not a then break end
       local blk = text:sub(a, b)
       local p = blk:match("<path>%s*(.-)%s*</path>")
-      if p and (p == "./" .. SCRIPT or p:sub(-#SCRIPT - 1) == "/" .. SCRIPT or p == SCRIPT) then
+      if p and (matches_launcher(p, SCRIPT) or matches_launcher(p, LEGACY_SCRIPT)) then
         s, e, block = a, b, blk
         break
       end
@@ -87,6 +91,10 @@ function E.ensure()
         end
       end
       local nblock = block
+      local current = nblock:match("<path>%s*(.-)%s*</path>")
+      if current and matches_launcher(current, LEGACY_SCRIPT) then
+        nblock = nblock:gsub("<path>%s*.-%s*</path>", "<path>./" .. SCRIPT .. "</path>", 1)
+      end
       local od = "<desc>" .. esc(OLD_DESC) .. "</desc>"
       local i = nblock:find(od, 1, true)
       if i then nblock = nblock:sub(1, i - 1) .. "<desc>" .. esc(DESC) .. "</desc>" .. nblock:sub(i + #od) end

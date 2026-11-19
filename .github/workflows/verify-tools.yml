@@ -35,7 +35,7 @@ jobs:
           assert m["name"] == "R36SPORTSBR STORE"
           assert m["type"] == "full"
           paths = {x["path"] for x in m["files"]}
-          assert "R36SPORTSBR STORE.sh" in paths
+          assert "R36S PORTS BR STORE.sh" in paths
           assert "r36sportsbrstore/game.love" in paths
           assert all(not x.startswith("r36sporthub/") for x in paths)
           assert not any(x.startswith("r36sportsbrstore/conf/") for x in paths)

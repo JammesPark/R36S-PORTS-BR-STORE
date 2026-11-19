@@ -10,7 +10,7 @@ local mock_manifest = {
   version = "0.0.30-beta",
   files = {
     { path = "r36sportsbrstore/game.love", size = 42, sha256 = string.rep("a",64) },
-    { path = "R36SPORTSBR STORE.sh", size = 3, sha256 = string.rep("b",64) },
+    { path = "R36S PORTS BR STORE.sh", size = 3, sha256 = string.rep("b",64) },
   }
 }
 package.loaded["lib.json"] = { decode = function() return mock_manifest end }

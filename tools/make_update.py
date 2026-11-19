@@ -19,7 +19,7 @@ Uso:
       Monta o ZIP incremental: so arquivos novos ou alterados desde BASE,
       com update_manifest.json na raiz. Pronto para a pasta r36sportsbrstore/update.
 
-PORTS_DIR e a pasta "ports" gerada pelo build (tem "R36SPORTSBR STORE.sh" e r36sportsbrstore/).
+PORTS_DIR e a pasta "ports" gerada pelo build (tem "R36S PORTS BR STORE.sh" e r36sportsbrstore/).
 A versao e lida de game/config.lua (C.VERSION_NUM e C.VERSION).
 
 Notas da versao (aparecem no hub antes de instalar e na primeira abertura):
@@ -29,7 +29,7 @@ Notas da versao (aparecem no hub antes de instalar e na primeira abertura):
 import hashlib, json, os, re, sys, zipfile, datetime, argparse, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LAUNCHER = "R36SPORTSBR STORE.sh"
+LAUNCHER = "R36S PORTS BR STORE.sh"
 APP = "r36sportsbrstore"
 PROTECTED = {"conf", "tmp", "logs", "gravacoes", "update", "backups", "bios", "bios_url.txt", "catalog.json",
              "catalog_url.txt", "update_url.txt", "stats_url.txt", "log.txt", "themes_url.txt", "es_themes_url.txt", "runtimes_url.txt"}

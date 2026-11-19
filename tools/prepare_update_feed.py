@@ -61,7 +61,7 @@ def create_feed(package: Path, source: Path, version: str,
             paths = [e.get("path") for e in entries]
             if len(paths) != len(set(paths)):
                 raise ValueError("Arquivo repetido no manifesto")
-            for needed in ["r36sportsbrstore/game.love", "R36SPORTSBR STORE.sh"]:
+            for needed in ["r36sportsbrstore/game.love", "R36S PORTS BR STORE.sh"]:
                 if needed not in paths:
                     raise ValueError(f"Pacote incompleto: {needed}")
             for entry in entries:
@@ -79,7 +79,7 @@ def create_feed(package: Path, source: Path, version: str,
             required = {
                 "game/main.lua", "game/config.lua", "tools/mkart.py",
                 "tools/make_update.py", "LICENSE", "NOTICE.md",
-                "R36SPORTSBR STORE.sh", ".github/workflows/build.yml",
+                "R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
             }
             if not required.issubset(contents):
                 raise ValueError(f"Código-fonte incompleto: {sorted(required-contents)}")

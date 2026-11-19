@@ -9,7 +9,7 @@ on:
       - 'NOTICE.md'
       - 'README.md'
       - 'CHANGELOG.md'
-      - 'R36SPORTSBR STORE.sh'
+      - 'R36S PORTS BR STORE.sh'
       - 'tools/**'
       - 'services/download-stats/**'
       - '.github/workflows/build.yml'
@@ -19,7 +19,7 @@ on:
       - 'r36sportsbrstore/**'
       - 'README.md'
       - 'CHANGELOG.md'
-      - 'R36SPORTSBR STORE.sh'
+      - 'R36S PORTS BR STORE.sh'
       - 'tools/**'
       - 'services/download-stats/**'
       - '.github/workflows/build.yml'
@@ -64,6 +64,15 @@ jobs:
           set -euo pipefail
           luajit tools/tests/test_spanish_i18n.lua
           python3 tools/tests/test_spanish_i18n.py
+
+      - name: Testar o novo nome do launcher e migracao do gamelist
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "R36S PORTS BR STORE.sh"
+          test ! -f "R36SPORTSBR STORE.sh"
+          bash -n "R36S PORTS BR STORE.sh"
+          luajit tools/tests/test_launcher_rename.lua
 
       - name: Testar roteamento cumulativo e fallback do atualizador
         shell: bash
@@ -172,7 +181,7 @@ jobs:
           python3 tools/make_update.py full .
           mkdir -p dist
           PACKAGE="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
-          zip -q -r "$PACKAGE" r36sportsbrstore "R36SPORTSBR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json
+          zip -q -r "$PACKAGE" r36sportsbrstore "R36S PORTS BR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json
           unzip -tq "$PACKAGE"
           python3 tools/tests/test_release_behavior.py "$PACKAGE"
           python3 - <<'PY'
@@ -186,7 +195,7 @@ jobs:
               assert manifest["type"] == "full", "Tipo incorreto"
               paths = {x["path"] for x in manifest["files"]}
               assert "r36sportsbrstore/game.love" in paths
-              assert "R36SPORTSBR STORE.sh" in paths
+              assert "R36S PORTS BR STORE.sh" in paths
               for entry in manifest["files"]:
                   data = z.read(entry["path"])
                   assert len(data) == entry["size"], entry["path"]
@@ -334,7 +343,7 @@ jobs:
                   "tools/fdtparse.py", "tools/fdt2.py", "tools/fdt3.py",
                   "tools/ref/System.dat", "tools/tests/test_generators.py",
                   "README.md", "CHANGELOG.md", "NOTICE.md", "LICENSE",
-                  "R36SPORTSBR STORE.sh", ".github/workflows/build.yml",
+                  "R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
               }
               assert files == tracked, (
                   f"Fonte incompleta: faltam {len(tracked-files)} "

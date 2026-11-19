@@ -64,10 +64,10 @@ def create_update(package: Path, out: Path, version: str, *,
         names = [f["path"] for f in files]
         if len(set(names)) != len(names):
             raise ValueError("Arquivos duplicados")
-        if not {"R36SPORTSBR STORE.sh", "r36sportsbrstore/game.love"}.issubset(names):
+        if not {"R36S PORTS BR STORE.sh", "r36sportsbrstore/game.love"}.issubset(names):
             raise ValueError("Faltam launcher ou game.love")
         for name in names:
-            if name != "R36SPORTSBR STORE.sh" and not name.startswith("r36sportsbrstore/"):
+            if name != "R36S PORTS BR STORE.sh" and not name.startswith("r36sportsbrstore/"):
                 raise ValueError(f"Caminho fora da STORE: {name}")
             if name.startswith("/") or "\\" in name or ".." in name.split("/"):
                 raise ValueError(f"Caminho inseguro: {name}")

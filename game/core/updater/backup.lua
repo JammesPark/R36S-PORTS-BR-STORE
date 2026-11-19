@@ -5,7 +5,7 @@
 --     meta.json   versao anterior/nova, pacote, data, arquivos, tamanho, estado
 --     files/...   copia dos arquivos que a atualizacao trocou (mesmos caminhos)
 --     added.txt   arquivos que a atualizacao criou (apagados ao restaurar)
---  r36sportsbrstore/backups/.journal  (lido tambem pelo lancador R36SPORTSBR STORE.sh)
+--  r36sportsbrstore/backups/.journal  (lido tambem pelo lancador R36S PORTS BR STORE.sh)
 --     state=applying  -> instalacao interrompida no meio: restaurar
 --     state=pending   -> instalada; a proxima abertura confirma
 --     state=booting   -> abrindo a versao nova; se o app nao confirmar, restaurar

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## [0.6.7-beta] - 2026-11-19
+
+- Renomeado o arquivo lançador para `R36S PORTS BR STORE.sh`, sem alterar o nome exibido da loja, os temas ou as funções.
+- Atualizadas as referências técnicas no empacotamento, no EmulationStation e no atualizador; preservada a entrada antiga da gamelist.xml durante a migração.
+- Como o atualizador da 0.6.6-beta reconhece apenas o caminho antigo, a migração inicial deve usar a instalação manual do ZIP completo, com backup dos dados.
+
 ## [0.6.6-beta] - 2026-11-18
 
 - Restaurados integralmente os ícones originais da Central de Conteúdo da versão 0.6.3-beta, conforme preferência do usuário, revertendo o redesenho simplificado de 0.6.4-beta que piorou o visual.

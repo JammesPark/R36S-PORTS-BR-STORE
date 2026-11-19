@@ -14,13 +14,13 @@ for cmd in zip python3 cp; do
 done
 test -f "$ROOT/game/main.lua"
 test -f "$ROOT/game/config.lua"
-test -f "$ROOT/R36SPORTSBR STORE.sh"
+test -f "$ROOT/R36S PORTS BR STORE.sh"
 test -d "$ROOT/r36sportsbrstore"
 mkdir -p "$OUT"
 rm -rf "$OUT/ports"
 mkdir -p "$OUT/ports/r36sportsbrstore"
 cp -a "$ROOT/r36sportsbrstore/." "$OUT/ports/r36sportsbrstore/"
-cp "$ROOT/R36SPORTSBR STORE.sh" "$OUT/ports/"
+cp "$ROOT/R36S PORTS BR STORE.sh" "$OUT/ports/"
 cp "$ROOT/README.md" "$ROOT/NOTICE.md" "$ROOT/LICENSE" "$OUT/ports/"
 rm -f "$OUT/ports/r36sportsbrstore/game.love"
 if [ "${1:-}" = "--dev" ]; then
@@ -28,7 +28,7 @@ if [ "${1:-}" = "--dev" ]; then
 else
   ( cd "$ROOT/game" && zip -q -9 -n .ogg -r "$OUT/ports/r36sportsbrstore/game.love" . -x 'dev/*' )
 fi
-chmod +x "$OUT/ports/R36SPORTSBR STORE.sh"
+chmod +x "$OUT/ports/R36S PORTS BR STORE.sh"
 for file in "$OUT/ports/r36sportsbrstore/bin/"*.sh "$OUT/ports/r36sportsbrstore/tools/"*.sh; do
   [ -f "$file" ] && chmod +x "$file"
 done
@@ -37,6 +37,6 @@ VERSION=$(python3 "$ROOT/tools/version.py" get)
 python3 "$ROOT/tools/make_update.py" full "$OUT/ports"
 PACKAGE="$OUT/R36SPORTSBR_STORE_$VERSION.zip"
 rm -f "$PACKAGE"
-( cd "$OUT/ports" && zip -q -9 -r "$PACKAGE" "R36SPORTSBR STORE.sh" r36sportsbrstore README.md NOTICE.md LICENSE update_manifest.json )
+( cd "$OUT/ports" && zip -q -9 -r "$PACKAGE" "R36S PORTS BR STORE.sh" r36sportsbrstore README.md NOTICE.md LICENSE update_manifest.json )
 unzip -tq "$PACKAGE"
 echo "Pacote: $PACKAGE"

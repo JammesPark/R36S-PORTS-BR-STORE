@@ -7,7 +7,7 @@
 --   - formato pelos primeiros bytes; ferramenta testada no console
 --   - lista o conteudo ANTES de extrair: recusa ../, caminhos absolutos,
 --     links, itens fora do pacote e qualquer arquivo fora do R36SPORTSBR STORE
---     (so "R36SPORTSBR STORE.sh" e r36sportsbrstore/..., nunca as pastas de dados)
+--     (so "R36S PORTS BR STORE.sh" e r36sportsbrstore/..., nunca as pastas de dados)
 --   - teste de integridade do arquivo, extracao numa pasta temporaria,
 --     nova conferencia no disco (so arquivos comuns) e SHA-256 de cada arquivo
 --   - destino conferido: nenhuma pasta-link levando para fora do hub
@@ -179,8 +179,8 @@ local function plan_targets(r)
     elseif k == "R" then
       local real, p = line:match("^R|(.-)|(.+)$")
       if p then
-        local okd = (p == Rules.LAUNCHER and real == real_ports)
-          or (p ~= Rules.LAUNCHER and real_app ~= "" and (real == real_app or real:sub(1, #real_app + 1) == real_app .. "/"))
+        local okd = (Rules.is_launcher(p) and real == real_ports)
+          or (not Rules.is_launcher(p) and real_app ~= "" and (real == real_app or real:sub(1, #real_app + 1) == real_app .. "/"))
         if not okd then r.problems[#r.problems + 1] = { code = "dest_outside", path = p } end
       end
     end

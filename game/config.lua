@@ -10,8 +10,8 @@ local L = require("lib.i18n").L
 local C = {}
 
 C.APP_NAME = L("R36SPORTSBR STORE")
-C.VERSION = L("0.6.6-beta")       -- texto exibido
-C.VERSION_NUM = "0.6.6-beta"        -- numero usado para comparar com a atualizacao
+C.VERSION = L("0.6.7-beta")       -- texto exibido
+C.VERSION_NUM = "0.6.7-beta"        -- numero usado para comparar com a atualizacao
 -- R36 Hub OS: o hub e a interface principal do sistema (supervisor exporta R36HUBOS=1)
 C.OS_MODE = os.getenv("R36HUBOS") == "1"
 C.OS_NAME = "R36 Hub OS"
@@ -77,7 +77,7 @@ C.SPACE_MARGIN = 32 * 1024 * 1024
 -- (nunca substitui o original). Comparacao sem diferenciar maiusculas.
 C.PROTECTED_NAMES = {
   ["portmaster"] = true, ["portmaster.sh"] = true, ["gamelist.xml"] = true,
-  ["r36sportsbrstore"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true,
+  ["r36sportsbrstore"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true,
 }
 
 -- =============================================================================

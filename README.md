@@ -5,7 +5,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 > **Baseado no R36S PORT HUB, por Lag do Lira**  
 > https://youtube.com/@lagdolira
 
-**Status:** versão 0.6.6-beta
+**Status:** versão 0.6.7-beta
 
 **Temas:** Force Nexus — Jedi e Sith incluídos. Tema Padrão, Neon Grid, Wii Blue e Pastel Pop são opcionais em Configurações → Temas → Baixar Novos Temas. Ao atualizar, o tema legado anteriormente selecionado é preservado offline. com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
 
@@ -26,7 +26,7 @@ Os tres ZIPs sao disponibilizados como **artefatos do workflow de build** e post
 ## Instalação (SD1)
 
 1. Extraia o conteúdo do ZIP de instalação na pasta `/roms/ports/` do cartão do console.
-2. Execute `R36SPORTSBR STORE.sh` pelo EmulationStation.
+2. Execute `R36S PORTS BR STORE.sh` pelo EmulationStation.
 3. O runtime LÖVE 11.5 do PortMaster precisa estar instalado no sistema.
 
 A loja permite selecionar SD1 ou SD2 ao instalar ports. A identificação em Meus Ports, a proteção contra sobreposição e o Analisador SD1/SD2 foram mantidos.

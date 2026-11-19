@@ -24,7 +24,7 @@ local S = {
 }
 
 -- scripts da raiz que nao sao jogos
-local NOT_GAMES = { ["portmaster.sh"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true }
+local NOT_GAMES = { ["portmaster.sh"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true }
 
 --- Normaliza nomes para comparar: sem acentos, minusculo, so letras e numeros
 function S.key(s)

@@ -6,7 +6,7 @@ A loja e a identidade visual permanecem independentes.
 
 | Script | Para que serve |
 | --- | --- |
-| `tools/make_update.py` | Gera o manifesto completo de hashes SHA-256, uma baseline e pacotes incrementais de atualização para **r36sportsbrstore/** e **R36SPORTSBR STORE.sh**. Não publica nem instala automaticamente. |
+| `tools/make_update.py` | Gera o manifesto completo de hashes SHA-256, uma baseline e pacotes incrementais de atualização para **r36sportsbrstore/** e **R36S PORTS BR STORE.sh**. Não publica nem instala automaticamente. |
 | `tools/make_icons.py` | Gera ícones de linha herdados do projeto-base, para inspeção e eventual aproveitamento na loja. |
 | `tools/make_system_icons.py` | Gera artes de sistemas/consoles herdadas, para inspeção e eventual aproveitamento. Usa `make_icons.py`. |
 | `tools/build.sh` | Empacota `game/` em `game.love`, monta a árvore `build/ports/`, atualiza manifesto completo e gera ZIP instalável. |
