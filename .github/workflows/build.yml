@@ -232,6 +232,14 @@ jobs:
               -o "$BASE"
             printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
             ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
+          elif [ "$STORE_VERSION" = "0.6.7-beta" ]; then
+            # O nome do launcher mudou. O ZIP anterior contem o launcher
+            # antigo; um incremental nao tem operacao segura de remocao.
+            # Os pacotes UPDATE e UPDATE_FULL desta versao sao completos.
+            # A 0.6.6-beta nao aceita o nome novo no seu validador: a
+            # migracao inicial precisa de instalacao manual do ZIP completo.
+            BASE_VERSION=""
+            ARGS=()
           else
             # Para as proximas versoes, a referencia e sempre a ultima Release
             # APROVADA no repositorio publico. Verifica SHA antes de comparar.
