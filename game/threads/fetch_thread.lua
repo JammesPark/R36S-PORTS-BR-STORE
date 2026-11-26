@@ -5,8 +5,8 @@
 -- =============================================================================
 require("love.timer")
 
-local fetch_sh = ...
-local REQ = love.thread.getChannel("hub_fetch_req")
+local fetch_sh, request_channel = ...
+local REQ = love.thread.getChannel(request_channel or "hub_fetch_req")
 local RES = love.thread.getChannel("hub_fetch_res")
 
 local function shq(s) return "'" .. tostring(s or ""):gsub("'", "'\\''") .. "'" end
@@ -52,7 +52,7 @@ while true do
     local size = fsize(tmp)
     local okres = (rc == 0 and size > 0)
     local reason = okres and "" or ("rc=" .. tostring(rc))
-    if okres and (req.kind == "cover" or req.kind == "cover_all") then
+    if okres and (req.kind == "cover" or req.kind == "cover_all" or req.kind == "theme_preview") then
       local h = read_head(tmp, 12)
       local is_png = h:sub(1, 8) == "\137PNG\r\n\26\n"
       local is_jpg = h:sub(1, 3) == "\255\216\255"
