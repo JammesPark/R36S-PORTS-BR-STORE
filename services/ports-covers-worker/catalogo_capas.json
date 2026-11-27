@@ -2,7 +2,7 @@
   "version": 1,
   "bucket": "r36s-ports-br-store-covers",
   "worker": "r36s-ports-br-covers",
-  "total": 104,
+  "total": 124,
   "covers": [
     {
       "id": "action-squad",
@@ -731,6 +731,146 @@
       "source": "https://archive.org/download/god-of-war-collection-v7-v1-8-0/God%20of%20War%20Collection%20V7%20v1.8.0.jpg",
       "key": "covers/god-of-war-collection-v7-v1-8-0_f9ead1f8.jpg",
       "ext": "jpg"
+    },
+    {
+      "id": "godstone",
+      "name": "Godstone",
+      "source": "https://archive.org/download/godstone/Godstone.png",
+      "key": "covers/godstone_550224a6.png",
+      "ext": "png"
+    },
+    {
+      "id": "gravity-circuit",
+      "name": "Gravity Circuit",
+      "source": "https://archive.org/download/gravity-circuit-1795734711/Gravity%20Circuit.png",
+      "key": "covers/gravity-circuit_8b779e60.png",
+      "ext": "png"
+    },
+    {
+      "id": "gravity-storm-first-mission",
+      "name": "Gravity Storm - First Mission",
+      "source": "https://archive.org/download/gravity-storm-first-mission/Gravity%20Storm%20-%20First%20Mission.png",
+      "key": "covers/gravity-storm-first-mission_42553b3a.png",
+      "ext": "png"
+    },
+    {
+      "id": "gunbrick-reloaded",
+      "name": "Gunbrick Reloaded",
+      "source": "https://archive.org/download/gunbrick-reloaded/Gunbrick%20Reloaded.png",
+      "key": "covers/gunbrick-reloaded_5941071e.png",
+      "ext": "png"
+    },
+    {
+      "id": "half-life-restored",
+      "name": "Half-Life - Restored",
+      "source": "https://archive.org/download/half-life-restored/Half-Life%20Restored.png",
+      "key": "covers/half-life-restored_cb4faaf4.png",
+      "ext": "png"
+    },
+    {
+      "id": "heart-of-darkness",
+      "name": "Heart of Darkness",
+      "source": "https://archive.org/download/heart-of-darkness-1795748943-1795749885/Heart%20of%20Darkness.png",
+      "key": "covers/heart-of-darkness_55e44622.png",
+      "ext": "png"
+    },
+    {
+      "id": "hexen-2-hexen-2-portal-of-praevus",
+      "name": "Hexen 2 + Hexen 2 - Portal of Praevus",
+      "source": "https://archive.org/download/hexen-2-hexen-2-portal-of-praevus/Hexen%202%20%2B%20Hexen%202%20-%20Portal%20of%20Praevus.png",
+      "key": "covers/hexen-2-hexen-2-portal-of-praevus_c82fd94e.png",
+      "ext": "png"
+    },
+    {
+      "id": "hiper-dbz",
+      "name": "Hiper DBZ",
+      "source": "https://archive.org/download/hiper-dbz/Hiper%20DBZ.png",
+      "key": "covers/hiper-dbz_5d187764.png",
+      "ext": "png"
+    },
+    {
+      "id": "hojiya",
+      "name": "Hojiya",
+      "source": "https://archive.org/download/hojiya/Hojiya.png",
+      "key": "covers/hojiya_935d47c8.png",
+      "ext": "png"
+    },
+    {
+      "id": "horizon-chase",
+      "name": "Horizon Chase",
+      "source": "https://archive.org/download/horizon-chase-1795752861/Horizon%20Chase.png",
+      "key": "covers/horizon-chase_b12de86e.png",
+      "ext": "png"
+    },
+    {
+      "id": "hyper-light-drifter",
+      "name": "Hyper Light Drifter",
+      "source": "https://archive.org/download/hyper-light-drifter-1795753884/Hyper%20Light%20Drifter.png",
+      "key": "covers/hyper-light-drifter_ebbc0b6e.png",
+      "ext": "png"
+    },
+    {
+      "id": "ice-rage",
+      "name": "Ice Rage",
+      "source": "https://archive.org/download/ice-rage/Ice%20Rage.png",
+      "key": "covers/ice-rage_f242e214.png",
+      "ext": "png"
+    },
+    {
+      "id": "into-the-breach",
+      "name": "Into The Breach",
+      "source": "https://archive.org/download/into-the-breach-1795757109/Into%20The%20Breach.png",
+      "key": "covers/into-the-breach_2a602648.png",
+      "ext": "png"
+    },
+    {
+      "id": "itta",
+      "name": "ITTA",
+      "source": "https://archive.org/download/itta-1795759366/ITTA.png",
+      "key": "covers/itta_12f2992b.png",
+      "ext": "png"
+    },
+    {
+      "id": "jazz2-resurrection",
+      "name": "Jazz2 - Resurrection",
+      "source": "https://archive.org/download/jazz2-resurrection/Jazz2%20-%20Resurrection.png",
+      "key": "covers/jazz2-resurrection_a4bbbc74.png",
+      "ext": "png"
+    },
+    {
+      "id": "jedi-academy",
+      "name": "Jedi Academy",
+      "source": "https://archive.org/download/jedi-academy-1795760839-1795762615/JediAcademy.png",
+      "key": "covers/jedi-academy_09d60b2f.png",
+      "ext": "png"
+    },
+    {
+      "id": "jedi-outcast",
+      "name": "Jedi Outcast",
+      "source": "https://archive.org/download/jedi-outcast/Jedi%20Outcast.png",
+      "key": "covers/jedi-outcast_752b1012.png",
+      "ext": "png"
+    },
+    {
+      "id": "l-abbaye-des-morts",
+      "name": "L'Abbaye des Morts",
+      "source": "https://archive.org/download/l-abbaye-des-morts/L%27Abbaye%20des%20Morts.png",
+      "key": "covers/l-abbaye-des-morts_b823ee65.png",
+      "ext": "png"
+    },
+    {
+      "id": "lego-racers",
+      "name": "LEGO Racers",
+      "source": "https://archive.org/download/lego-racers-1795778379/LEGO%20Racers.png",
+      "key": "covers/lego-racers_8b6d45ae.png",
+      "ext": "png"
+    },
+    {
+      "id": "limbo",
+      "name": "Limbo",
+      "source": "https://archive.org/download/limbo-1795778669/Limbo.png",
+      "key": "covers/limbo_ceaf3814.png",
+      "ext": "png"
     }
   ]
 }
