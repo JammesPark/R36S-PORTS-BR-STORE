@@ -18,13 +18,16 @@ from pathlib import Path
 
 CATALOG = Path("game/catalog/es_themes.json")
 DOWNLOAD = re.compile(
-    r"^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/archive/refs/heads/([A-Za-z0-9_./-]+)\.zip$"
+    r"^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/archive/(?:refs/heads/([A-Za-z0-9_./-]+)|HEAD)\.zip$"
 )
 ALLOWED = {"arkos", "darkos", "darkosre", "amberelec", "rocknix", "knulli", "jelos", "batocera"}
 STATES = {"testado", "compativel", "experimental"}
 
 def check_online(owner, repo, branch):
-    url = "https://api.github.com/repos/{}/{}/branches/{}".format(owner, repo, urllib.parse.quote(branch, safe=""))
+    if branch is None:
+        url = "https://api.github.com/repos/{}/{}".format(owner, repo)
+    else:
+        url = "https://api.github.com/repos/{}/{}/branches/{}".format(owner, repo, urllib.parse.quote(branch, safe=""))
     req = urllib.request.Request(url, headers={
         "Accept": "application/vnd.github+json",
         "User-Agent": "R36S-PORTS-BR-STORE-Experimental-Audit",
@@ -57,7 +60,7 @@ def audit(catalog, online=False):
             problems.append((ident, "link ZIP GitHub invalido ou nao suportado"))
         else:
             owner, repo, branch = match.groups()
-            if not branch or branch.startswith("/") or branch.endswith("/") or ".." in branch.split("/"):
+            if branch is not None and (branch.startswith("/") or branch.endswith("/") or ".." in branch.split("/")):
                 problems.append((ident, "branch insegura"))
             if item.get("project_url", "").rstrip("/").lower() != "https://github.com/{}/{}".format(owner, repo).lower():
                 problems.append((ident, "projeto e download divergentes"))
@@ -72,8 +75,10 @@ def audit(catalog, online=False):
             problems.append((ident, "ID duplicado"))
         seen.add(ident)
         compatibility = item.get("compat")
-        if not isinstance(compatibility, dict) or not compatibility:
-            problems.append((ident, "sem compatibilidade declarada"))
+        if not isinstance(compatibility, dict):
+            problems.append((ident, "campo compat deve ser um objeto"))
+        elif not compatibility:
+            warnings.append((ident, "compatibilidade nao verificada; instalacao bloqueada"))
         else:
             for os_id, state in compatibility.items():
                 if os_id not in ALLOWED or state not in STATES:
@@ -84,6 +89,8 @@ def audit(catalog, online=False):
             problems.append((ident, "SHA-256 malformado"))
         if not digest:
             warnings.append((ident, "sem SHA-256 no catalogo"))
+        if item.get("download_unavailable"):
+            warnings.append((ident, "link marcado indisponivel; instalacao bloqueada"))
         if not item.get("preview"):
             warnings.append((ident, "sem previa"))
     return problems, warnings, checks, statuses
