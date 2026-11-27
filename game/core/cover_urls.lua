@@ -1,12 +1,13 @@
--- R36SPORTSBR STORE: 120 URLs confirmadas no Cloudflare R2.
--- Apenas catalogo proprio; catalogo Lira e 4 fontes indisponiveis sao preservados.
--- Fonte: services/ports-covers-worker/catalogo_capas.json (branch experimental).
+-- R36SPORTSBR STORE: 134 capas verificadas no Cloudflare R2.
+-- Apenas catalogo proprio; Lira e 4 fontes pendentes continuam intactos.
+-- Fonte: services/ports-covers-worker/catalogo_capas.json (experimental).
 -- Base GPL-3.0: R36S PORT HUB, por Lag do Lira.
 local M = {}
 local LINKS = {
   ["https://archive.org/download/action-squad-1795482224/Action%20Squad.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/action-squad_8a5d57e5.png",
   ["https://archive.org/download/alice-in-clicheland-1795483869/Alice%20In%20Clicheland.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/alice-in-clicheland_ed0c2aa9.png",
   ["https://archive.org/download/alien-shooter-1795484170/Alien%20Shooter.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/alien-shooter_3274f969.png",
+  ["https://archive.org/download/am2r-1795485521/AM2R.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/am2r_eb4c2880.png",
   ["https://archive.org/download/animal-crossing-1795486035/Animal%20Crossing.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/animal-crossing_49388d25.png",
   ["https://archive.org/download/apple-rabble-dazzle/Apple%20Rabble%20Dazzle.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/apple-rabble-dazzle_0de96050.png",
   ["https://archive.org/download/aquaria-1795486504/Aquaria.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/aquaria_fbe1a0e6.png",
@@ -93,39 +94,52 @@ local LINKS = {
   ["https://archive.org/download/farm-keeper/Farm%20Keeper.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/farm-keeper_6f5988f8.png",
   ["https://archive.org/download/fatebreak/Fatebreak.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/fatebreak_6b2436ea.png",
   ["https://archive.org/download/fez-1795550652/Fez.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/fez_ab332444.png",
+  ["https://archive.org/download/final-fight-lns-ultimate/Final%20Fight%20-%20LNS%20Ultimate.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/final-fight-lns-ultimate_2834788c.png",
   ["https://archive.org/download/finding-paradise-1795561067/Finding%20Paradise.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/finding-paradise_11738f60.png",
   ["https://archive.org/download/flappy-bird-1795562373/Flappy%20Bird.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/flappy-bird_645abccb.png",
+  ["https://archive.org/download/flatout2-1795715335/FlatOut2.jpg"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/flatout2_724054f9.jpg",
   ["https://archive.org/download/flinthook/Flinthook.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/flinthook_30ba987c.png",
   ["https://archive.org/download/forager-1795718874/Forager.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/forager_142953f2.png",
   ["https://archive.org/download/freeciv-1795719737/FreeCiv.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/freeciv_e53d87ed.png",
   ["https://archive.org/download/freedom-planet-1795720037/Freedom%20Planet.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/freedom-planet_5b33e696.png",
   ["https://archive.org/download/friday-night-funkin-1795722175/Friday%20Night%20Funkin.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/friday-night-funkin_d0a5abcb.png",
   ["https://archive.org/download/gato-roboto-1795722580/Gato%20Roboto.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gato-roboto_81aad32f.png",
+  ["https://archive.org/download/gauge-of-rage/Gauge%20Of%20Rage.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gauge-of-rage_1c3e9cc2.png",
   ["https://archive.org/download/geometry-dash-1795723343/Geometry%20Dash.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/geometry-dash_f9ec0b25.png",
   ["https://archive.org/download/glass-moon/Glass%20Moon.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/glass-moon_b87d8cba.png",
   ["https://archive.org/download/god-of-war-collection-v7-v1-8-0/God%20of%20War%20Collection%20V7%20v1.8.0.jpg"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/god-of-war-collection-v7-v1-8-0_f9ead1f8.jpg",
   ["https://archive.org/download/godstone/Godstone.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/godstone_550224a6.png",
   ["https://archive.org/download/gravity-circuit-1795734711/Gravity%20Circuit.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gravity-circuit_8b779e60.png",
   ["https://archive.org/download/gravity-storm-first-mission/Gravity%20Storm%20-%20First%20Mission.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gravity-storm-first-mission_42553b3a.png",
+  ["https://archive.org/download/guitar-nix/GuitarNix.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/guitar-nix_d9ccea83.png",
   ["https://archive.org/download/gunbrick-reloaded/Gunbrick%20Reloaded.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gunbrick-reloaded_5941071e.png",
   ["https://archive.org/download/half-life-restored/Half-Life%20Restored.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/half-life-restored_cb4faaf4.png",
+  ["https://archive.org/download/half-life-2-ep1-ep2-lost-portal-dublado-hf2-ep1-lost-e-portal/Half-Life%202%20-%20EP1%2C%20EP2%2C%20Lost%20%2B%20Portal%20%28%20DUBLADO%20HF2%2C%20EP1%2C%20LOST%20E%20PORTAL%20%29.jpg"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/half-life-2-ep1-ep2-lost-portal_e7ed0ceb.jpg",
+  ["https://archive.org/download/hammerwatch/Hammerwatch.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hammerwatch_43d37602.png",
   ["https://archive.org/download/heart-of-darkness-1795748943-1795749885/Heart%20of%20Darkness.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/heart-of-darkness_55e44622.png",
   ["https://archive.org/download/hexen-2-hexen-2-portal-of-praevus/Hexen%202%20%2B%20Hexen%202%20-%20Portal%20of%20Praevus.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hexen-2-hexen-2-portal-of-praevus_c82fd94e.png",
   ["https://archive.org/download/hiper-dbz/Hiper%20DBZ.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hiper-dbz_5d187764.png",
   ["https://archive.org/download/hojiya/Hojiya.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hojiya_935d47c8.png",
   ["https://archive.org/download/horizon-chase-1795752861/Horizon%20Chase.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/horizon-chase_b12de86e.png",
+  ["https://archive.org/download/humming-out/Humming%20Out.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/humming-out_9e8a0ece.png",
   ["https://archive.org/download/hyper-light-drifter-1795753884/Hyper%20Light%20Drifter.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hyper-light-drifter_ebbc0b6e.png",
   ["https://archive.org/download/ice-rage/Ice%20Rage.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/ice-rage_f242e214.png",
+  ["https://archive.org/download/iconoclasts-1795755603/Iconoclasts.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/iconoclasts_a3071ae1.png",
   ["https://archive.org/download/into-the-breach-1795757109/Into%20The%20Breach.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/into-the-breach_2a602648.png",
+  ["https://archive.org/download/isles-of-sea-and-sky/Isles%20of%20Sea%20and%20Sky.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/isles-of-sea-and-sky_72fdf600.png",
   ["https://archive.org/download/itta-1795759366/ITTA.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/itta_12f2992b.png",
   ["https://archive.org/download/jazz2-resurrection/Jazz2%20-%20Resurrection.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/jazz2-resurrection_a4bbbc74.png",
   ["https://archive.org/download/jedi-academy-1795760839-1795762615/JediAcademy.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/jedi-academy_09d60b2f.png",
   ["https://archive.org/download/jedi-outcast/Jedi%20Outcast.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/jedi-outcast_752b1012.png",
   ["https://archive.org/download/l-abbaye-des-morts/L%27Abbaye%20des%20Morts.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/l-abbaye-des-morts_b823ee65.png",
+  ["https://archive.org/download/la-mulana-1795777756/La-Mulana.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/la-mulana_afd3fd5a.png",
+  ["https://archive.org/download/lasagna-boy-classic/Lasagna%20Boy%20Classic.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/lasagna-boy-classic_0302b38e.png",
   ["https://archive.org/download/lego-racers-1795778379/LEGO%20Racers.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/lego-racers_8b6d45ae.png",
   ["https://archive.org/download/limbo-1795778669/Limbo.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/limbo_ceaf3814.png",
+  ["https://archive.org/download/lisa-the-bashful/LISA%20-%20The%20Bashful.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/lisa-the-bashful_7be9b91a.png",
+  ["https://archive.org/download/lisa-the-hopeful/LISA%20-%20The%20Hopeful.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/lisa-the-hopeful_5d3cd436.png",
 }
-M.count = 120
+M.count = 134
 function M.rewrite(url, source)
   if source ~= "r36sbr" or type(url) ~= "string" then return url end
   return LINKS[url] or url
