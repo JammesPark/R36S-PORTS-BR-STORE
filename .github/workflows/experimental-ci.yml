@@ -40,6 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           luajit tools/tests/test_covers_experimental.lua
+          luajit tools/tests/test_cover_redirect.lua
       - name: Compilar e validar pacote para teste (sem publicar)
         shell: bash
         run: |
