@@ -1,0 +1,55 @@
+name: Experimental - validar capas e gerar ZIP local (sem OTA)
+on:
+  push:
+    branches: [experimental]
+    paths:
+      - 'game/**'
+      - 'tools/**'
+      - 'r36sportsbrstore/**'
+      - 'R36S PORTS BR STORE.sh'
+      - '.github/workflows/experimental-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar-experimental:
+    if: github.ref == 'refs/heads/experimental'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout isolado da Experimental
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalar validador Lua
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit
+      - name: Conferir sintaxe Lua e requisitos
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f game/main.lua
+          test -f game/core/covers.lua
+          grep -q "Lag do Lira" NOTICE.md
+          python3 tools/version.py check
+          find game -type f -name '*.lua' -print0 | while IFS= read -r -d '' file; do luajit -b "$file" /dev/null; done
+      - name: Testes de cache e recuperação das capas
+        shell: bash
+        run: |
+          set -euo pipefail
+          luajit tools/tests/test_covers_experimental.lua
+      - name: Compilar e validar pacote para teste (sem publicar)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/build.sh
+          version="$(python3 tools/version.py get)"
+          zip="build/R36SPORTSBR_STORE_${version}.zip"
+          unzip -tq "$zip"
+          unzip -p "$zip" r36sportsbrstore/game.love > /tmp/experimental-game.love
+          unzip -tq /tmp/experimental-game.love
+          echo "BUILD EXPERIMENTAL VALIDADA: $(sha256sum "$zip")"
+          echo "Artefato mantido somente no runner; nao enviado para OTA ou Release."
+# Sem upload-artifact devido a quota e sem publicacao automatica de Releases.
