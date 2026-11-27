@@ -14,8 +14,10 @@ local Covers = require("core.covers")
 local OS = require("core.osdetect")
 local ES = require("core.esthemes")
 local Downloads = require("core.downloads")
+local ThemeFavorites = require("core.theme_favorites")
 local Gal = require("core.esgallery")
 local SIZE_FILE = "es_theme_size.txt"
+local SEARCH_KEYS={"A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","0","1","2","3","4","5","6","7","8","9"," ","-","<","OK"}
 local lg = love.graphics
 
 local S = {}
@@ -27,6 +29,7 @@ local FILTERS = {
   { id = "recent", label = L("Recentes") }, { id = "light", label = L("Leves") },
   { id = "full", label = L("Completos") }, { id = "installed", label = L("Instalados") },
   { id = "collections", label = L("Coleções") },
+  { id = "favorites", label = L("Favoritos") },
 }
 local RES_LABEL = { yes = L("FUNCIONA"), untested = L("NÃO TESTADO"), no = L("NÃO FUNCIONA") }
 local RES_COLOR = { yes = "green", untested = "yellow", no = "red" }
@@ -38,6 +41,9 @@ function S:enter(params)
   self.install_revision = ES.install_revision or 0
   self.update_revision = ES.update_revision or 0
   self.only_updates = params and params.updates == true or false
+  self.query = ""
+  self.searchbox = nil
+  self.favorites = ThemeFavorites.load()
   self.os = OS.detect()
   self.os_id = self.os.confirmed and self.os.id or nil
   self.manual = false
@@ -113,6 +119,16 @@ function S:leave() Covers.reset_pending() end
 --- res do tema no tamanho de tela escolhido: "yes" | "untested" | "no"
 function S:res_of(th) return (th.res or {})[self.size] or "untested" end
 
+function S:is_favorite(th)
+  return ThemeFavorites.is_favorite(self.favorites or {},th)
+end
+function S:favorite(th)
+  if not th then return end
+  local chosen=ThemeFavorites.toggle(self.favorites,th)
+  App.toast(chosen and L("Tema adicionado aos favoritos.") or L("Tema removido dos favoritos."),"info")
+  self:refresh()
+end
+
 function S:refresh()
   if self.only_updates then
     local list={}
@@ -120,8 +136,8 @@ function S:refresh()
       if not self.os_id or (th.compat or {})[self.os_id] then list[#list+1]=th end
     end
     table.sort(list,function(a,b)return a.name:lower()<b.name:lower() end)
-    self.items,self.base_n=list,#list
-    self.msg=#list==0 and L("Nenhuma atualização verificada. L2 para conferir novamente.") or nil
+    self.items,self.base_n=ThemeFavorites.search(list,self.query),#list
+    self.msg=#self.items==0 and L("Nenhuma atualização encontrada para a pesquisa.") or nil
     self.sel=U.clamp(self.sel,1,math.max(1,#list))
     return
   end
@@ -155,6 +171,16 @@ function S:refresh()
     local w = f == "light" and "leve" or "completo"
     for _, t in ipairs(base) do if t.weight == w then list[#list + 1] = t end end
     if #list == 0 then msg = L("Nenhum tema classificado como ") .. w .. L(" para este sistema.") end
+  elseif f == "favorites" then
+    for _,t in ipairs(ES.for_os(self.os_id)) do
+      if self:is_favorite(t) then list[#list+1]=t end
+    end
+    for _,loc in ipairs(ES.local_only or {}) do
+      local item=self:local_item(loc)
+      if self:is_favorite(item) then list[#list+1]=item end
+    end
+    table.sort(list,function(a,b)return a.name:lower()<b.name:lower() end)
+    if #list==0 then msg=L("Nenhum tema favorito. L2 > Favoritar para marcar.") end
   elseif f == "installed" then
     -- todos os temas que existem no console (catalogo + os que so existem aqui)
     for _, t in ipairs(ES.themes) do if ES.local_for(t) then list[#list + 1] = t end end
@@ -169,8 +195,9 @@ function S:refresh()
         or L("Nenhum tema encontrado nas pastas de temas do console.")
     end
   end
-  self.items, self.msg = list, msg
-  self.sel = U.clamp(self.sel, 1, math.max(1, #list))
+  self.items=ThemeFavorites.search(list,self.query)
+  self.msg=(#self.items==0 and (self.query~="" and L("Nenhum tema encontrado para a pesquisa.") or msg)) or nil
+  self.sel = U.clamp(self.sel, 1, math.max(1, #self.items))
 end
 
 -- ---------------------------------------------------------------------------
@@ -305,19 +332,23 @@ function S:draw()
   local cnt = L("Tela ") .. self.size .. "  •  " .. (self.base_n or 0) .. L(" temas  •  ") .. nloc .. L(" no console")
   G.text(T.f.small, cnt, T.W - 24 - T.f.small:getWidth(cnt), 54, T.c.dim)
 
-  -- filtros (letra menor se nao couberem na largura da tela, ex.: russo)
-  local I18N = require("lib.i18n")
-  local ff, pad = T.f.bodyb, 18
-  local total = 0
-  for _, f in ipairs(FILTERS) do total = total + ff:getWidth(I18N.tr(f.label)) + pad + 5 end
-  if total > T.W - 24 then ff, pad = T.f.small, 12 end
-  local fx = 12
-  for i, f in ipairs(FILTERS) do
-    local tw = ff:getWidth(I18N.tr(f.label)) + pad
-    local on = i == self.filter
-    G.rect(fx, 82, tw, 24, on and T.c.accent or T.c.bg2, 12)
-    G.text(ff, f.label, fx, ff == T.f.small and 88 or 85, on and T.c.bg0 or T.c.dim, "center", tw)
-    fx = fx + tw + 5
+  -- Quatro abas por vez evitam corte em 640x480 (incluindo idiomas longos).
+  -- L1/R1 percorre todas as oito categorias sem perder selecao.
+  local TAB_VISIBLE=4
+  local start=math.max(1,math.min(#FILTERS-TAB_VISIBLE+1,self.filter-1))
+  local tw=math.floor((T.W-24-18)/TAB_VISIBLE)
+  for slot=0,TAB_VISIBLE-1 do
+    local i=start+slot
+    local f=FILTERS[i]
+    if f then
+      local x=12+slot*(tw+6)
+      local on=i==self.filter and not self.only_updates
+      G.rect(x,82,tw,24,on and T.c.accent or T.c.bg2,8)
+      G.text_fit(T.f.small,f.label,x+5,87,tw-10,on and T.c.bg0 or T.c.dim)
+    end
+  end
+  if self.only_updates then
+    G.text_fit(T.f.small,L("Somente atualizacoes"),T.W-205,54,180,T.c.yellow)
   end
 
   -- lista
@@ -339,6 +370,9 @@ function S:draw()
     local ft, fs, ty, sy = G.row_fonts(ROW_H - 4, 2, 19)
     G.text_fit(ft, th.name, LIST_X + 14, y + ty, LIST_W - 120, on and T.c.text or T.c.dim)
     G.text_fit(fs, th.author or "", LIST_X + 14, y + sy, LIST_W - 120, T.c.faint)
+    if self:is_favorite(th) then
+      G.text(T.f.pix8,"FAV",LIST_X+LIST_W-50,y+29,T.c.yellow)
+    end
     if th.is_local then
       local o = ES.ORIGIN[th.loc.origin] or "?"
       local ot = I18N.upper(I18N.tr(o))
@@ -388,7 +422,7 @@ function S:draw()
     G.text_fit(T.f.small, info, px + 12, y, pw - 24, T.c.dim)
   end
 
-  local hints = { { "l1", L("Filtro") }, { "l2", L("Atualizações") } }
+  local hints = { { "l1", L("Filtro") }, { "l2", L("Opções") } }
   if th then hints[#hints + 1] = { "a", L("Visualizar") } end
   if th and not th.is_local and not loc_of(th) then hints[#hints + 1] = { "x", L("Instalar") } end
   if th and loc_of(th) and ES.can_remove(loc_of(th)) then hints[#hints + 1] = { "y", L("Remover") } end
@@ -398,6 +432,7 @@ function S:draw()
 
   if self.view then self:draw_view() end
   if self.picker then self:draw_picker() end
+  if self.searchbox then self:draw_searchbox() end
   -- Downloads de temas seguem na Central sem sobrepor esta tela.
 end
 
@@ -638,6 +673,55 @@ function S:update_all_themes()
     end},{label=L("CANCELAR")}},sel=2})
 end
 
+function S:options_menu()
+  local th=(self.items or {})[self.sel]
+  App.show_dialog({title=L("Opções da Temas Store"),kind="info",
+    body=(self.query~="" and (L("Pesquisa: ")..self.query.."\\n") or "")
+      ..L("Pesquisar, favoritar ou conferir atualizações sem interromper downloads."),
+    buttons={
+      {label=L("PESQUISAR"),fn=function()self.searchbox={q="",sel=1} end},
+      {label=th and (self:is_favorite(th) and L("DESFAVORITAR") or L("FAVORITAR")) or L("FAVORITAR"),
+        fn=function()if th then self:favorite(th) end end},
+      {label=L("ATUALIZAÇÕES"),fn=function()self:updates_menu() end},
+      {label=L("VOLTAR")},
+    },sel=1})
+end
+function S:draw_searchbox()
+  local q=self.searchbox
+  G.rect(0,0,T.W,T.H,T.c.black,0,0.8)
+  local x,y,w,h=30,65,T.W-60,350
+  G.panel(x,y,w,h,{bg=T.c.bg1,border=T.c.accent})
+  G.text(T.f.h3,L("Pesquisar temas"),x+12,y+10,T.c.text)
+  G.text_fit(T.f.bodyb,q.q=="" and L("Digite o nome do tema") or q.q,x+12,y+48,w-24,T.c.text)
+  local keyw=(w-24)/10
+  for i,k in ipairs(SEARCH_KEYS) do
+    local xx=x+12+((i-1)%10)*keyw
+    local yy=y+82+math.floor((i-1)/10)*43
+    G.rect(xx,yy,keyw-3,37,i==q.sel and T.c.accent or T.c.bg2,4)
+    G.text(T.f.bodyb,k==" " and "_" or k,xx,yy+8,
+      i==q.sel and T.c.bg0 or T.c.text,"center",keyw-3)
+  end
+  G.text(T.f.small,L("A Digitar • B Voltar • OK Pesquisar"),x+12,y+h-34,T.c.dim)
+end
+function S:search_action(act)
+  local q=self.searchbox
+  if act=="b" then self.searchbox=nil;return end
+  if act=="left" then q.sel=(q.sel-2)%#SEARCH_KEYS+1
+  elseif act=="right" then q.sel=q.sel%#SEARCH_KEYS+1
+  elseif act=="up" then q.sel=(q.sel-11)%#SEARCH_KEYS+1
+  elseif act=="down" then q.sel=(q.sel+9)%#SEARCH_KEYS+1
+  elseif act=="a" then
+    local key=SEARCH_KEYS[q.sel]
+    if key=="OK" then
+      self.query=q.q
+      self.searchbox=nil
+      self.sel,self.scroll=1,0
+      self:refresh()
+    elseif key=="<" then q.q=q.q:sub(1,-2)
+    elseif #q.q<48 then q.q=q.q..key end
+  end
+end
+
 function S:updates_menu()
   local n=#ES.update_list()
   App.show_dialog({title=L("Atualizações de temas"),kind="info",
@@ -670,6 +754,7 @@ function S:update()
 end
 
 function S:action(act)
+  if self.searchbox then self:search_action(act);return end
   if self.picker and (act == "left" or act == "right") then
     self.picker.tab = self.picker.tab == 1 and 2 or 1
     return
@@ -737,7 +822,7 @@ function S:action(act)
     self.sel, self.scroll = 1, 0
     Covers.reset_pending()
     self:refresh()
-  elseif act == "l2" then self:updates_menu()
+  elseif act == "l2" then self:options_menu()
   elseif act == "select" then self:open_picker()
   elseif act == "a" and th then self.view = { theme = th, btn = 1 }
   elseif act == "x" and th then self:ask_install(th)
