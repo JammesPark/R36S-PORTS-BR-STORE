@@ -61,22 +61,5 @@ jobs:
           unzip -tq /tmp/experimental-game.love
           echo "BUILD EXPERIMENTAL VALIDADA: $(sha256sum "$zip")"
           echo "ZIP de teste gerado; nenhuma publicacao de OTA ou Release."
-      - name: Disponibilizar ZIP experimental privado por 1 dia
-        id: upload-experimental
-        uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: R36SPORTSBR-STORE-EXPERIMENTAL
-          path: build/R36SPORTSBR_STORE_*.zip
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-      - name: Informar disponibilidade do download
-        shell: bash
-        run: |
-          if [ "${{ steps.upload-experimental.outcome }}" = "success" ]; then
-            echo "ZIP disponivel somente nos artefatos da execucao privada."
-          else
-            echo "::warning::Falha ao enviar artefato (possivel quota GitHub Actions). ZIP validado no runner, mas sem download."
-          fi
+          echo "ZIP gerado e validado. Para distribuicao privada, execute o workflow manual experimental-private-release.yml."
 # Nenhuma Release e nenhuma OTA sao publicadas por este workflow.
