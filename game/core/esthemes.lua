@@ -360,7 +360,8 @@ function M.update_list()
   local result={}
   for _,th in ipairs(M.themes or {}) do
     local loc=M.local_for(th)
-    if loc and loc.origin~="firmware" and M.update_available(th,loc) then
+    if loc and loc.origin~="firmware" and not th.download_unavailable
+        and M.update_available(th,loc) then
       result[#result+1]=th
     end
   end
