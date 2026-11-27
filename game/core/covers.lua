@@ -109,15 +109,25 @@ function Covers.get(p)
 
   if Covers.online==false then return nil end
   Covers.state[key] = "loading"
-  Fetcher.get("cover", p.cover, Covers.abs_dir .. "/" .. file_name(p), function(ok, _, reason)
+  local out = Covers.abs_dir .. "/" .. file_name(p)
+  local function completed(ok, reason, fallback)
     if ok then
       Covers.state[key] = "disk"
       ready(key)
     elseif reason == "cancelado" then
       Covers.state[key] = nil
+    elseif not fallback and type(p.cover_archive) == "string"
+        and p.cover_archive ~= "" and p.cover_archive ~= p.cover then
+      -- Nao perder a capa por falha temporaria no Worker: tenta o Archive uma vez.
+      Fetcher.get("cover", p.cover_archive, out, function(ok2, _, reason2)
+        completed(ok2, reason2, true)
+      end)
     else
       failed(key, reason)
     end
+  end
+  Fetcher.get("cover", p.cover, out, function(ok, _, reason)
+    completed(ok, reason, false)
   end)
   return nil
 end
