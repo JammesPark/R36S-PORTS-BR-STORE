@@ -1,11 +1,10 @@
--- R36SPORTSBR STORE: URLs de capas oficiais no R2, exclusivamente para o catalogo proprio.
--- Outros catalogos, temas e URLs novas continuam intactos.
--- Worker de origem: services/ports-covers-worker/src/index.js (branch experimental).
--- Base do projeto: R36S PORT HUB, por Lag do Lira (GPL-3.0).
+-- R36SPORTSBR STORE: apenas URLs das 100 capas verificadas no R2.
+-- Exclusivo do catalogo proprio; Lira e novas URLs continuam intactos.
+-- Fonte: services/ports-covers-worker/catalogo_capas.json (branch experimental).
+-- Base GPL-3.0: R36S PORT HUB, por Lag do Lira.
 local M = {}
 local LINKS = {
   ["https://archive.org/download/action-squad-1795482224/Action%20Squad.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/action-squad_8a5d57e5.png",
-  ["https://archive.org/download/aestheta/Aestheta.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/aestheta_991213be.png",
   ["https://archive.org/download/alice-in-clicheland-1795483869/Alice%20In%20Clicheland.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/alice-in-clicheland_ed0c2aa9.png",
   ["https://archive.org/download/alien-shooter-1795484170/Alien%20Shooter.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/alien-shooter_3274f969.png",
   ["https://archive.org/download/animal-crossing-1795486035/Animal%20Crossing.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/animal-crossing_49388d25.png",
@@ -63,8 +62,6 @@ local LINKS = {
   ["https://archive.org/download/deep-rune/Deep%20Rune.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/deep-rune_b7e26ce4.png",
   ["https://archive.org/download/deirdre-1795525407/Deirdre.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/deirdre_d5083c78.png",
   ["https://archive.org/download/deltarune-1795525956/Deltarune.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/deltarune_1d2b360b.png",
-  ["https://archive.org/download/descent-1795118297/Descent.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/descent-1795118297_0b4d64ab.png",
-  ["https://archive.org/download/descent-1795118971/Descent.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/descent-1795118971_2f86b8aa.png",
   ["https://archive.org/download/descent-1795527815/Descent.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/descent-1795527815_a5375bcb.png",
   ["https://archive.org/download/descent-2-1795526639/Descent%202.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/descent-2_3dcdd266.png",
   ["https://archive.org/download/descent-3/Descent%203.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/descent-3_63975c46.png",
@@ -108,7 +105,7 @@ local LINKS = {
   ["https://archive.org/download/glass-moon/Glass%20Moon.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/glass-moon_b87d8cba.png",
   ["https://archive.org/download/god-of-war-collection-v7-v1-8-0/God%20of%20War%20Collection%20V7%20v1.8.0.jpg"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/god-of-war-collection-v7-v1-8-0_f9ead1f8.jpg",
 }
-M.count = 103
+M.count = 100
 function M.rewrite(url, source)
   if source ~= "r36sbr" or type(url) ~= "string" then return url end
   return LINKS[url] or url
