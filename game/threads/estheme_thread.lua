@@ -85,16 +85,10 @@ local function run()
 
   -- 3) conteudo seguro: nada fora da pasta (ZIP Slip) e nenhum link simbolico
   local names = capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
-  local tops, n = {}, 0
-  for name in names:gmatch("[^\n]+") do
-    n = n + 1
-    if name:sub(1, 1) == "/" or name:find("\\", 1, true) or name == ".." or name:match("^%.%./")
-        or name:find("/%.%./") or name:match("/%.%.$") then
-      fail(L("O ZIP tem um caminho inseguro (") .. name .. L("). Instalação recusada."))
-    end
-    tops[name:match("^([^/]+)") or name] = true
+  local tops, reason = require("core.theme_archive_safety").check_names(names)
+  if not tops then
+    fail(L("O ZIP contém entradas inválidas ou duplicadas (") .. tostring(reason) .. L("). Instalação recusada."))
   end
-  if n == 0 then fail(L("O ZIP está vazio.")) end
   for line in capture("unzip -Z " .. shq(ZIP) .. " 2>/dev/null"):gmatch("[^\n]+") do
     if line:match("^l[rwx%-]") then fail(L("O ZIP contém links simbólicos. Instalação recusada.")) end
   end
@@ -109,7 +103,7 @@ local function run()
   -- 5) extrair na pasta temporaria
   OUT:push({ t = "phase", phase = "extract" })
   local h = capture("unzip -o -q " .. shq(ZIP) .. " -d " .. shq(STAGE) .. " >/dev/null 2>&1; echo $?")
-  if (tonumber(h:match("%d+") or "9") or 9) > 1 then fail(L("Falha ao extrair o tema (arquivo corrompido ou cartão cheio).")) end
+  if (tonumber(h:match("%d+") or "9") or 9) ~= 0 then fail(L("Falha ao extrair o tema (arquivo corrompido ou cartão cheio).")) end
   local count = 0
   for _ in pairs(tops) do count = count + 1 end
   local root = STAGE
