@@ -519,9 +519,13 @@ function S:ask_install(th, force)
   body = body .. L("\n\nO tema sera adicionado a Central de Downloads e instalado em segundo plano. Nao sera aplicado automaticamente.")
   App.show_dialog({ title = L("Baixar e instalar tema?"), kind = st == "experimental" and "warn" or "info", body = body,
     buttons = { { label = L("INSTALAR"), fn = function()
-      local ok, e = Downloads.enqueue_theme(th, dir, self.os_id, folder)
-      if ok then App.toast(th.name .. L(" adicionado a Central de Downloads."), "info")
-      else App.toast(e or L("Falha ao adicionar tema a fila."), "error") end
+      ES.queue_install(th,dir,self.os_id,folder,function(ok,e)
+        if ok then
+          App.toast(th.name .. L(" adicionado a Central de Downloads."),"info")
+        else
+          App.toast(e or L("Falha ao adicionar tema a fila."),"error")
+        end
+      end)
     end }, { label = L("CANCELAR") } }, sel = 2 })
 end
 
