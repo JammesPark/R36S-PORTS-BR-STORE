@@ -1175,6 +1175,52 @@ function love.update(dt)
   Update.update()
   UpdMgr.update()
   maybe_show_update_popup()
+
+  -- Avisos de temas separados da OTA do aplicativo. Verifica apenas temas
+  -- instalados e somente uma vez por sessao, quando o console tem rede.
+  local cur_theme_screen=App.current()
+  if not App.itest and not App.autotest and cur_theme_screen
+      and cur_theme_screen.name=="menu" and not App.theme_update_started
+      and not Downloads.active() and Downloads.waiting_count()==0 and not App.dialog then
+    local net=require("core.net").current()
+    if net and net.connected then
+      local osinfo=require("core.osdetect").detect()
+      if osinfo.confirmed then
+        App.theme_update_started=true
+        local ES=require("core.esthemes")
+        ES.load(function()
+          local sys=ES.systems[osinfo.id] or {}
+          ES.scan(osinfo.id,sys.themes_dir or "/roms/themes")
+          if not ES.last_check or os.time()-ES.last_check>=1800 then
+            ES.check_updates(false)
+          end
+        end)
+      end
+    end
+  end
+  local ES=package.loaded["core.esthemes"]
+  if ES and ES.notice_count and not App.theme_notice_seen and not App.dialog
+      and not App.itest and not App.autotest and not Downloads.active()
+      and Downloads.waiting_count()==0 and cur_theme_screen
+      and (cur_theme_screen.name=="menu"
+        or (cur_theme_screen.name=="esthemes"
+          and not cur_theme_screen.view and not cur_theme_screen.picker)) then
+    local count=#ES.update_list()
+    if count>0 then
+      App.theme_notice_seen=true
+      App.show_dialog({title=L("ATUALIZAÇÕES DE TEMAS"),kind="info",
+        body=tostring(count)..L(" tema(s) instalado(s) com atualização verificada disponível."),
+        buttons={{label=L("VER ATUALIZAÇÕES"),fn=function()
+          local screen=App.current()
+          if screen and screen.name=="esthemes" then
+            screen.only_updates=true
+            screen.sel,screen.scroll=1,0
+            screen:refresh()
+          else App.push("esthemes",{updates=true}) end
+        end},{label=L("AGORA NÃO")}},sel=2})
+    end
+  end
+
   -- confirmacao vencida (a thread nega sozinha em 60 s): fecha o dialogo
   if App.dialog and App.dialog.ftp_confirm then
     local alive = false
