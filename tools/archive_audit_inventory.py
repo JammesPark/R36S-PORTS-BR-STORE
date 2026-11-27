@@ -14,7 +14,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-CATALOG = Path(__file__).resolve().parents[2] / "game/catalog/catalog.json"
+CATALOG = Path(__file__).resolve().parents[1] / "game/catalog/catalog.json"
 AGENT = "R36SPORTSBR-STORE-ArchiveAudit/1.0"
 TIMEOUT = 35
 
