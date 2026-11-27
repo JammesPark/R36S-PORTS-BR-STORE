@@ -1,4 +1,4 @@
-name: Experimental - verificar e armazenar 104 capas no R2
+name: Experimental - verificar e armazenar capas no R2
 on:
   push:
     branches: [experimental]
@@ -24,5 +24,5 @@ jobs:
         run: |
           set -euo pipefail
           python3 services/ports-covers-worker/tools/warm_covers.py
-# ATENCAO: Este job so realiza GET das 104 URLs fixas do Worker.
+# ATENCAO: Este job so realiza GET das 124 URLs fixas do Worker.
 # Nenhum token e compartilhado; nenhuma release nem OTA e publicada.
