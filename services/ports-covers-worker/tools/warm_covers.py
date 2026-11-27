@@ -105,16 +105,14 @@ def main():
         by_key={x["key"]: x for x in covers}
         with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
             list(pool.map(investigate,(by_key[k] for k in failed)))
-        # As quatro origens com HTTP 403 ja estao documentadas e nao devem
-        # bloquear a publicacao do codigo experimental com 100 capas validas.
+        # As duas origens com HTTP 403 ja estao documentadas e nao devem
+        # bloquear a publicacao do codigo experimental com as capas validas.
         known_unavailable = {
             "covers/aestheta_991213be.png",
-            "covers/descent-1795118297_0b4d64ab.png",
-            "covers/descent-1795118971_2f86b8aa.png",
             "covers/farming-simulator-14_66ed3e23.webp",
         }
         if successes == len(covers) - len(known_unavailable) and set(failed) == known_unavailable:
-            print(f"PARTIAL SUCCESS: {successes}/{len(covers)} covers stored; 4 original Archive URLs need repair.")
+            print(f"PARTIAL SUCCESS: {successes}/{len(covers)} covers stored; 2 original Archive URLs need repair.")
             return 0
         return 1
     print("All covers are reachable and have valid image signatures.")
