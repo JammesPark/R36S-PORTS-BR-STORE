@@ -579,6 +579,9 @@ function S:ask_install(th, force)
   elseif U.exec_ok("test -e " .. U.shq(dir .. "/" .. folder)) then
     body = body .. L("\n\nJá existe uma pasta com esse nome. Ela será guardada como backup antes da troca.")
   end
+  if self.manual and self.os.confirmed and self.os.id ~= self.os_id then
+    body = body .. L("\n\nAtenção: o sistema selecionado é diferente do sistema detectado no console. Confirme o destino antes de instalar.")
+  end
   if st == "experimental" then body = body .. L("\n\nAtenção: tema EXPERIMENTAL neste sistema (ainda não confirmado).") end
   local r = self:res_of(th)
   if r ~= "yes" then body = body .. string.format(L("\n\nA galeria não confirma este tema em %s: pode ficar cortado ou esticado."), self.size) end
@@ -816,7 +819,8 @@ function S:action(act)
       self.os_id = id
       self.picker = nil
       self.sel, self.scroll = 1, 0
-      self:refresh()
+      -- O inventario de temas precisa refletir o sistema recem-selecionado.
+      self:rescan()
     elseif act == "b" then
       self.picker = nil
       if not self.os_id then App.pop() end
