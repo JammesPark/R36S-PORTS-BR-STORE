@@ -269,20 +269,141 @@ M.STATE_SHORT = { active = L("ATIVO"), installed = L("INSTALADO"), incomplete = 
   available = L("DISPONÍVEL"), unverified = L("NÃO VERIFICADO") }
 M.STATE_COLOR = { active = "accent", installed = "green", incomplete = "red", available = "faint", unverified = "yellow" }
 
---- ha versao mais nova no catalogo? (so quando a data instalada e conhecida:
---- registro do hub ou do ThemeMaster, que guarda a data do commit)
-function M.update_available(th, loc)
-  loc = loc or M.local_for(th)
-  if not loc or type(th.updated) ~= "string" or th.updated == "" then return false end
-  local have
-  if loc.origin == "hub" then
-    local rec = M.installed[loc.hub_id or th.id]
-    have = rec and rec.version
+-- Atualizacoes de temas: comparar commit real quando o pacote e um ZIP do
+-- GitHub. Nao inferir versoes a partir de datas estimadas ou nomes de branches.
+-- Instalar uma versao verificada sempre por URL de commit imutavel.
+M.remote_revisions = {}
+M.revision_seq = 0
+M.update_revision = 0
+local function valid_sha(x)
+  return type(x)=="string" and #x==40 and not x:find("[^%x]")
+end
+function M.revision_request(th)
+  local owner,repo=(th.project_url or ""):match("^https://github%.com/([%w_.%-]+)/([%w_.%-]+)/?$")
+  if not owner then return end
+  local base="https://github.com/"..owner.."/"..repo.."/archive/"
+  local url=th.download_url or ""
+  if url:sub(1,#base):lower()~=base:lower() then return end
+  local ref=url:sub(#base+1):match("^(.+)%.zip$")
+  if not ref then return end
+  ref=ref:gsub("^refs/heads/","")
+  if not ref:match("^[%w_.%/-]+$") or valid_sha(ref) then return end
+  return "https://api.github.com/repos/"..owner.."/"..repo.."/commits?sha="..ref:gsub("/","%%2F").."&per_page=1",base
+end
+function M.decode_revision(raw,base)
+  local ok,list=pcall(json.decode,raw or "")
+  local item=ok and type(list)=="table" and list[1]
+  local date=item and item.commit and item.commit.committer and item.commit.committer.date
+  if not item or not valid_sha(item.sha) or type(date)~="string"
+      or not date:match("^%d%d%d%d%-%d%d%-%d%dT") then return end
+  return {sha=item.sha:lower(),date=date,url=base..item.sha..".zip",checked=os.time()}
+end
+function M.fetch_revision(th,cb,force)
+  local url,base=M.revision_request(th)
+  if not url then cb(nil);return end
+  local key=th.id
+  local prev=M.remote_revisions[key]
+  if not force and prev and prev.source==th.download_url
+      and os.time()-prev.checked<1800 then cb(prev);return end
+  M.revision_seq=M.revision_seq+1
+  local out=love.filesystem.getSaveDirectory().."/theme-revision-"..M.revision_seq..".json"
+  Fetcher.get("theme_revision",url,out,function(ok,path)
+    local raw=ok and path and U.read_file(path) or nil
+    if path then os.remove(path) end
+    local rev=M.decode_revision(raw,base)
+    if rev then rev.source=th.download_url;M.remote_revisions[key]=rev
+    else M.remote_revisions[key]=nil end
+    cb(rev)
+  end,true)
+end
+function M.installed_revision(th,loc)
+  loc=loc or M.local_for(th)
+  if not loc then return end
+  if loc.origin=="hub" then
+    local rec=M.installed[loc.hub_id or th.id]
+    if rec then
+      if valid_sha(rec.commit) then return rec.commit:lower(),rec.version end
+      return nil,rec.version
+    end
   elseif loc.tm_version then
-    have = loc.tm_version:match("^(%d%d%d%d%-%d%d%-%d%d)")
+    return nil,loc.tm_version:match("^(%d%d%d%d%-%d%d%-%d%d)")
   end
-  if type(have) ~= "string" or not have:match("^%d%d%d%d%-%d%d%-%d%d") then return false end
-  return th.updated:sub(1, 10) > have:sub(1, 10), have
+end
+function M.update_available(th,loc)
+  loc=loc or M.local_for(th)
+  if not loc or not loc.readable or loc.incomplete then return false end
+  local sha,date=M.installed_revision(th,loc)
+  local rev=M.remote_revisions[th.id]
+  if M.revision_request(th) then
+    if not rev or rev.source~=th.download_url then return false,date end
+    if sha then return sha~=rev.sha,sha:sub(1,8),rev end
+    if type(date)=="string" and date:match("^%d%d%d%d%-%d%d%-%d%d") then
+      return rev.date:sub(1,10)>date:sub(1,10),date,rev
+    end
+    return false,nil,rev
+  end
+  -- Catalogos sem ref GitHub seguem a regra historica de data, apenas
+  -- quando instalado e atualizado possuem datas confiaveis.
+  if type(date)~="string" or not date:match("^%d%d%d%d%-%d%d%-%d%d")
+      or type(th.updated)~="string" or not th.updated:match("^%d%d%d%d%-%d%d%-%d%d") then
+    return false
+  end
+  return th.updated:sub(1,10)>date:sub(1,10),date
+end
+function M.update_list()
+  local result={}
+  for _,th in ipairs(M.themes or {}) do
+    local loc=M.local_for(th)
+    if loc and loc.origin~="firmware" and M.update_available(th,loc) then
+      result[#result+1]=th
+    end
+  end
+  return result
+end
+function M.check_updates(force,cb)
+  if M.checking_updates then return false end
+  local targets={}
+  for _,th in ipairs(M.themes or {}) do
+    local loc=M.local_for(th)
+    if loc and loc.origin~="firmware" and loc.readable and not loc.incomplete
+        and M.revision_request(th) then
+      targets[#targets+1]=th
+    end
+  end
+  M.checking_updates=true
+  local index,failed=0,0
+  local function step()
+    index=index+1
+    if index>#targets then
+      M.checking_updates=false
+      M.update_revision=M.update_revision+1
+      M.last_check=os.time()
+      local n=#M.update_list()
+      M.notice_count=n>0 and n or nil
+      if cb then cb(n,failed,#targets) end
+      return
+    end
+    M.fetch_revision(targets[index],function(rev)
+      if not rev then failed=failed+1 end
+      step()
+    end,force)
+  end
+  step()
+  return true
+end
+function M.download_snapshot(th,rev)
+  local copy={}
+  for k,v in pairs(th) do copy[k]=v end
+  if rev and rev.source==th.download_url and valid_sha(rev.sha) then
+    copy.download_url=rev.url
+    copy.installed_commit=rev.sha
+    copy.installed_date=rev.date
+    if copy.download_url~=th.download_url then copy.size=nil;copy.sha256=nil end
+  else
+    copy.installed_commit=nil
+    copy.installed_date=nil
+  end
+  return copy
 end
 
 --- compatibilidade com o codigo antigo da tela
@@ -398,7 +519,8 @@ function M.update()
     elseif m.t == "done" then
       j.finished, j.ok, j.backup = true, true, m.backup
       M.installed[j.theme.id] = { folder = j.folder, dir = j.dir, date = os.date("%d/%m/%Y %H:%M"),
-        version = j.theme.updated or "", os = j.os, name = j.theme.name }
+        version = j.theme.installed_date or j.theme.updated or "", commit = j.theme.installed_commit,
+        os = j.os, name = j.theme.name }
       save_installed()
     elseif m.t == "error" then j.finished, j.ok, j.error = true, false, m.msg
     elseif m.t == "cancelled" then j.finished, j.ok, j.cancelled = true, false, true end
