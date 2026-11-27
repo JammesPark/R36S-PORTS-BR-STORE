@@ -2,7 +2,7 @@
   "version": 1,
   "bucket": "r36s-ports-br-store-covers",
   "worker": "r36s-ports-br-covers",
-  "total": 138,
+  "total": 136,
   "covers": [
     {
       "id": "action-squad",
@@ -425,22 +425,8 @@
       "ext": "png"
     },
     {
-      "id": "descent-1795118297",
-      "name": "Descent (arquivo 1)",
-      "source": "https://archive.org/download/descent-1795118297/Descent.png",
-      "key": "covers/descent-1795118297_0b4d64ab.png",
-      "ext": "png"
-    },
-    {
-      "id": "descent-1795118971",
-      "name": "Descent (arquivo 2)",
-      "source": "https://archive.org/download/descent-1795118971/Descent.png",
-      "key": "covers/descent-1795118971_2f86b8aa.png",
-      "ext": "png"
-    },
-    {
       "id": "descent-1795527815",
-      "name": "Descent (arquivo 3)",
+      "name": "Descent",
       "source": "https://archive.org/download/descent-1795527815/Descent.png",
       "key": "covers/descent-1795527815_a5375bcb.png",
       "ext": "png"
