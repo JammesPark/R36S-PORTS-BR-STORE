@@ -140,7 +140,11 @@ local function normalize_port(raw, idx, cat_names)
   p.cover = build_url(raw, { "cover", "cover_url", "capa", "image" })
   -- A Experimental usa o R2 somente nas capas ja mapeadas do catalogo proprio.
   -- Lira e futuros ports nao sao redirecionados por engano.
-  p.cover = require("core.cover_urls").rewrite(p.cover, current_source())
+  local cover_r2 = require("core.cover_urls").rewrite(p.cover, current_source())
+  if cover_r2 ~= p.cover then
+    p.cover_archive = p.cover -- fallback quando Cloudflare ou R2 estiver indisponivel
+    p.cover = cover_r2
+  end
   p.sha256 = str(raw.sha256):lower()
   p.md5 = str(raw.md5):lower()
 
