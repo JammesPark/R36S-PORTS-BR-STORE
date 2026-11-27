@@ -2266,8 +2266,7 @@
       "compat": {
         "arkos": "experimental",
         "darkos": "experimental",
-        "darkosre": "experimental",
-        "muos": "incompativel"
+        "darkosre": "experimental"
       },
       "download_type": "github_zip",
       "source": "ThemeGallery",
@@ -2279,6 +2278,9 @@
         "status": "zip_header",
         "url": "https://github.com/jovemlcxx/es-theme-steamdeck/archive/refs/heads/main.zip",
         "http": 200
+      },
+      "unsupported_systems": {
+        "muos": "incompativel"
       }
     },
     {
