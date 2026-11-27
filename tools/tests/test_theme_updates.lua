@@ -5,7 +5,7 @@ package.loaded["config"]={APP_DIR="/tmp"}
 package.loaded["core.osdetect"]={}
 package.loaded["core.esthemes_scan"]={}
 package.loaded["core.esgallery"]={}
-local body="valid",gets=0,last_url=nil
+local body,gets,last_url="valid",0,nil
 local old_sha=string.rep("a",40)
 local new_sha=string.rep("b",40)
 package.loaded["lib.json"]={
