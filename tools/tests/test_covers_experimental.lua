@@ -115,7 +115,7 @@ Covers.get(p("focus-old1"))
 Covers.get(p("focus-old2"))
 assert(#queue==2)
 Covers.focus_view(owner,"pag2",p("focus-new"))
-assert(#queue==1 and dropped>=2 and queue[1].url:find("focus-new"),
+assert(#queue==1 and dropped>=2 and queue[1].url:find("focus-new", 1, true),
        "nao priorizou a pagina atual")
 assert(Covers.focus_view(owner,"pag2",p("focus-new"))==false,
        "mesma tela reorganizou a fila")
