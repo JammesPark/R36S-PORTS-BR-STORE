@@ -126,7 +126,21 @@ const SOURCES = Object.freeze({
   "covers/jedi-outcast_752b1012.png": "https://archive.org/download/jedi-outcast/Jedi%20Outcast.png",
   "covers/l-abbaye-des-morts_b823ee65.png": "https://archive.org/download/l-abbaye-des-morts/L%27Abbaye%20des%20Morts.png",
   "covers/lego-racers_8b6d45ae.png": "https://archive.org/download/lego-racers-1795778379/LEGO%20Racers.png",
-  "covers/limbo_ceaf3814.png": "https://archive.org/download/limbo-1795778669/Limbo.png"
+  "covers/limbo_ceaf3814.png": "https://archive.org/download/limbo-1795778669/Limbo.png",
+  "covers/am2r_eb4c2880.png": "https://archive.org/download/am2r-1795485521/AM2R.png",
+  "covers/final-fight-lns-ultimate_2834788c.png": "https://archive.org/download/final-fight-lns-ultimate/Final%20Fight%20-%20LNS%20Ultimate.png",
+  "covers/flatout2_724054f9.jpg": "https://archive.org/download/flatout2-1795715335/FlatOut2.jpg",
+  "covers/gauge-of-rage_1c3e9cc2.png": "https://archive.org/download/gauge-of-rage/Gauge%20Of%20Rage.png",
+  "covers/guitar-nix_d9ccea83.png": "https://archive.org/download/guitar-nix/GuitarNix.png",
+  "covers/half-life-2-ep1-ep2-lost-portal_e7ed0ceb.jpg": "https://archive.org/download/half-life-2-ep1-ep2-lost-portal-dublado-hf2-ep1-lost-e-portal/Half-Life%202%20-%20EP1%2C%20EP2%2C%20Lost%20%2B%20Portal%20%28%20DUBLADO%20HF2%2C%20EP1%2C%20LOST%20E%20PORTAL%20%29.jpg",
+  "covers/hammerwatch_43d37602.png": "https://archive.org/download/hammerwatch/Hammerwatch.png",
+  "covers/humming-out_9e8a0ece.png": "https://archive.org/download/humming-out/Humming%20Out.png",
+  "covers/iconoclasts_a3071ae1.png": "https://archive.org/download/iconoclasts-1795755603/Iconoclasts.png",
+  "covers/isles-of-sea-and-sky_72fdf600.png": "https://archive.org/download/isles-of-sea-and-sky/Isles%20of%20Sea%20and%20Sky.png",
+  "covers/la-mulana_afd3fd5a.png": "https://archive.org/download/la-mulana-1795777756/La-Mulana.png",
+  "covers/lasagna-boy-classic_0302b38e.png": "https://archive.org/download/lasagna-boy-classic/Lasagna%20Boy%20Classic.png",
+  "covers/lisa-the-bashful_7be9b91a.png": "https://archive.org/download/lisa-the-bashful/LISA%20-%20The%20Bashful.png",
+  "covers/lisa-the-hopeful_5d3cd436.png": "https://archive.org/download/lisa-the-hopeful/LISA%20-%20The%20Hopeful.png"
 });
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIME = {png:"image/png",jpg:"image/jpeg",webp:"image/webp"};
