@@ -81,7 +81,7 @@ def investigate(cover):
 def main():
     document = json.loads(MANIFEST.read_text(encoding="utf-8"))
     covers = document["covers"]
-    assert document["total"] == len(covers) == 104
+    assert document["total"] == len(covers) and len(covers) >= 104
     assert len({x["key"] for x in covers}) == len(covers)
     print(f"Warming {len(covers)} registered PORTS covers -> {HOST}", flush=True)
     results = []
@@ -113,8 +113,8 @@ def main():
             "covers/descent-1795118971_2f86b8aa.png",
             "covers/farming-simulator-14_66ed3e23.webp",
         }
-        if successes == 100 and set(failed) == known_unavailable:
-            print("PARTIAL SUCCESS: 100 covers stored; 4 original Archive URLs need repair.")
+        if successes == len(covers) - len(known_unavailable) and set(failed) == known_unavailable:
+            print(f"PARTIAL SUCCESS: {successes}/{len(covers)} covers stored; 4 original Archive URLs need repair.")
             return 0
         return 1
     print("All covers are reachable and have valid image signatures.")
