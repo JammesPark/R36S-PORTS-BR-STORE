@@ -2,7 +2,7 @@
   "version": 1,
   "bucket": "r36s-ports-br-store-covers",
   "worker": "r36s-ports-br-covers",
-  "total": 124,
+  "total": 138,
   "covers": [
     {
       "id": "action-squad",
@@ -30,6 +30,13 @@
       "name": "Alien Shooter",
       "source": "https://archive.org/download/alien-shooter-1795484170/Alien%20Shooter.png",
       "key": "covers/alien-shooter_3274f969.png",
+      "ext": "png"
+    },
+    {
+      "id": "am2r",
+      "name": "AM2R",
+      "source": "https://archive.org/download/am2r-1795485521/AM2R.png",
+      "key": "covers/am2r_eb4c2880.png",
       "ext": "png"
     },
     {
@@ -656,6 +663,13 @@
       "ext": "png"
     },
     {
+      "id": "final-fight-lns-ultimate",
+      "name": "Final Fight - LNS Ultimate",
+      "source": "https://archive.org/download/final-fight-lns-ultimate/Final%20Fight%20-%20LNS%20Ultimate.png",
+      "key": "covers/final-fight-lns-ultimate_2834788c.png",
+      "ext": "png"
+    },
+    {
       "id": "finding-paradise",
       "name": "Finding Paradise",
       "source": "https://archive.org/download/finding-paradise-1795561067/Finding%20Paradise.png",
@@ -668,6 +682,13 @@
       "source": "https://archive.org/download/flappy-bird-1795562373/Flappy%20Bird.png",
       "key": "covers/flappy-bird_645abccb.png",
       "ext": "png"
+    },
+    {
+      "id": "flatout2",
+      "name": "FlatOut2",
+      "source": "https://archive.org/download/flatout2-1795715335/FlatOut2.jpg",
+      "key": "covers/flatout2_724054f9.jpg",
+      "ext": "jpg"
     },
     {
       "id": "flinthook",
@@ -709,6 +730,13 @@
       "name": "Gato Roboto",
       "source": "https://archive.org/download/gato-roboto-1795722580/Gato%20Roboto.png",
       "key": "covers/gato-roboto_81aad32f.png",
+      "ext": "png"
+    },
+    {
+      "id": "gauge-of-rage",
+      "name": "Gauge Of Rage",
+      "source": "https://archive.org/download/gauge-of-rage/Gauge%20Of%20Rage.png",
+      "key": "covers/gauge-of-rage_1c3e9cc2.png",
       "ext": "png"
     },
     {
@@ -754,6 +782,13 @@
       "ext": "png"
     },
     {
+      "id": "guitar-nix",
+      "name": "Guitar Nix",
+      "source": "https://archive.org/download/guitar-nix/GuitarNix.png",
+      "key": "covers/guitar-nix_d9ccea83.png",
+      "ext": "png"
+    },
+    {
       "id": "gunbrick-reloaded",
       "name": "Gunbrick Reloaded",
       "source": "https://archive.org/download/gunbrick-reloaded/Gunbrick%20Reloaded.png",
@@ -765,6 +800,20 @@
       "name": "Half-Life - Restored",
       "source": "https://archive.org/download/half-life-restored/Half-Life%20Restored.png",
       "key": "covers/half-life-restored_cb4faaf4.png",
+      "ext": "png"
+    },
+    {
+      "id": "half-life-2-ep1-ep2-lost-portal",
+      "name": "Half-Life 2 - EP1, EP2, Lost + Portal",
+      "source": "https://archive.org/download/half-life-2-ep1-ep2-lost-portal-dublado-hf2-ep1-lost-e-portal/Half-Life%202%20-%20EP1%2C%20EP2%2C%20Lost%20%2B%20Portal%20%28%20DUBLADO%20HF2%2C%20EP1%2C%20LOST%20E%20PORTAL%20%29.jpg",
+      "key": "covers/half-life-2-ep1-ep2-lost-portal_e7ed0ceb.jpg",
+      "ext": "jpg"
+    },
+    {
+      "id": "hammerwatch",
+      "name": "Hammerwatch",
+      "source": "https://archive.org/download/hammerwatch/Hammerwatch.png",
+      "key": "covers/hammerwatch_43d37602.png",
       "ext": "png"
     },
     {
@@ -803,6 +852,13 @@
       "ext": "png"
     },
     {
+      "id": "humming-out",
+      "name": "Humming Out",
+      "source": "https://archive.org/download/humming-out/Humming%20Out.png",
+      "key": "covers/humming-out_9e8a0ece.png",
+      "ext": "png"
+    },
+    {
       "id": "hyper-light-drifter",
       "name": "Hyper Light Drifter",
       "source": "https://archive.org/download/hyper-light-drifter-1795753884/Hyper%20Light%20Drifter.png",
@@ -817,10 +873,24 @@
       "ext": "png"
     },
     {
+      "id": "iconoclasts",
+      "name": "Iconoclasts",
+      "source": "https://archive.org/download/iconoclasts-1795755603/Iconoclasts.png",
+      "key": "covers/iconoclasts_a3071ae1.png",
+      "ext": "png"
+    },
+    {
       "id": "into-the-breach",
       "name": "Into The Breach",
       "source": "https://archive.org/download/into-the-breach-1795757109/Into%20The%20Breach.png",
       "key": "covers/into-the-breach_2a602648.png",
+      "ext": "png"
+    },
+    {
+      "id": "isles-of-sea-and-sky",
+      "name": "Isles of Sea and Sky",
+      "source": "https://archive.org/download/isles-of-sea-and-sky/Isles%20of%20Sea%20and%20Sky.png",
+      "key": "covers/isles-of-sea-and-sky_72fdf600.png",
       "ext": "png"
     },
     {
@@ -859,6 +929,20 @@
       "ext": "png"
     },
     {
+      "id": "la-mulana",
+      "name": "La-Mulana",
+      "source": "https://archive.org/download/la-mulana-1795777756/La-Mulana.png",
+      "key": "covers/la-mulana_afd3fd5a.png",
+      "ext": "png"
+    },
+    {
+      "id": "lasagna-boy-classic",
+      "name": "Lasagna Boy Classic",
+      "source": "https://archive.org/download/lasagna-boy-classic/Lasagna%20Boy%20Classic.png",
+      "key": "covers/lasagna-boy-classic_0302b38e.png",
+      "ext": "png"
+    },
+    {
       "id": "lego-racers",
       "name": "LEGO Racers",
       "source": "https://archive.org/download/lego-racers-1795778379/LEGO%20Racers.png",
@@ -870,6 +954,20 @@
       "name": "Limbo",
       "source": "https://archive.org/download/limbo-1795778669/Limbo.png",
       "key": "covers/limbo_ceaf3814.png",
+      "ext": "png"
+    },
+    {
+      "id": "lisa-the-bashful",
+      "name": "LISA - The Bashful",
+      "source": "https://archive.org/download/lisa-the-bashful/LISA%20-%20The%20Bashful.png",
+      "key": "covers/lisa-the-bashful_7be9b91a.png",
+      "ext": "png"
+    },
+    {
+      "id": "lisa-the-hopeful",
+      "name": "LISA - The Hopeful",
+      "source": "https://archive.org/download/lisa-the-hopeful/LISA%20-%20The%20Hopeful.png",
+      "key": "covers/lisa-the-hopeful_5d3cd436.png",
       "ext": "png"
     }
   ]
