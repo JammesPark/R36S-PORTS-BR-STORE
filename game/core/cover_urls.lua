@@ -1,5 +1,5 @@
--- R36SPORTSBR STORE: apenas URLs das 100 capas verificadas no R2.
--- Exclusivo do catalogo proprio; Lira e novas URLs continuam intactos.
+-- R36SPORTSBR STORE: 120 URLs confirmadas no Cloudflare R2.
+-- Apenas catalogo proprio; catalogo Lira e 4 fontes indisponiveis sao preservados.
 -- Fonte: services/ports-covers-worker/catalogo_capas.json (branch experimental).
 -- Base GPL-3.0: R36S PORT HUB, por Lag do Lira.
 local M = {}
@@ -104,8 +104,28 @@ local LINKS = {
   ["https://archive.org/download/geometry-dash-1795723343/Geometry%20Dash.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/geometry-dash_f9ec0b25.png",
   ["https://archive.org/download/glass-moon/Glass%20Moon.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/glass-moon_b87d8cba.png",
   ["https://archive.org/download/god-of-war-collection-v7-v1-8-0/God%20of%20War%20Collection%20V7%20v1.8.0.jpg"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/god-of-war-collection-v7-v1-8-0_f9ead1f8.jpg",
+  ["https://archive.org/download/godstone/Godstone.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/godstone_550224a6.png",
+  ["https://archive.org/download/gravity-circuit-1795734711/Gravity%20Circuit.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gravity-circuit_8b779e60.png",
+  ["https://archive.org/download/gravity-storm-first-mission/Gravity%20Storm%20-%20First%20Mission.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gravity-storm-first-mission_42553b3a.png",
+  ["https://archive.org/download/gunbrick-reloaded/Gunbrick%20Reloaded.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/gunbrick-reloaded_5941071e.png",
+  ["https://archive.org/download/half-life-restored/Half-Life%20Restored.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/half-life-restored_cb4faaf4.png",
+  ["https://archive.org/download/heart-of-darkness-1795748943-1795749885/Heart%20of%20Darkness.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/heart-of-darkness_55e44622.png",
+  ["https://archive.org/download/hexen-2-hexen-2-portal-of-praevus/Hexen%202%20%2B%20Hexen%202%20-%20Portal%20of%20Praevus.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hexen-2-hexen-2-portal-of-praevus_c82fd94e.png",
+  ["https://archive.org/download/hiper-dbz/Hiper%20DBZ.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hiper-dbz_5d187764.png",
+  ["https://archive.org/download/hojiya/Hojiya.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hojiya_935d47c8.png",
+  ["https://archive.org/download/horizon-chase-1795752861/Horizon%20Chase.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/horizon-chase_b12de86e.png",
+  ["https://archive.org/download/hyper-light-drifter-1795753884/Hyper%20Light%20Drifter.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/hyper-light-drifter_ebbc0b6e.png",
+  ["https://archive.org/download/ice-rage/Ice%20Rage.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/ice-rage_f242e214.png",
+  ["https://archive.org/download/into-the-breach-1795757109/Into%20The%20Breach.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/into-the-breach_2a602648.png",
+  ["https://archive.org/download/itta-1795759366/ITTA.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/itta_12f2992b.png",
+  ["https://archive.org/download/jazz2-resurrection/Jazz2%20-%20Resurrection.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/jazz2-resurrection_a4bbbc74.png",
+  ["https://archive.org/download/jedi-academy-1795760839-1795762615/JediAcademy.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/jedi-academy_09d60b2f.png",
+  ["https://archive.org/download/jedi-outcast/Jedi%20Outcast.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/jedi-outcast_752b1012.png",
+  ["https://archive.org/download/l-abbaye-des-morts/L%27Abbaye%20des%20Morts.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/l-abbaye-des-morts_b823ee65.png",
+  ["https://archive.org/download/lego-racers-1795778379/LEGO%20Racers.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/lego-racers_8b6d45ae.png",
+  ["https://archive.org/download/limbo-1795778669/Limbo.png"] = "https://r36s-ports-br-covers.james-spanico.workers.dev/covers/limbo_ceaf3814.png",
 }
-M.count = 100
+M.count = 120
 function M.rewrite(url, source)
   if source ~= "r36sbr" or type(url) ~= "string" then return url end
   return LINKS[url] or url
