@@ -19,4 +19,4 @@ assert(r2_limbo:find("r36s-ports-br-covers.james-spanico.workers.dev/covers/limb
 assert(C.rewrite(limbo,"lira")==limbo, "Lira nao deve ser redirecionado")
 local am2r="https://archive.org/download/am2r-1795485521/AM2R.png"
 assert(C.rewrite(am2r,"r36sbr"):find("r36s-ports-br-covers.james-spanico.workers.dev/covers/am2r_",1,true))
-print("COVER R2 REDIRECT: OK - 134 imagens, 4 origens pendentes, Lira preservado")
+print("COVER R2 REDIRECT: OK - 134 imagens, 2 origens pendentes, Lira preservado")
