@@ -34,8 +34,10 @@ local RES_TEXT = { yes = L("funciona"), untested = L("não testado"), no = L("n�
 local ST_COLOR = { testado = "green", compativel = "accent2", experimental = "yellow" }
 local LIST_X, LIST_Y, LIST_W, ROW_H, VISIBLE = 12, 112, 300, 40, 8
 
-function S:enter()
+function S:enter(params)
   self.install_revision = ES.install_revision or 0
+  self.update_revision = ES.update_revision or 0
+  self.only_updates = params and params.updates == true or false
   self.os = OS.detect()
   self.os_id = self.os.confirmed and self.os.id or nil
   self.manual = false
@@ -112,6 +114,17 @@ function S:leave() Covers.reset_pending() end
 function S:res_of(th) return (th.res or {})[self.size] or "untested" end
 
 function S:refresh()
+  if self.only_updates then
+    local list={}
+    for _,th in ipairs(ES.update_list()) do
+      if not self.os_id or (th.compat or {})[self.os_id] then list[#list+1]=th end
+    end
+    table.sort(list,function(a,b)return a.name:lower()<b.name:lower() end)
+    self.items,self.base_n=list,#list
+    self.msg=#list==0 and L("Nenhuma atualização verificada. L2 para conferir novamente.") or nil
+    self.sel=U.clamp(self.sel,1,math.max(1,#list))
+    return
+  end
   local f = FILTERS[self.filter].id
   -- tela escolhida: some o que a galeria marca como "nao funciona"; os que
   -- funcionam vem antes dos nao testados. Colecoes do GitHub ficam no filtro proprio.
@@ -276,7 +289,7 @@ function S:draw_preview(th, x, y, w, h)
 end
 
 function S:draw()
-  G.header(L("Loja de Temas"))
+  G.header(self.only_updates and L("Atualizações de temas") or L("Loja de Temas"))
   -- sistema
   G.panel(12, 46, T.W - 24, 30, { bg = T.c.bg1 })
   local sys
@@ -375,7 +388,7 @@ function S:draw()
     G.text_fit(T.f.small, info, px + 12, y, pw - 24, T.c.dim)
   end
 
-  local hints = { { "l1", L("Filtro") } }
+  local hints = { { "l1", L("Filtro") }, { "l2", L("Atualizações") } }
   if th then hints[#hints + 1] = { "a", L("Visualizar") } end
   if th and not th.is_local and not loc_of(th) then hints[#hints + 1] = { "x", L("Instalar") } end
   if th and loc_of(th) and ES.can_remove(loc_of(th)) then hints[#hints + 1] = { "y", L("Remover") } end
@@ -577,9 +590,73 @@ function S:ask_activate(th)
     end }, { label = L("CANCELAR") } }, sel = 2 })
 end
 
+-- Consulta explicitamente as revisoes reais no GitHub. Nao aplica nada sem
+-- consentimento, nem substitui as preferencias da loja.
+function S:check_theme_updates()
+  if not ES.check_updates(true,function(n,failed,total)
+    local msg=tostring(n)..L(" atualização(ões) disponível(is).")
+      ..(failed>0 and (" • "..failed..L(" não verificada(s).")) or "")
+    App.toast(msg,failed>0 and "warn" or "info")
+  end) then
+    App.toast(L("Verificação de temas já em andamento."),"info")
+  end
+end
+
+-- Atualizacao em lote so das revisoes verificadas e dos temas ja instalados.
+-- Cada tema entra na fila comum e guarda backup pelo instalador existente.
+function S:update_all_themes()
+  local plans={}
+  for _,th in ipairs(ES.update_list()) do
+    local loc=ES.local_for(th)
+    local upd,_,revision=ES.update_available(th,loc)
+    local st=(th.compat or {})[self.os_id or ""]
+    if upd and loc and loc.origin~="firmware" and loc.readable and not loc.incomplete
+        and revision and st and
+        (st=="testado" or st=="compativel" or st=="experimental")
+        and not Downloads.pending("estheme:"..tostring(th.id)) then
+      plans[#plans+1]={theme=ES.download_snapshot(th,revision),dir=loc.root,folder=loc.folder}
+    end
+  end
+  if #plans==0 then
+    App.toast(L("Nenhuma atualização verificada e instalável no momento."),"info")
+    return
+  end
+  local os_id=self.os_id
+  App.show_dialog({title=L("Atualizar todos os temas?"),kind="warn",
+    body=tostring(#plans)..L(" tema(s) serão atualizados em segundo plano, um por vez, com backup da versão anterior. Nenhum tema será ativado automaticamente."),
+    buttons={{label=L("ATUALIZAR TODOS"),fn=function()
+      local count=0
+      for _,p in ipairs(plans) do
+        local ok=Downloads.enqueue_theme(p.theme,p.dir,os_id,p.folder)
+        if ok then count=count+1 end
+      end
+      App.toast(tostring(count)..L(" tema(s) adicionado(s) à Central de Downloads."),"info")
+    end},{label=L("CANCELAR")}},sel=2})
+end
+
+function S:updates_menu()
+  local n=#ES.update_list()
+  App.show_dialog({title=L("Atualizações de temas"),kind="info",
+    body=tostring(n)..L(" tema(s) com atualização detectada.")
+      ..L("\nA verificação consulta os commits dos repositórios disponíveis. Nenhuma atualização será instalada automaticamente."),
+    buttons={
+      {label=L("VERIFICAR AGORA"),fn=function() self:check_theme_updates() end},
+      {label=L("VER ATUALIZAÇÕES"),fn=function()
+        self.only_updates=true;self.sel,self.scroll=1,0;self:refresh()
+      end},
+      {label=L("ATUALIZAR TODOS"),fn=function() self:update_all_themes() end},
+      {label=L("CANCELAR")},
+    },sel=1})
+end
+
 -- A instalacao roda no loop principal e prossegue durante outras telas.
 -- Quando houver conclusao, atualizamos a lista e o status de tema instalado.
 function S:update()
+  local check=ES.update_revision or 0
+  if self.update_revision~=check then
+    self.update_revision=check
+    self:refresh()
+  end
   local rev = ES.install_revision or 0
   if self.install_revision ~= rev then
     self.install_revision = rev
@@ -651,10 +728,12 @@ function S:action(act)
   elseif act == "left" then self.sel = math.max(1, self.sel - VISIBLE)
   elseif act == "right" then self.sel = math.min(math.max(1, #list), self.sel + VISIBLE)
   elseif act == "l1" or act == "r1" then
+    self.only_updates=false
     self.filter = (self.filter - 1 + (act == "l1" and -1 or 1)) % #FILTERS + 1
     self.sel, self.scroll = 1, 0
     Covers.reset_pending()
     self:refresh()
+  elseif act == "l2" then self:updates_menu()
   elseif act == "select" then self:open_picker()
   elseif act == "a" and th then self.view = { theme = th, btn = 1 }
   elseif act == "x" and th then self:ask_install(th)
