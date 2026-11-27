@@ -9,6 +9,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 from collections import Counter
 from pathlib import Path
 
@@ -54,6 +55,33 @@ def warm(cover):
     return key, False, 0, error
 
 
+def investigate(cover):
+    """Check origin metadata when the Worker cannot cache a cover."""
+    source=cover["source"]
+    print("DIAG " + cover["key"] + " from " + source, flush=True)
+    try:
+        req=urllib.request.Request(
+            source, headers={"User-Agent":"R36SPORTSBR-STORE-Audit/1.0", "Range":"bytes=0-64"})
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            head=resp.read(64)
+            print("DIAG origin status={} type={} magic={} final={}".format(
+                resp.status,resp.headers.get("Content-Type"),head[:12].hex(),resp.url),flush=True)
+    except Exception as exc:
+        print("DIAG origin failed: " + str(exc)[:160],flush=True)
+    try:
+        identifier=urllib.parse.urlparse(source).path.split("/")[2]
+        req=urllib.request.Request(
+            "https://archive.org/metadata/" + urllib.parse.quote(identifier),
+            headers={"User-Agent":"R36SPORTSBR-STORE-Audit/1.0"})
+        with urllib.request.urlopen(req,timeout=20) as resp:
+            obj=json.loads(resp.read(3*1024*1024))
+        images=[(f.get("name"),f.get("size")) for f in obj.get("files",[])
+                if f.get("name","").lower().endswith((".png",".jpg",".jpeg",".webp"))]
+        print("DIAG archive metadata " + identifier + ": " + str(images[:12]),flush=True)
+    except Exception as exc:
+        print("DIAG metadata failed: " + str(exc)[:160],flush=True)
+
+
 def main():
     document = json.loads(MANIFEST.read_text(encoding="utf-8"))
     covers = document["covers"]
@@ -78,6 +106,9 @@ def main():
         print("Failed objects (retain Archive cover URLs in catalog until resolved):")
         for key in failed:
             print(" - " + key)
+        by_key={x["key"]: x for x in covers}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(investigate,(by_key[k] for k in failed)))
         return 1
     print("All covers are reachable and have valid image signatures.")
     return 0
