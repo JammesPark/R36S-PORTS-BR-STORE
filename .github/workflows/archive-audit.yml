@@ -1,9 +1,10 @@
-name: Experimental - auditar diferenca entre Archive e catalogo (sem OTA)
+name: Experimental - auditar filtro Port R36s do Archive (sem OTA)
 on:
   push:
     branches: [experimental]
     paths:
       - 'tools/archive_audit_inventory.py'
+      - 'tools/archive_audit_subject.py'
       - '.github/workflows/archive-audit.yml'
   workflow_dispatch:
 
@@ -19,6 +20,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Conferir 138 uploads e comparar com 124 ports
-        run: python3 tools/archive_audit_inventory.py
+      - name: Comparar itens com subject Port R36s e catalogo de 138 ports
+        run: python3 tools/archive_audit_subject.py
 # Somente consultas GET publicas. Nenhum pacote ou OTA e publicado.
