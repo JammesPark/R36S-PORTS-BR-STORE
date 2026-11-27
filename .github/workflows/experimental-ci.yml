@@ -46,6 +46,7 @@ jobs:
           luajit tools/tests/test_theme_archive_safety.lua
           luajit tools/tests/test_theme_favorites.lua
           python3 tools/tests/test_catalog_124.py
+          python3 tools/audit_theme_catalog.py
       - name: Compilar e validar pacote para teste (sem publicar)
         shell: bash
         run: |
