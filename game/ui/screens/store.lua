@@ -359,6 +359,14 @@ function S:draw_grid()
 end
 
 function S:draw()
+  -- Descarte apenas pedidos de paginas antigas; preserve downloads ativos.
+  -- A capa selecionada entra primeiro na fila dos tres workers.
+  local selected = self.items[self.sel]
+  if selected and not selected.builtin then
+    local mode = CG.active() and "grid" or (CV.active() and "showcase" or "list")
+    Covers.focus_view(self, tostring(self.section) .. ":" .. tostring(self.filter)
+      .. ":" .. mode .. ":" .. tostring(self.sel), selected)
+  end
   local right = string.format(L("%d de %d"), #self.items > 0 and self.sel or 0, #self.items)
   G.header(self:title(), right)
   self:draw_tabs()
