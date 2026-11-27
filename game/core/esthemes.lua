@@ -337,6 +337,9 @@ function M.update_available(th,loc)
   if M.revision_request(th) then
     if not rev or rev.source~=th.download_url then return false,date end
     if sha then return sha~=rev.sha,sha:sub(1,8),rev end
+    if type(date)=="string" and date:match("^%d%d%d%d%-%d%d%-%d%dT") then
+      return rev.date>date,date,rev
+    end
     if type(date)=="string" and date:match("^%d%d%d%d%-%d%d%-%d%d") then
       return rev.date:sub(1,10)>date:sub(1,10),date,rev
     end
@@ -404,6 +407,22 @@ function M.download_snapshot(th,rev)
     copy.installed_date=nil
   end
   return copy
+end
+-- Antes de colocar um tema novo na fila, tentar fixar a revisao de origem.
+-- Falha da API nao impede instalar o link ja confirmado pelo usuario:
+-- marca a hora UTC de inicio para nao mostrar falso update logo em seguida.
+function M.queue_install(th,dir,os_id,folder,cb)
+  local D=require("core.downloads")
+  if D.pending("estheme:"..tostring(th.id)) then
+    if cb then cb(false,L("Tema ja esta na Central de Downloads.")) end
+    return
+  end
+  M.fetch_revision(th,function(rev)
+    local snapshot=M.download_snapshot(th,rev)
+    if not rev then snapshot.installed_date=os.date("!%Y-%m-%dT%H:%M:%SZ") end
+    local ok,msg=D.enqueue_theme(snapshot,dir,os_id,folder)
+    if cb then cb(ok,msg) end
+  end,false)
 end
 
 --- compatibilidade com o codigo antigo da tela
