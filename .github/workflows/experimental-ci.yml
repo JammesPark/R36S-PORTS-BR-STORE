@@ -42,6 +42,7 @@ jobs:
           luajit tools/tests/test_covers_experimental.lua
           luajit tools/tests/test_cover_redirect.lua
           luajit tools/tests/test_downloads_unified.lua
+          luajit tools/tests/test_theme_updates.lua
           python3 tools/tests/test_catalog_124.py
       - name: Compilar e validar pacote para teste (sem publicar)
         shell: bash
