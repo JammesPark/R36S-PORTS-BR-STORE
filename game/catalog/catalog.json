@@ -1026,38 +1026,8 @@
       "size_bytes": 366876518
     },
     {
-      "id": "descent-1795118297",
-      "name": "Descent (arquivo 1)",
-      "short": "FPS de combate em ambientes tridimensionais.",
-      "description": "FPS de combate em ambientes tridimensionais. Edição disponibilizada no acervo R36SPORTSBR. Consulte os requisitos e arquivos necessários antes de executar no console.",
-      "category": "tiro",
-      "section": "games",
-      "version": "1.0",
-      "cover": "https://archive.org/download/descent-1795118297/Descent.png",
-      "download_url": "https://archive.org/download/descent-1795118297/Descent.7z",
-      "source_page": "https://archive.org/details/descent-1795118297",
-      "added": "2026-11-26",
-      "featured": false,
-      "notes": "Port do acervo R36SPORTSBR. Compatibilidade com sistemas operacionais e requisitos de runtime ainda não verificados. Item distinto do Archive.org: descent-1795118297. Arquivo sem SHA-256 no índice fornecido."
-    },
-    {
-      "id": "descent-1795118971",
-      "name": "Descent (arquivo 2)",
-      "short": "FPS de combate em ambientes tridimensionais.",
-      "description": "FPS de combate em ambientes tridimensionais. Edição disponibilizada no acervo R36SPORTSBR. Consulte os requisitos e arquivos necessários antes de executar no console.",
-      "category": "tiro",
-      "section": "games",
-      "version": "1.0",
-      "cover": "https://archive.org/download/descent-1795118971/Descent.png",
-      "download_url": "https://archive.org/download/descent-1795118971/Descent.7z",
-      "source_page": "https://archive.org/details/descent-1795118971",
-      "added": "2026-11-26",
-      "featured": false,
-      "notes": "Port do acervo R36SPORTSBR. Compatibilidade com sistemas operacionais e requisitos de runtime ainda não verificados. Item distinto do Archive.org: descent-1795118971. Arquivo sem SHA-256 no índice fornecido."
-    },
-    {
       "id": "descent-1795527815",
-      "name": "Descent (arquivo 3)",
+      "name": "Descent",
       "short": "FPS de combate em ambientes tridimensionais.",
       "description": "FPS de combate em ambientes tridimensionais. Edição disponibilizada no acervo R36SPORTSBR. Consulte os requisitos e arquivos necessários antes de executar no console.",
       "category": "tiro",
@@ -1068,7 +1038,7 @@
       "source_page": "https://archive.org/details/descent-1795527815",
       "added": "2026-11-26",
       "featured": false,
-      "notes": "Port do acervo R36SPORTSBR. Compatibilidade com sistemas operacionais e requisitos de runtime ainda não verificados. Item distinto do Archive.org: descent-1795527815.",
+      "notes": "Port do acervo R36SPORTSBR. Compatibilidade com sistemas operacionais e requisitos de runtime ainda não verificados.",
       "sha256": "ea9eb91569665542b901e31ffa1ead894f54f04bf24fedcd90774b0a81ffd86a",
       "size_bytes": 18545933
     },
