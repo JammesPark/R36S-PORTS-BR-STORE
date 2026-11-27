@@ -71,6 +71,12 @@ package.loaded["core.downloads"]={
 }
 M.queue_install(th,"/roms/themes","arkos","test-theme",function(ok)passed=ok end)
 assert(passed==true and gets==1)
+-- Nem chamadas diretas do nucleo podem instalar tema em SO nao declarado.
+passed=nil
+M.queue_install(th,"/roms/themes","darkos","test-theme",function(ok,msg)
+  passed=ok;assert(type(msg)=="string" and #msg>0)
+end)
+assert(passed==false and gets==1)
 -- Um tema ja na ultima revisao nao deve disparar aviso falso.
 M.installed[th.id].commit=new_sha
 assert(not M.update_available(th))
