@@ -1,21 +1,22 @@
 # Repositório de capas — R36SPORTSBR STORE (Experimental)
 
-**Estado em 27/11/2026:** bucket R2 criado, Worker ativo e **100 de 104 capas confirmadas**. Nenhuma OTA publicada.
+**Estado em 27/11/2026:** bucket R2 criado, Worker ativo e **120 de 124 capas confirmadas**. Nenhuma OTA publicada.
 
 ## Infraestrutura
 - R2 **privado**, separado da ROM Store: `r36s-ports-br-store-covers`.
 - Worker (GET/HEAD somente): `https://r36s-ports-br-covers.james-spanico.workers.dev`.
 - `/health`: status do serviço e número de capas cadastradas.
-- Caminhos permitidos: apenas os 104 `covers/<id>_<hash>.<ext>` enumerados em `src/index.js`.
+- Caminhos permitidos: apenas os 124 `covers/<id>_<hash>.<ext>` enumerados em `src/index.js`.
 - `catalogo_capas.json`: nome, URL original do Archive e objeto correspondente do R2.
 - O Worker valida assinatura real de JPEG, PNG e WebP, independentemente da extensão, e guarda o MIME correto em R2. Tamanho máximo: 2 MiB.
 - O bucket não usa `r2.dev` público: o acesso passa exclusivamente pelo Worker, sem endpoint de gravação.
 
 ## Uso pela loja
-- `game/core/cover_urls.lua`: mapa **somente das 100 imagens efetivamente validadas**.
+- `game/core/cover_urls.lua`: mapa **somente das 120 imagens efetivamente validadas**.
 - `game/core/catalog.lua`: reescreve URLs apenas do catálogo próprio (`r36sbr`); mantém `cover_archive` como fallback.
 - `game/core/covers.lua`: tenta Archive.org uma vez se o Worker não responder; cache local e retomada na reconexão.
 - Arquivos `.7z` e catálogo de Lag do Lira continuam totalmente independentes.
+- O catálogo próprio contém **124 ports** na `experimental` e usa a cópia embutida em `game/catalog/catalog.json` (flag `EXPERIMENTAL_CATALOG_LOCAL`), pois o repositório de código é privado e a OTA pública ainda mantém a versão aprovada. A flag deve ser revertida antes de promover mudanças à `main`.
 
 ## 4 pendências de origem
 As URLs abaixo retornaram **HTTP 403** e os metadados do item não listaram as capas. A loja mantém suas URLs originais até serem corrigidas:
