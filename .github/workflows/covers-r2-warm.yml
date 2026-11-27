@@ -24,5 +24,5 @@ jobs:
         run: |
           set -euo pipefail
           python3 services/ports-covers-worker/tools/warm_covers.py
-# ATENCAO: Este job so realiza GET das 124 URLs fixas do Worker.
+# ATENCAO: Este job so realiza GET das 136 URLs fixas do Worker.
 # Nenhum token e compartilhado; nenhuma release nem OTA e publicada.
