@@ -76,7 +76,8 @@ function M.merge()
   for _, th in ipairs(M.base or {}) do
     local key = Scan.repo_of(th.project_url)
     local g = key and gal_by[key]
-    th.res = g and g.res or { [th.resolution or "640x480"] = "yes" }
+    -- Nao declarar 640x480 como confirmado quando o novo catalogo nao informa resolucao.
+    th.res = g and g.res or th.res or (th.resolution and { [th.resolution] = "yes" } or {})
     th.src = g and "catalog+gallery" or "catalog"
     if key then seen[key] = true end
     ids[th.id] = true
@@ -187,14 +188,16 @@ end
 --- temas visiveis para um sistema (somente os declarados compativeis com ele)
 function M.for_os(os_id)
   local t = {}
-  for _, th in ipairs(M.themes) do
-    if os_id and th.compat[os_id] then t[#t + 1] = th end
-  end
+  if not os_id then return t end
+  -- A aba Todos mostra tambem temas nao verificados, sem torna-los instalaveis.
+  -- O filtro Compativeis e a fila continuam exigindo compatibilidade declarada.
+  for _, th in ipairs(M.themes) do t[#t + 1] = th end
   return t
 end
 
 function M.status_label(st)
-  return ({ testado = L("TESTADO"), compativel = L("COMPATÍVEL"), experimental = L("EXPERIMENTAL") })[st] or "?"
+  return ({ testado = L("TESTADO"), compativel = L("COMPATÍVEL"), experimental = L("EXPERIMENTAL"),
+    unverified = L("NÃO VERIFICADO") })[st] or "?"
 end
 
 -- ---------------------------------------------------------------------------
@@ -412,6 +415,11 @@ end
 -- Falha da API nao impede instalar o link ja confirmado pelo usuario:
 -- marca a hora UTC de inicio para nao mostrar falso update logo em seguida.
 function M.queue_install(th,dir,os_id,folder,cb)
+  if th and (th.download_unavailable or (th.download_audit and
+      (th.download_audit.status=="missing" or th.download_audit.status=="not_zip"))) then
+    if cb then cb(false,L("O link de download deste tema foi marcado como indisponível.")) end
+    return false
+  end
   if not th or not os_id or not (th.compat or {})[os_id] then
     if cb then cb(false,L("Este tema não tem compatibilidade declarada com o sistema escolhido.")) end
     return false
