@@ -1101,6 +1101,10 @@ function love.update(dt)
   Clock.tick()   -- diferenca para UTC do sistema (fuso/horario de verao), a cada 10 min
   Input.update(dt)
   Fetcher.update()
+  -- Reutiliza o observador de rede em segundo plano; nunca executa comando
+  -- bloqueante para saber se o Wi-Fi voltou durante a navegacao.
+  local net_state = require("core.net").current()
+  if net_state then Covers.set_online(net_state.connected) end
   DownloadStats.update(dt)
   require("core.theme_store").update()
   local was_busy = Installer.job and not Installer.job.finished
@@ -1241,6 +1245,8 @@ local function draw_live_badges()
 end
 
 function love.draw()
+  -- No maximo duas imagens novas decodificadas por frame no R36S.
+  Covers.begin_frame()
   G.clip_reset()
   -- Alguns firmwares atualizam a resolucao sem enviar love.resize.
   -- Conferir apenas os dois inteiros reais, sem reabrir a janela.
