@@ -28,7 +28,8 @@ end
 function M.toggle(favorites,th)
   local key=M.key(th)
   if not key then return false end
-  favorites[key]=favorites[key] and nil or true
+  if favorites[key] then favorites[key]=nil
+  else favorites[key]=true end
   pcall(love.filesystem.write,FILE,json.encode(favorites))
   return favorites[key]==true
 end
