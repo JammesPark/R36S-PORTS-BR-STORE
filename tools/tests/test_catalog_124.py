@@ -15,7 +15,7 @@ assert len(manifest["covers"]) == manifest["total"] == 124, "Manifesto R2 desatu
 assert {p["cover"] for p in ports} == {p["source"] for p in manifest["covers"]}, "Capas nao correspondem ao catalogo"
 categories = {c["id"] for c in catalog["categories"]}
 names = [p["name"] for p in ports]
-assert names.count("Descent") == 3, "As 3 entradas de Descent devem permanecer distintas"
+assert len([p for p in ports if p["id"].startswith("descent-179")]) == 3, "As 3 entradas de Descent devem permanecer distintas"
 new = [p for p in ports if p.get("added") == "2026-11-27"]
 assert len(new) == 20, "Esperado 20 novos ports na rodada"
 for p in ports:
