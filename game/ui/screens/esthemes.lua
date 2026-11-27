@@ -301,7 +301,30 @@ function S:sys_dir()
   return OS.themes_dir(self.os_id, sysinfo.themes_dir)
 end
 
-function S:draw_preview(th, x, y, w, h)
+-- Galeria opcional: a capa principal continua sendo a primeira imagem.
+-- Carrega somente a pagina solicitada e reutiliza o cache normal de capas.
+local function preview_images(th)
+  local urls,seen={},{}
+  local function add(url)
+    if type(url)=="string" and url~="" and not seen[url] then
+      if url:match("^https?://") or (not url:match("^%a+://") and not url:find("..",1,true)) then
+        urls[#urls+1]=url;seen[url]=true
+      end
+    end
+  end
+  add(th.cover)
+  if type(th.previews)=="table" then
+    for _,url in ipairs(th.previews) do if #urls>=12 then break end;add(url) end
+  end
+  return urls
+end
+
+function S:draw_preview(th, x, y, w, h, index)
+  if index then
+    local urls=preview_images(th)
+    local url=urls[index] or urls[1]
+    if url then th=setmetatable({cover=url,slug=th.slug or ("estheme-"..U.slug(th.id or "preview"))},{__index=th}) end
+  end
   G.rect(x, y, w, h, T.c.bg0, 4)
   local img = Covers.get(th)
   if img then
@@ -443,7 +466,15 @@ function S:draw_view()
   G.rect(0, 0, T.W, T.H, T.c.black, 0, 0.75)
   local x, y, w, h = 14, 40, T.W - 28, 404
   G.panel(x, y, w, h, { bg = T.c.bg1, border = T.c.accent, lw = 2, r = 10 })
-  self:draw_preview(th, x + 14, y + 14, 300, 225)
+  local previews=preview_images(th)
+  local page=math.min(math.max(1,self.view.preview_index or 1),math.max(1,#previews))
+  self.view.preview_index=page
+  self:draw_preview(th, x + 14, y + 14, 300, 225, page)
+  if #previews>1 then
+    local hint="L1 / R1  •  "..tostring(page).." / "..tostring(#previews)
+    G.rect(x+20,y+210,288,22,T.c.bg1,4)
+    G.text(T.f.small,hint,x+20,y+215,T.c.text,"center",288)
+  end
   local tx, tw = x + 330, w - 344
   G.text_fit(T.f.h2, th.name, tx, y + 12, tw, T.c.text)
   local st = th.compat[self.os_id or ""] or "experimental"
@@ -795,7 +826,10 @@ function S:action(act)
   if self.view then
     local v = self.view
     local n = #(v.buttons or { 1, 2 })
-    if act == "left" then v.btn = math.max(1, v.btn - 1)
+    if (act=="l1" or act=="r1") and #preview_images(v.theme)>1 then
+      local count=#preview_images(v.theme)
+      v.preview_index=((v.preview_index or 1)-1+(act=="l1" and -1 or 1))%count+1
+    elseif act == "left" then v.btn = math.max(1, v.btn - 1)
     elseif act == "right" then v.btn = math.min(n, v.btn + 1)
     elseif act == "b" then self.view = nil
     elseif act == "a" then
@@ -824,7 +858,7 @@ function S:action(act)
     self:refresh()
   elseif act == "l2" then self:options_menu()
   elseif act == "select" then self:open_picker()
-  elseif act == "a" and th then self.view = { theme = th, btn = 1 }
+  elseif act == "a" and th then self.view = { theme = th, btn = 1, preview_index = 1 }
   elseif act == "x" and th then self:ask_install(th)
   elseif act == "y" and th and loc_of(th) then self:ask_uninstall(th)
   elseif act == "b" then App.pop()
