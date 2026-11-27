@@ -21,16 +21,12 @@ MAX_WORKERS = 3
 
 
 def valid(data, ext):
-    if len(data) < 16 or len(data) > MAX_BYTES:
+    if len(data) < 16 or len(data) > MAX_BYTES or ext not in ("png", "jpg", "webp"):
         return False
-    if ext == "png":
-        return data.startswith(b"\x89PNG\r\n\x1a\n")
-    if ext == "jpg":
-        return data.startswith(b"\xff\xd8\xff")
-    if ext == "webp":
-        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
-    return False
-
+    # Algumas capas .png do Archive sao JPEG reais: reconhecer a assinatura.
+    return (data.startswith(bytes((137,80,78,71,13,10,26,10)))
+            or data.startswith(bytes((255,216,255)))
+            or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"))
 
 def warm(cover):
     key = cover["key"]
