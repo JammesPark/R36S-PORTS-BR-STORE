@@ -111,13 +111,15 @@ const SOURCES = Object.freeze({
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIME = {png:"image/png",jpg:"image/jpeg",webp:"image/webp"};
 
-function validImage(bytes,ext) {
-  if (!bytes || bytes.byteLength < 16 || bytes.byteLength > MAX_BYTES) return false;
+function detectImage(bytes) {
+  if (!bytes || bytes.byteLength < 16 || bytes.byteLength > MAX_BYTES) return null;
   const b = new Uint8Array(bytes);
-  if (ext === "png") return b[0]===137 && b[1]===80 && b[2]===78 && b[3]===71 && b[4]===13 && b[5]===10 && b[6]===26 && b[7]===10;
-  if (ext === "jpg") return b[0]===255 && b[1]===216 && b[2]===255;
-  return ext === "webp" && String.fromCharCode(...b.subarray(0,4))==="RIFF" && String.fromCharCode(...b.subarray(8,12))==="WEBP";
+  if (b[0]===137 && b[1]===80 && b[2]===78 && b[3]===71 && b[4]===13 && b[5]===10 && b[6]===26 && b[7]===10) return "image/png";
+  if (b[0]===255 && b[1]===216 && b[2]===255) return "image/jpeg";
+  if (String.fromCharCode(...b.subarray(0,4))==="RIFF" && String.fromCharCode(...b.subarray(8,12))==="WEBP") return "image/webp";
+  return null;
 }
+
 const sharedHeaders = {
   "Cache-Control":"public, max-age=86400, stale-while-revalidate=604800",
   "X-Content-Type-Options":"nosniff",
@@ -137,6 +139,7 @@ export default {
     try {
       const cached=await env.COVERS.get(key);
       if (cached) {
+        headers["Content-Type"]=cached.httpMetadata?.contentType || MIME[ext];
         headers["X-Cover-Cache"]="R2";
         if (request.method==="HEAD") return new Response(null,{status:200,headers});
         return new Response(cached.body,{status:200,headers});
@@ -151,8 +154,10 @@ export default {
       const stated=Number(resp.headers.get("Content-Length")||0);
       if (stated>MAX_BYTES) return new Response("Image too large",{status:502});
       const bytes=await resp.arrayBuffer();
-      if (!validImage(bytes,ext)) return new Response("Invalid image",{status:502,headers:{"Cache-Control":"no-store"}});
-      await env.COVERS.put(key,bytes,{httpMetadata:{contentType:MIME[ext]},customMetadata:{source:"archive.org"}});
+      const actualMime=detectImage(bytes);
+      if (!actualMime) return new Response("Invalid image",{status:502,headers:{"Cache-Control":"no-store"}});
+      await env.COVERS.put(key,bytes,{httpMetadata:{contentType:actualMime},customMetadata:{source:"archive.org"}});
+      headers["Content-Type"]=actualMime;
       headers["X-Cover-Cache"]="Archive-to-R2";
       return new Response(bytes,{status:200,headers});
     } catch (e) {
