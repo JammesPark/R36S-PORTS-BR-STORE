@@ -490,7 +490,13 @@ end
 local PENDING = "es_theme_pending.json"
 
 function M.request_activate(loc)
-  if not loc or not loc.folder:match("^[%w%._%-]+$") then return false, L("Nome de pasta inválido.") end
+  if not loc or type(loc.folder)~="string" or not loc.folder:match("^[%w%._%-]+$")
+      or loc.folder=="." or loc.folder==".." then
+    return false, L("Nome de pasta inválido.")
+  end
+  if not loc.readable or loc.is_link then
+    return false, L("Pasta de tema não verificada ou link simbólico: ativação recusada.")
+  end
   if not loc.xml_ok then return false, L("O tema não tem theme.xml válido: ativar deixaria o EmulationStation sem tema.") end
   if loc.incomplete then return false, L("O tema está incompleto (arquivos ausentes). Reinstale antes de ativar.") end
   os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
@@ -514,6 +520,16 @@ end
 -- ---------------------------------------------------------------------------
 -- Instalacao (thread)
 function M.start_install(th, dir, os_id, folder)
+  folder = folder or (th and th.folder)
+  local state = th and (th.compat or {})[os_id or ""]
+  if type(th)~="table" or th.download_unavailable
+      or (th.download_audit and (th.download_audit.status=="missing" or th.download_audit.status=="not_zip"))
+      or (state~="testado" and state~="compativel" and state~="experimental")
+      or type(th.download_url)~="string" or not th.download_url:match("^https://")
+      or type(dir)~="string" or dir=="" or type(folder)~="string"
+      or not folder:match("^[%w%._%-]+$") or folder=="." or folder==".." then
+    return false, L("Tema sem compatibilidade, link válido ou destino seguro: instalação recusada.")
+  end
   if M.job and not M.job.finished then return false, L("Já existe uma instalação de tema em andamento.") end
   local out, inn = "hub_esth_out", "hub_esth_in"
   love.thread.getChannel(out):clear(); love.thread.getChannel(inn):clear()
