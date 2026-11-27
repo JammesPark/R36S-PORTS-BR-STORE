@@ -25,7 +25,7 @@ local S = {}
 -- (Configuracoes > Aparencia > Tamanho do texto nao se aplica a esta tela)
 S.fixed_text = true
 local FILTERS = {
-  { id = "compat", label = L("Compatíveis") }, { id = "popular", label = L("Populares") },
+  { id = "all", label = L("Todos") }, { id = "compat", label = L("Compatíveis") }, { id = "popular", label = L("Populares") },
   { id = "recent", label = L("Recentes") }, { id = "light", label = L("Leves") },
   { id = "full", label = L("Completos") }, { id = "installed", label = L("Instalados") },
   { id = "collections", label = L("Coleções") },
@@ -34,7 +34,7 @@ local FILTERS = {
 local RES_LABEL = { yes = L("FUNCIONA"), untested = L("NÃO TESTADO"), no = L("NÃO FUNCIONA") }
 local RES_COLOR = { yes = "green", untested = "yellow", no = "red" }
 local RES_TEXT = { yes = L("funciona"), untested = L("não testado"), no = L("não funciona") }
-local ST_COLOR = { testado = "green", compativel = "accent2", experimental = "yellow" }
+local ST_COLOR = { testado = "green", compativel = "accent2", experimental = "yellow", unverified = "yellow" }
 local LIST_X, LIST_Y, LIST_W, ROW_H, VISIBLE = 12, 112, 300, 40, 8
 
 function S:enter(params)
@@ -142,17 +142,25 @@ function S:refresh()
     return
   end
   local f = FILTERS[self.filter].id
-  -- tela escolhida: some o que a galeria marca como "nao funciona"; os que
-  -- funcionam vem antes dos nao testados. Colecoes do GitHub ficam no filtro proprio.
-  local base, rank = {}, { yes = 1, untested = 2 }
+  -- Todos inclui temas ainda nao verificados e visivelmente nao suportados.
+  -- Compativeis so inclui declaracoes para o SO selecionado e resolucao nao negada.
+  local all, base, rank = {}, {}, { yes = 1, untested = 2 }
   for i, th in ipairs(ES.for_os(self.os_id)) do
-    local r = self:res_of(th)
-    if r ~= "no" and not th.collection then base[#base + 1] = th; th._ord = rank[r] * 10000 + i end
+    if not th.collection then
+      all[#all+1] = th
+      local r = self:res_of(th)
+      if r ~= "no" and (th.compat or {})[self.os_id or ""] then
+        base[#base + 1] = th; th._ord = rank[r] * 10000 + i
+      end
+    end
   end
+  table.sort(all, function(a,b) return a.name:lower() < b.name:lower() end)
   table.sort(base, function(a, b) return a._ord < b._ord end)
-  self.base_n = #base
+  self.base_n = #all
   local list, msg = {}, nil
-  if f == "compat" then
+  if f == "all" then
+    list = all
+  elseif f == "compat" then
     list = base
   elseif f == "collections" then
     for _, th in ipairs(ES.for_os(self.os_id)) do if th.collection then list[#list + 1] = th end end
@@ -402,7 +410,7 @@ function S:draw()
       local ow = T.f.pix8:getWidth(ot) + 12
       G.tag(ot, LIST_X + LIST_W - 12 - ow, y + 4, T.c.bg3, T.c.text, T.f.pix8)
     else
-      local st = th.compat[self.os_id or ""] or "experimental"
+      local st = th.compat[self.os_id or ""] or "unverified"
       local tw = T.f.pix8:getWidth(ES.status_label(st)) + 12
       status_tag(st, LIST_X + LIST_W - 12 - tw, y + 4)
     end
@@ -425,7 +433,7 @@ function S:draw()
     local es, loc = state_of(th)
     local tw = 0
     if not th.is_local then
-      local st = th.compat[self.os_id or ""] or "experimental"
+      local st = th.compat[self.os_id or ""] or "unverified"
       tw = status_tag(st, px + 12, y) + 6
     end
     G.tag(require("lib.i18n").tr(ES.STATE_LABEL[es]), px + 12 + tw, y, T.c[ES.STATE_COLOR[es]], T.c.bg0, T.f.pix8)
@@ -447,7 +455,10 @@ function S:draw()
 
   local hints = { { "l1", L("Filtro") }, { "l2", L("Opções") } }
   if th then hints[#hints + 1] = { "a", L("Visualizar") } end
-  if th and not th.is_local and not loc_of(th) then hints[#hints + 1] = { "x", L("Instalar") } end
+  if th and not th.is_local and not loc_of(th) and not th.download_unavailable
+      and (th.compat or {})[self.os_id or ""] and self:res_of(th) ~= "no" then
+    hints[#hints + 1] = { "x", L("Instalar") }
+  end
   if th and loc_of(th) and ES.can_remove(loc_of(th)) then hints[#hints + 1] = { "y", L("Remover") } end
   hints[#hints + 1] = { "select", L("Sistema / tela") }
   hints[#hints + 1] = { "b", L("Voltar") }
@@ -477,7 +488,7 @@ function S:draw_view()
   end
   local tx, tw = x + 330, w - 344
   G.text_fit(T.f.h2, th.name, tx, y + 12, tw, T.c.text)
-  local st = th.compat[self.os_id or ""] or "experimental"
+  local st = th.compat[self.os_id or ""] or "unverified"
   local es, loc = state_of(th)
   local tgw = th.is_local and 0 or (status_tag(st, tx, y + 42) + 6)
   G.tag(require("lib.i18n").tr(ES.STATE_LABEL[es]), tx + tgw, y + 42, T.c[ES.STATE_COLOR[es]], T.c.bg0, T.f.pix8)
@@ -562,6 +573,8 @@ function S:ask_install(th, force)
   if th.is_local then return end
   if not self.os_id then App.toast(L("Escolha o sistema do console antes (SELECT)."), "warn"); return end
   local st = th.compat[self.os_id]
+  if th.download_unavailable then App.toast(L("Link de download indisponível. Instalação bloqueada."), "error"); return end
+  if self:res_of(th) == "no" then App.toast(L("Tema incompatível com o tamanho de tela selecionado."), "error"); return end
   if not st then App.toast(L("Este tema não é compatível com o sistema escolhido."), "error"); return end
   local dir, why = self:sys_dir()
   if not dir then
@@ -602,7 +615,10 @@ function S:view_buttons(th)
   local b = {}
   local es, loc = state_of(th)
   if not loc then
-    if not th.is_local and es ~= "unverified" then b[#b + 1] = { id = "install", label = L("BAIXAR E INSTALAR") } end
+    if not th.is_local and es ~= "unverified" and not th.download_unavailable
+        and (th.compat or {})[self.os_id or ""] and self:res_of(th) ~= "no" then
+      b[#b + 1] = { id = "install", label = L("BAIXAR E INSTALAR") }
+    end
   else
     if es ~= "active" and loc.xml_ok and not loc.incomplete then b[#b + 1] = { id = "activate", label = L("ATIVAR TEMA") } end
     if not th.is_local and (loc.incomplete or ES.update_available(th, loc)) then
@@ -683,7 +699,7 @@ function S:update_all_themes()
     local loc=ES.local_for(th)
     local upd,_,revision=ES.update_available(th,loc)
     local st=(th.compat or {})[self.os_id or ""]
-    if upd and loc and loc.origin~="firmware" and loc.readable and not loc.incomplete
+    if upd and loc and not th.download_unavailable and loc.origin~="firmware" and loc.readable and not loc.incomplete
         and revision and st and
         (st=="testado" or st=="compativel" or st=="experimental")
         and not Downloads.pending("estheme:"..tostring(th.id)) then
