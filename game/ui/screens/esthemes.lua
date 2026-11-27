@@ -676,7 +676,7 @@ end
 function S:options_menu()
   local th=(self.items or {})[self.sel]
   App.show_dialog({title=L("Opções da Temas Store"),kind="info",
-    body=(self.query~="" and (L("Pesquisa: ")..self.query.."\\n") or "")
+    body=(self.query~="" and (L("Pesquisa: ")..self.query.."\n") or "")
       ..L("Pesquisar, favoritar ou conferir atualizações sem interromper downloads."),
     buttons={
       {label=L("PESQUISAR"),fn=function()self.searchbox={q="",sel=1} end},
