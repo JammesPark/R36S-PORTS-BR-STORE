@@ -1109,6 +1109,16 @@ function love.update(dt)
   require("core.theme_store").update()
   local was_busy = Installer.job and not Installer.job.finished
   Installer.update()
+  -- Temas do EmulationStation usam a fila comum: continuar o worker em qualquer tela.
+  local theme_done = Downloads.update_theme()
+  if theme_done then
+    App.update_free_space()
+    local success = theme_done.state == "done"
+    local msg = theme_done.name .. (success and L(" instalado. Ative pela Temas Store.")
+      or theme_done.state == "cancelled" and L(" cancelado.")
+      or L(" - falha. Consulte a Central de Downloads."))
+    App.toast(msg,success and "ok" or theme_done.state == "cancelled" and "warn" or "error")
+  end
   Downloads.update()
   if Installer.job and Installer.job.confirm and Installer.job.background then
     Installer.job.background = false   -- a confirmacao de sobrescrita sempre aparece
