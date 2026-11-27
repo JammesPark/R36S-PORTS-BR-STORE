@@ -106,7 +106,27 @@ const SOURCES = Object.freeze({
   "covers/gato-roboto_81aad32f.png": "https://archive.org/download/gato-roboto-1795722580/Gato%20Roboto.png",
   "covers/geometry-dash_f9ec0b25.png": "https://archive.org/download/geometry-dash-1795723343/Geometry%20Dash.png",
   "covers/glass-moon_b87d8cba.png": "https://archive.org/download/glass-moon/Glass%20Moon.png",
-  "covers/god-of-war-collection-v7-v1-8-0_f9ead1f8.jpg": "https://archive.org/download/god-of-war-collection-v7-v1-8-0/God%20of%20War%20Collection%20V7%20v1.8.0.jpg"
+  "covers/god-of-war-collection-v7-v1-8-0_f9ead1f8.jpg": "https://archive.org/download/god-of-war-collection-v7-v1-8-0/God%20of%20War%20Collection%20V7%20v1.8.0.jpg",
+  "covers/godstone_550224a6.png": "https://archive.org/download/godstone/Godstone.png",
+  "covers/gravity-circuit_8b779e60.png": "https://archive.org/download/gravity-circuit-1795734711/Gravity%20Circuit.png",
+  "covers/gravity-storm-first-mission_42553b3a.png": "https://archive.org/download/gravity-storm-first-mission/Gravity%20Storm%20-%20First%20Mission.png",
+  "covers/gunbrick-reloaded_5941071e.png": "https://archive.org/download/gunbrick-reloaded/Gunbrick%20Reloaded.png",
+  "covers/half-life-restored_cb4faaf4.png": "https://archive.org/download/half-life-restored/Half-Life%20Restored.png",
+  "covers/heart-of-darkness_55e44622.png": "https://archive.org/download/heart-of-darkness-1795748943-1795749885/Heart%20of%20Darkness.png",
+  "covers/hexen-2-hexen-2-portal-of-praevus_c82fd94e.png": "https://archive.org/download/hexen-2-hexen-2-portal-of-praevus/Hexen%202%20%2B%20Hexen%202%20-%20Portal%20of%20Praevus.png",
+  "covers/hiper-dbz_5d187764.png": "https://archive.org/download/hiper-dbz/Hiper%20DBZ.png",
+  "covers/hojiya_935d47c8.png": "https://archive.org/download/hojiya/Hojiya.png",
+  "covers/horizon-chase_b12de86e.png": "https://archive.org/download/horizon-chase-1795752861/Horizon%20Chase.png",
+  "covers/hyper-light-drifter_ebbc0b6e.png": "https://archive.org/download/hyper-light-drifter-1795753884/Hyper%20Light%20Drifter.png",
+  "covers/ice-rage_f242e214.png": "https://archive.org/download/ice-rage/Ice%20Rage.png",
+  "covers/into-the-breach_2a602648.png": "https://archive.org/download/into-the-breach-1795757109/Into%20The%20Breach.png",
+  "covers/itta_12f2992b.png": "https://archive.org/download/itta-1795759366/ITTA.png",
+  "covers/jazz2-resurrection_a4bbbc74.png": "https://archive.org/download/jazz2-resurrection/Jazz2%20-%20Resurrection.png",
+  "covers/jedi-academy_09d60b2f.png": "https://archive.org/download/jedi-academy-1795760839-1795762615/JediAcademy.png",
+  "covers/jedi-outcast_752b1012.png": "https://archive.org/download/jedi-outcast/Jedi%20Outcast.png",
+  "covers/l-abbaye-des-morts_b823ee65.png": "https://archive.org/download/l-abbaye-des-morts/L%27Abbaye%20des%20Morts.png",
+  "covers/lego-racers_8b6d45ae.png": "https://archive.org/download/lego-racers-1795778379/LEGO%20Racers.png",
+  "covers/limbo_ceaf3814.png": "https://archive.org/download/limbo-1795778669/Limbo.png"
 });
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIME = {png:"image/png",jpg:"image/jpeg",webp:"image/webp"};
