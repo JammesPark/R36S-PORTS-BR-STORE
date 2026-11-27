@@ -532,6 +532,12 @@ function S:draw_view()
   if th.is_local then
     G.text(T.f.small, L("Tema encontrado no console (não está no catálogo da loja)."), x + 14, yy + 2, T.c.dim)
     yy = yy + 17
+  elseif th.download_unavailable then
+    G.text(T.f.small, L("Download indisponível: instalação bloqueada."), x + 14, yy + 2, T.c.red)
+    yy = yy + 17
+  elseif st == "unverified" then
+    G.text(T.f.small, L("Compatibilidade não verificada neste sistema: instalação bloqueada."), x + 14, yy + 2, T.c.yellow)
+    yy = yy + 17
   elseif st == "experimental" then
     G.text(T.f.small, L("Experimental: deve funcionar neste sistema, mas ainda não foi confirmado."), x + 14, yy + 2, T.c.yellow)
     yy = yy + 17
@@ -556,6 +562,10 @@ end
 -- instalacao
 function S:ask_install(th, force)
   local es, loc = state_of(th)
+  if th.download_unavailable then
+    App.toast(L("Link de download indisponível. Instalação bloqueada."), "error")
+    return
+  end
   if loc and not force then
     -- ja existe no console: nada de segunda instalacao
     local upd = (not th.is_local) and ES.update_available(th, loc)
@@ -621,7 +631,9 @@ function S:view_buttons(th)
     end
   else
     if es ~= "active" and loc.xml_ok and not loc.incomplete then b[#b + 1] = { id = "activate", label = L("ATIVAR TEMA") } end
-    if not th.is_local and (loc.incomplete or ES.update_available(th, loc)) then
+    if not th.is_local and not th.download_unavailable
+        and (th.compat or {})[self.os_id or ""] and self:res_of(th) ~= "no"
+        and (loc.incomplete or ES.update_available(th, loc)) then
       b[#b + 1] = { id = "reinstall", label = loc.incomplete and L("REINSTALAR") or L("ATUALIZAR") }
     end
     if ES.can_remove(loc) then b[#b + 1] = { id = "remove", label = L("REMOVER") } end
