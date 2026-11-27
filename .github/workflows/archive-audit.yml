@@ -1,0 +1,24 @@
+name: Experimental - auditar diferenca entre Archive e catalogo (sem OTA)
+on:
+  push:
+    branches: [experimental]
+    paths:
+      - 'tools/archive_audit_inventory.py'
+      - '.github/workflows/archive-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-audit:
+    if: github.ref == 'refs/heads/experimental'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir 138 uploads e comparar com 124 ports
+        run: python3 tools/archive_audit_inventory.py
+# Somente consultas GET publicas. Nenhum pacote ou OTA e publicado.
