@@ -259,6 +259,11 @@ end
 
 --- URL do catalogo online (config.lua ou catalog_url.txt)
 function Catalog.get_remote_url()
+  -- Experimental privada: o proprio catalogo vem no pacote, sem consultar a
+  -- OTA oficial (que permanece com os jogos da versao publica).
+  if C.EXPERIMENTAL_CATALOG_LOCAL == true and current_source() == "r36sbr" then
+    return nil
+  end
   local s = U.read_file(C.APP_DIR .. "/catalog_url.txt")
   if s then
     s = U.trim(s:match("^[^\r\n]*") or "")
@@ -273,6 +278,11 @@ end
 function Catalog.load_local()
   Catalog.remote_url = Catalog.get_remote_url()
   local tries = {}
+  if C.EXPERIMENTAL_CATALOG_LOCAL == true and current_source() == "r36sbr" then
+    tries[#tries + 1] = { "local-experimental", function()
+      return love.filesystem.read("catalog/catalog.json")
+    end }
+  end
   if Catalog.remote_url then
     tries[#tries + 1] = { "cache", function() return love.filesystem.read(cache_file()) end }
   end
