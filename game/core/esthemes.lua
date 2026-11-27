@@ -412,6 +412,10 @@ end
 -- Falha da API nao impede instalar o link ja confirmado pelo usuario:
 -- marca a hora UTC de inicio para nao mostrar falso update logo em seguida.
 function M.queue_install(th,dir,os_id,folder,cb)
+  if not th or not os_id or not (th.compat or {})[os_id] then
+    if cb then cb(false,L("Este tema não tem compatibilidade declarada com o sistema escolhido.")) end
+    return false
+  end
   local D=require("core.downloads")
   if D.pending("estheme:"..tostring(th.id)) then
     if cb then cb(false,L("Tema ja esta na Central de Downloads.")) end
