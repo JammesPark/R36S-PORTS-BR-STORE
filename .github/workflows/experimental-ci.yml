@@ -44,6 +44,7 @@ jobs:
           luajit tools/tests/test_downloads_unified.lua
           luajit tools/tests/test_theme_updates.lua
           luajit tools/tests/test_theme_archive_safety.lua
+          luajit tools/tests/test_theme_lifecycle_guards.lua
           luajit tools/tests/test_theme_favorites.lua
           python3 tools/tests/test_catalog_124.py
           python3 tools/audit_theme_catalog.py
@@ -59,5 +60,23 @@ jobs:
           unzip -p "$zip" r36sportsbrstore/game.love > /tmp/experimental-game.love
           unzip -tq /tmp/experimental-game.love
           echo "BUILD EXPERIMENTAL VALIDADA: $(sha256sum "$zip")"
-          echo "Artefato mantido somente no runner; nao enviado para OTA ou Release."
-# Sem upload-artifact devido a quota e sem publicacao automatica de Releases.
+          echo "ZIP de teste gerado; nenhuma publicacao de OTA ou Release."
+      - name: Disponibilizar ZIP experimental privado por 1 dia
+        id: upload-experimental
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: R36SPORTSBR-STORE-EXPERIMENTAL
+          path: build/R36SPORTSBR_STORE_*.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Informar disponibilidade do download
+        shell: bash
+        run: |
+          if [ "${{ steps.upload-experimental.outcome }}" = "success" ]; then
+            echo "ZIP disponivel somente nos artefatos da execucao privada."
+          else
+            echo "::warning::Falha ao enviar artefato (possivel quota GitHub Actions). ZIP validado no runner, mas sem download."
+          fi
+# Nenhuma Release e nenhuma OTA sao publicadas por este workflow.
