@@ -529,6 +529,10 @@ function S:view_buttons(th)
 end
 
 function S:ask_uninstall(th)
+  if Downloads.pending("estheme:" .. tostring(th.id)) then
+    App.toast(L("Aguarde ou cancele o download deste tema na Central de Downloads."), "warn")
+    return
+  end
   local loc = loc_of(th)
   local okr, why = ES.can_remove(loc)
   if not okr then
@@ -556,6 +560,10 @@ function S:ask_uninstall(th)
 end
 
 function S:ask_activate(th)
+  if Downloads.active() or Downloads.waiting_count() > 0 then
+    App.toast(L("Termine os downloads antes de ativar um tema e reiniciar o EmulationStation."), "warn")
+    return
+  end
   local loc = loc_of(th)
   if not loc then return end
   App.show_dialog({ title = L("Ativar tema?"), kind = "info",
