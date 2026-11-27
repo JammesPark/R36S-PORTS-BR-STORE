@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Audit public Archive.org account filter: subject: 'Port R36s'.
-Compare exact Archive identifiers with the 138-game official ports catalogue.
+Compare exact Archive identifiers with the current official ports catalogue.
 Read-only; never downloads .7z files, modifies accounts or prints uploader email.
 """
 import json
@@ -32,7 +32,7 @@ def main():
         identifier=urllib.parse.unquote(parts[2])
         known[identifier]=p
         name_to_ids.setdefault(p["name"].casefold(),[]).append(p["id"])
-    assert len(known)==len(catalog["ports"])==138
+    assert len(known)==len(catalog["ports"])
     sample=fetch("https://archive.org/metadata/action-squad-1795482224")
     uploader=sample["metadata"].get("uploader")
     if not uploader: raise ValueError("No uploader in sample metadata")
