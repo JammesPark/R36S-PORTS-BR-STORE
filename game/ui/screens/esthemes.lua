@@ -13,6 +13,7 @@ local U = require("lib.util")
 local Covers = require("core.covers")
 local OS = require("core.osdetect")
 local ES = require("core.esthemes")
+local Downloads = require("core.downloads")
 local Gal = require("core.esgallery")
 local SIZE_FILE = "es_theme_size.txt"
 local lg = love.graphics
@@ -34,6 +35,7 @@ local ST_COLOR = { testado = "green", compativel = "accent2", experimental = "ye
 local LIST_X, LIST_Y, LIST_W, ROW_H, VISIBLE = 12, 112, 300, 40, 8
 
 function S:enter()
+  self.install_revision = ES.install_revision or 0
   self.os = OS.detect()
   self.os_id = self.os.confirmed and self.os.id or nil
   self.manual = false
@@ -383,7 +385,7 @@ function S:draw()
 
   if self.view then self:draw_view() end
   if self.picker then self:draw_picker() end
-  if ES.job then self:draw_job() end
+  -- Downloads de temas seguem na Central sem sobrepor esta tela.
 end
 
 -- ---------------------------------------------------------------------------
@@ -501,11 +503,12 @@ function S:ask_install(th, force)
   if st == "experimental" then body = body .. L("\n\nAtenção: tema EXPERIMENTAL neste sistema (ainda não confirmado).") end
   local r = self:res_of(th)
   if r ~= "yes" then body = body .. string.format(L("\n\nA galeria não confirma este tema em %s: pode ficar cortado ou esticado."), self.size) end
-  body = body .. L("\n\nO tema não será aplicado automaticamente.")
+  body = body .. L("\n\nO tema sera adicionado a Central de Downloads e instalado em segundo plano. Nao sera aplicado automaticamente.")
   App.show_dialog({ title = L("Baixar e instalar tema?"), kind = st == "experimental" and "warn" or "info", body = body,
     buttons = { { label = L("INSTALAR"), fn = function()
-      local ok, e = ES.start_install(th, dir, self.os_id, folder)
-      if not ok then App.toast(e, "error") end
+      local ok, e = Downloads.enqueue_theme(th, dir, self.os_id, folder)
+      if ok then App.toast(th.name .. L(" adicionado a Central de Downloads."), "info")
+      else App.toast(e or L("Falha ao adicionar tema a fila."), "error") end
     end }, { label = L("CANCELAR") } }, sel = 2 })
 end
 
@@ -566,58 +569,18 @@ function S:ask_activate(th)
     end }, { label = L("CANCELAR") } }, sel = 2 })
 end
 
-local PHASE = { download = L("Baixando"), verify = L("Conferindo o arquivo"), extract = L("Extraindo"), install = L("Instalando") }
-
-function S:draw_job()
-  local j = ES.job
-  G.rect(0, 0, T.W, T.H, T.c.black, 0, 0.7)
-  local w, h = 500, 170
-  local x, y = (T.W - w) / 2, (T.H - h) / 2
-  G.panel(x, y, w, h, { bg = T.c.bg1, border = T.c.accent2, lw = 2, r = 10 })
-  G.text(T.f.pix16, L("INSTALANDO TEMA"), x + 20, y + 18, T.c.accent2)
-  G.text_fit(T.f.bodyb, j.theme.name, x + 20, y + 46, w - 40, T.c.text)
-  G.text(T.f.small, PHASE[j.phase] or L("Preparando"), x + 20, y + 72, T.c.dim)
-  local frac = (j.phase == "download" and j.total and j.total > 0) and math.min(1, j.done / j.total) or nil
-  if frac then G.progress(x + 20, y + 92, w - 40, 10, frac, T.c.accent2)
-  else G.progress_busy(x + 20, y + 92, w - 40, 10, App.t, T.c.accent2) end
-  if j.phase == "download" then
-    local s = U.format_bytes(j.done) .. (j.total and (L(" de ") .. U.format_bytes(j.total)) or "")
-      .. ((j.speed or 0) > 0 and ("  •  " .. U.format_speed(j.speed)) or "")
-    G.text(T.f.small, s, x + 20, y + 110, T.c.text)
-    G.button_icon("b", x + w - 110, y + h - 30)
-    G.text(T.f.small, L("Cancelar"), x + w - 88, y + h - 29, T.c.dim)
-  end
-end
-
+-- A instalacao roda no loop principal e prossegue durante outras telas.
+-- Quando houver conclusao, atualizamos a lista e o status de tema instalado.
 function S:update()
-  local j = ES.job
-  if not j then return end
-  ES.update()
-  if j.finished and not j.reported then
-    j.reported = true
-    ES.job = nil
+  local rev = ES.install_revision or 0
+  if self.install_revision ~= rev then
+    self.install_revision = rev
     self:rescan()
-    if j.ok then
-      local loc = ES.local_for(j.theme)
-      App.show_dialog({ title = L("Tema instalado!"), kind = "ok",
-        body = j.theme.name .. L(" foi instalado em:\n") .. j.dir .. "/" .. j.folder
-          .. (j.backup and (L("\n\nA versão anterior foi guardada em:\n") .. j.backup) or "")
-          .. (loc and "" or L("\n\nATENÇÃO: a nova varredura não encontrou o tema."))
-          .. L("\n\nPara usar: ative agora (o EmulationStation reinicia) ou escolha depois em\nStart > Configurações da interface > Tema."),
-        buttons = { { label = "OK" }, loc and { label = L("ATIVAR TEMA"), fn = function() self:ask_activate(j.theme) end } or nil } })
-    elseif j.cancelled then
-      App.toast(L("Instalação do tema cancelada."), "warn")
-    else
-      App.show_dialog({ title = L("Falha na instalação"), kind = "error", body = (j.error or L("Erro.")) .. L("\n\nO tema anterior (se havia) foi mantido.") })
-    end
+    if self.view and self.view.theme then self.view.buttons = self:view_buttons(self.view.theme) end
   end
 end
 
 function S:action(act)
-  if ES.job then
-    if act == "b" then ES.cancel() end
-    return
-  end
   if self.picker and (act == "left" or act == "right") then
     self.picker.tab = self.picker.tab == 1 and 2 or 1
     return
