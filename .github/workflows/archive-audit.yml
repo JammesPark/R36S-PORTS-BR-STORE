@@ -20,6 +20,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Comparar itens com subject Port R36s e catalogo de 138 ports
+      - name: Comparar itens com subject Port R36s e catalogo atual
         run: python3 tools/archive_audit_subject.py
 # Somente consultas GET publicas. Nenhum pacote ou OTA e publicado.
