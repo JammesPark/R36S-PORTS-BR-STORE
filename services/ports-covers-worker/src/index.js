@@ -62,8 +62,6 @@ const SOURCES = Object.freeze({
   "covers/deep-rune_b7e26ce4.png": "https://archive.org/download/deep-rune/Deep%20Rune.png",
   "covers/deirdre_d5083c78.png": "https://archive.org/download/deirdre-1795525407/Deirdre.png",
   "covers/deltarune_1d2b360b.png": "https://archive.org/download/deltarune-1795525956/Deltarune.png",
-  "covers/descent-1795118297_0b4d64ab.png": "https://archive.org/download/descent-1795118297/Descent.png",
-  "covers/descent-1795118971_2f86b8aa.png": "https://archive.org/download/descent-1795118971/Descent.png",
   "covers/descent-1795527815_a5375bcb.png": "https://archive.org/download/descent-1795527815/Descent.png",
   "covers/descent-2_3dcdd266.png": "https://archive.org/download/descent-2-1795526639/Descent%202.png",
   "covers/descent-3_63975c46.png": "https://archive.org/download/descent-3/Descent%203.png",
