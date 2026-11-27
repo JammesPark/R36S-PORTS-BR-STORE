@@ -12,6 +12,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 from collections import Counter
 from pathlib import Path
 
