@@ -156,4 +156,17 @@ Covers.init()
 Covers.begin_frame()
 assert(Covers.get(a)~=nil and #queue==0,"cache nao persistiu entre sessoes")
 
+-- Falha no Worker deve tentar Archive uma unica vez e manter cache.
+local fallback=p("fallback-r2","https://r36s-ports-br-covers.james-spanico.workers.dev/covers/fallback.png")
+fallback.cover_archive="https://archive.org/download/fallback/fallback.png"
+Covers.get(fallback)
+assert(#queue==1 and queue[1].url==fallback.cover)
+local primary=table.remove(queue,1)
+primary.cb(false,nil,"rc=22")
+assert(#queue==1 and queue[1].url==fallback.cover_archive,"sem fallback original")
+local backup=table.remove(queue,1)
+complete(backup,true)
+Covers.begin_frame()
+assert(Covers.get(fallback)~=nil and #queue==0,"fallback nao armazenou no cache")
+
 print("CAPAS EXPERIMENTAL: OK - retry, reconexao, cache, foco, decodificacao e 3 workers")
