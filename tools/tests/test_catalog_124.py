@@ -22,7 +22,7 @@ for p in ports:
     assert p["category"] in categories, (p["id"], "categoria invalida")
     assert p["section"] == "games", p["id"]
     assert p["short"].strip() and p["description"].strip(), ("descricao ausente", p["id"])
-    assert p["size_bytes"] > 0 or p["id"].startswith("descent-179511"), p["id"]
+    assert p.get("size_bytes", 0) > 0 or p["id"].startswith("descent-179511"), p["id"]
     assert p["download_url"].startswith("https://archive.org/download/") and p["download_url"].endswith(".7z"), p["id"]
     assert p["cover"].startswith("https://archive.org/download/") and p["cover"].lower().endswith((".png", ".jpg", ".webp")), p["id"]
     if p.get("sha256"):
