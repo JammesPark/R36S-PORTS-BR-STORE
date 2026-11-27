@@ -76,6 +76,9 @@ def main():
     print("MATCHED_QUERY =", name, "PROFILE_ITEMS =", n, "MATCHED_CATALOG =", overlap, flush=True)
     extra = [x for x in docs if x.get("identifier") and x["identifier"] not in known]
     print("EXTRA_IDENTIFIERS =", len(extra), flush=True)
+    in_profile={x["identifier"] for x in docs if x.get("identifier")}
+    for key in sorted(set(known)-in_profile):
+        print("CATALOG_NOT_IN_UPLOADER_RESULTS",key,known[key],flush=True)
     for x in extra:
         print("EXTRA", json.dumps({"identifier":x.get("identifier"),
             "title":x.get("title"),"mediatype":x.get("mediatype")},ensure_ascii=False),flush=True)
@@ -90,7 +93,8 @@ def main():
             ports=[x for x in files if x["name"].lower().endswith((".7z",".zip",".rar")) and not x.get("source")=="derivative"]
             covers=[x for x in files if x["name"].lower().endswith((".png",".jpg",".jpeg",".webp")) and not x.get("source")=="derivative"]
             return {"identifier":identifier,"title":item.get("title"),
-                "packages":[{"name":p["name"],"size":p.get("size"),"sha256":p.get("sha256","")[:64]} for p in ports][:8],
+                "packages":[{"name":p["name"],"size":p.get("size"),
+                    "md5":p.get("md5"),"sha256":p.get("sha256","")[:64]} for p in ports][:8],
                 "covers":[x["name"] for x in covers][:8]}
         except Exception as exc:
             return {"identifier":identifier,"error":str(exc)[:140]}
