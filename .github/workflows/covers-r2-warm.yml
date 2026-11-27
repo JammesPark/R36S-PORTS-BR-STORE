@@ -1,0 +1,28 @@
+name: Experimental - verificar e armazenar 104 capas no R2
+on:
+  push:
+    branches: [experimental]
+    paths:
+      - 'services/ports-covers-worker/**'
+      - '.github/workflows/covers-r2-warm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  warm-covers:
+    if: github.ref == 'refs/heads/experimental'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar e salvar capas pelo Worker privado R2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 services/ports-covers-worker/tools/warm_covers.py
+# ATENCAO: Este job so realiza GET das 104 URLs fixas do Worker.
+# Nenhum token e compartilhado; nenhuma release nem OTA e publicada.
