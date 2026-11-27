@@ -1,0 +1,115 @@
+name: Experimental - publicar ZIP em Release privada
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portsbr-private-release-experimental
+  cancel-in-progress: false
+
+jobs:
+  publicar-zip-privado:
+    if: github.ref == 'refs/heads/experimental'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Conferir autorizacao do repositorio destino
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PORTS_EXPERIMENTAL_RELEASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$PUBLISH_TOKEN" ]; then
+            echo "::error::Configure PORTS_EXPERIMENTAL_RELEASE_TOKEN nos Secrets do repositorio de origem. Token fine-grained: acesso somente a JammesPark/R36SPORTSBR-STORE-EXPERIMENTAL, Contents Read and write."
+            exit 1
+          fi
+          status="$(curl -sS -o /tmp/destination-check.json -w '%{http_code}' -H "Authorization: Bearer $PUBLISH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/JammesPark/R36SPORTSBR-STORE-EXPERIMENTAL)"
+          if [ "$status" != "200" ]; then
+            echo "::error::Token sem acesso ao repositorio privado de destino (HTTP $status)."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          d=json.load(open("/tmp/destination-check.json"))
+          assert d["full_name"] == "JammesPark/R36SPORTSBR-STORE-EXPERIMENTAL"
+          assert d["private"] is True, "Destino nao esta privado: publicacao abortada"
+          print("Destino privado verificado.")
+          PY
+
+      - name: Checkout exato da branch experimental
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Dependencias de validacao
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit zip unzip
+
+      - name: Testes e compilacao
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "experimental"
+          grep -q "Lag do Lira" NOTICE.md
+          python3 tools/version.py check
+          find game -type f -name '*.lua' -print0 | while IFS= read -r -d '' file; do luajit -b "$file" /dev/null; done
+          luajit tools/tests/test_covers_experimental.lua
+          luajit tools/tests/test_cover_redirect.lua
+          luajit tools/tests/test_downloads_unified.lua
+          luajit tools/tests/test_theme_updates.lua
+          luajit tools/tests/test_theme_archive_safety.lua
+          luajit tools/tests/test_theme_lifecycle_guards.lua
+          luajit tools/tests/test_theme_favorites.lua
+          python3 tools/tests/test_catalog_124.py
+          python3 tools/audit_theme_catalog.py
+          python3 tools/tests/test_theme_catalog_100.py
+          sh tools/build.sh
+          version="$(python3 tools/version.py get)"
+          zip="build/R36SPORTSBR_STORE_${version}.zip"
+          test -s "$zip"
+          unzip -tq "$zip"
+          unzip -p "$zip" r36sportsbrstore/game.love > /tmp/experimental-game.love
+          unzip -tq /tmp/experimental-game.love
+          sha256sum "$zip" | tee /tmp/portsbr_experimental.sha256
+          echo "ZIP_PATH=$zip" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "SOURCE_SHORT=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Publicar somente no destino privado
+        env:
+          GH_TOKEN: ${{ secrets.PORTS_EXPERIMENTAL_RELEASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # O destino e um repositorio separado. Nenhuma escrita na main do codigo,
+          # no repositorio de OTA nem no ROM STORE.
+          dest="JammesPark/R36SPORTSBR-STORE-EXPERIMENTAL"
+          tag="portsbr-exp-${SOURCE_SHORT}"
+          if gh release view "$tag" --repo "$dest" >/dev/null 2>&1; then
+            echo "Release deste commit ja existe; publicacao idempotente."
+            exit 0
+          fi
+          notes="$(printf 'Build experimental privado do R36S PORTS BR STORE.\n\nVersao do app: %s\nOrigem: JammesPark/R36SPORTSBR-STORE-HUB, branch experimental\nCommit de origem: %s\nVerificacao: sintaxe Lua, testes, integridade ZIP e game.love.\nNao e OTA. Nao atualizar instalacoes oficiais automaticamente.\n' "$VERSION" "$SOURCE_SHA")"
+          gh release create "$tag" "$ZIP_PATH" /tmp/portsbr_experimental.sha256 \
+            --repo "$dest" --target main --title "PORTS BR STORE Experimental • ${SOURCE_SHORT}" \
+            --notes "$notes" --prerelease --latest=false
+          gh release view "$tag" --repo "$dest" --json url,assets --jq '{url,assets:[.assets[].name]}'
+
+      - name: Resumo
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "### ZIP experimental privado"
+            echo "- Origem: \`$SOURCE_SHA\`"
+            echo "- Versao: \`$VERSION\`"
+            echo "- Destino privado: [Releases](https://github.com/JammesPark/R36SPORTSBR-STORE-EXPERIMENTAL/releases)"
+            echo "- Nenhuma OTA ou Release oficial foi publicada."
+          } >> "$GITHUB_STEP_SUMMARY"
