@@ -138,6 +138,9 @@ local function normalize_port(raw, idx, cat_names)
   p.origin = str(raw.source or raw.origem)
   p.file_type = str(raw.file_type or raw.formato):upper()
   p.cover = build_url(raw, { "cover", "cover_url", "capa", "image" })
+  -- A Experimental usa o R2 somente nas capas ja mapeadas do catalogo proprio.
+  -- Lira e futuros ports nao sao redirecionados por engano.
+  p.cover = require("core.cover_urls").rewrite(p.cover, current_source())
   p.sha256 = str(raw.sha256):lower()
   p.md5 = str(raw.md5):lower()
 
