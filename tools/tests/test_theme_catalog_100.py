@@ -16,6 +16,10 @@ assert len(keys) == len(set(keys)), "Repositorios duplicados"
 ids = [t["id"] for t in themes]
 assert len(ids) == len(set(ids)), "IDs duplicados"
 assert all(isinstance(t.get("compat"), dict) for t in themes)
+unknown = [t for t in themes if not t["compat"]]
+assert len(unknown) == 42, "Revisar antes de alterar os 42 sem evidencia de compatibilidade"
+missing_preview = [t for t in themes if not t.get("previews")]
+assert len(missing_preview) == 6, "Revisar as seis previas pendentes sem criar imagens ficticias"
 assert sum(bool(t.get("previews")) for t in themes) >= 90, "Cobertura de previas regrediu"
 bad = [t for t in themes if t.get("download_unavailable")]
 assert len(bad) == 1, "Reavaliar links indisponiveis antes de mudar o status"
