@@ -103,7 +103,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by mluizvitor. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от mluizvitor. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от mluizvitor. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/albedo/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/albedo/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/albedo/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/mluizvitor/es-theme-albedo/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "alekfull-solo-arkos",
@@ -130,7 +140,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by AeolusUX. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от AeolusUX. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от AeolusUX. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-solo-arkos/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-solo-arkos/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-solo-arkos/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/AeolusUX/Alekfull-SOLO-ArkOS/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-arc-s-theme-remix---the-ra-cfw",
@@ -157,7 +177,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Nacurutu. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от Nacurutu. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от Nacurutu. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arc-s-theme-remix/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arc-s-theme-remix/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arc-s-theme-remix/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Nacurutu/es-theme-ARC-S-Theme-Remix---The-RA-CFW/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-base-text",
@@ -184,7 +214,16 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/base-text/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/base-text/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-base-text/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-cody-darkteck",
@@ -211,7 +250,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by CodyV59. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-darkteck/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-darkteck/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-darkteck/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-CODY-DARKTECK/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-cody-destroy-the-rg351v",
@@ -238,7 +287,16 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by CodyV59. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-destroy/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-destroy/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-CODY-DESTROY-THE-RG351V/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-cody-flux",
@@ -265,7 +323,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by CodyV59. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-flux/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-flux/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-flux/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-CODY-FLUX/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-cody-fuckyplastics",
@@ -292,7 +360,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by CodyV59. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-fuckyplastics/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-fuckyplastics/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cody-fuckyplastics/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-CODY-FUCKYPLASTICS/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-colorful",
@@ -319,7 +397,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by snakkarike. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от snakkarike. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от snakkarike. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/colorful.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/snakkarike/es-theme-colorful/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-colorful-v2",
@@ -346,7 +432,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by mistertomlinson. The OGA gallery reports it works at 640x480. Includes videos or sounds. Shipped with dArkOSRE-R36.",
-      "description_ru": "Тема EmulationStation от mistertomlinson. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в dArkOSRE-R36."
+      "description_ru": "Тема EmulationStation от mistertomlinson. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в dArkOSRE-R36.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/colorful-v2/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/colorful-v2/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/colorful-v2/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/mistertomlinson/es-theme-colorful-v2/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-cyber2077",
@@ -373,7 +469,16 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by AeolusUX. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от AeolusUX. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от AeolusUX. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cyber2077/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/cyber2077/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/AeolusUX/es-theme-Cyber2077/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-elementerial",
@@ -400,7 +505,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by mluizvitor. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от mluizvitor. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от mluizvitor. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/elementerial/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/elementerial/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/elementerial/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/mluizvitor/es-theme-elementerial/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-epicaeolus",
@@ -427,7 +542,16 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by AeolusUX. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от AeolusUX. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от AeolusUX. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epicaeolus/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epicaeolus/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/AeolusUX/es-theme-EpicAeolus/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-epic-cody-rg351v",
@@ -454,7 +578,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by CodyV59. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/epiccodyrg351v.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-epic-cody-RG351V/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-epicnoir",
@@ -481,7 +613,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epicnoir/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epicnoir/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epicnoir/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-epicnoir/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-farfenkugell_lazy",
@@ -508,7 +650,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by farfenkugell. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от farfenkugell. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от farfenkugell. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/farfenkugell-lazy/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/farfenkugell-lazy/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/farfenkugell-lazy/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/farfenkugell/es-theme-farfenkugell_lazy/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-farfenkugell_crystal",
@@ -535,7 +687,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by farfenkugell. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от farfenkugell. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от farfenkugell. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/farfenkugell-crystal/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/farfenkugell-crystal/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/farfenkugell-crystal/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/farfenkugell/es-theme-farfenkugell_crystal/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-freeplay",
@@ -562,7 +724,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480. Shipped with the official dArkOS images.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Входит в официальные образы dArkOS."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Входит в официальные образы dArkOS.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/freeplay/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/freeplay/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/freeplay/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-freeplay/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-gbz35_mod",
@@ -589,7 +761,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/gbz35_mod/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/gbz35_mod/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/gbz35_mod/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-gbz35_mod/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-magical-pixel",
@@ -616,7 +798,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/magical-pixel/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/magical-pixel/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/magical-pixel/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-magical-pixel/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-minimal-arkos",
@@ -643,7 +835,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480. Shipped with the official dArkOS images.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Входит в официальные образы dArkOS."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Входит в официальные образы dArkOS.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal-arkos/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal-arkos/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal-arkos/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-minimal-arkos/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-nes-box",
@@ -670,7 +872,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480. Includes videos or sounds. Shipped with the official dArkOS images.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в официальные образы dArkOS."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в официальные образы dArkOS.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/nes-box/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/nes-box/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/nes-box/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-nes-box/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-pixel",
@@ -697,7 +909,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/pixel/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/pixel/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/pixel/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-pixel/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-replica",
@@ -724,7 +946,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by dani7959. The OGA gallery reports it works at 640x480. Includes videos or sounds. Shipped with the official dArkOS images.",
-      "description_ru": "Тема EmulationStation от dani7959. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в официальные образы dArkOS."
+      "description_ru": "Тема EmulationStation от dani7959. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в официальные образы dArkOS.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/replica/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/replica/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/replica/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/dani7959/es-theme-replica/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-rg351v-retrobenny-nesbox-blackbg",
@@ -751,7 +983,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by TheBenny. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/retrobenny-nesbox-blackbg.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/TheBenny/es-theme-RG351V-RetroBenny-NesBox-BlackBG/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-rg351v-retrobenny-nesbox-wood",
@@ -778,7 +1018,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by TheBenny. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/retrobenny-nesbox-wood.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/TheBenny/es-theme-RG351V-RetroBenny-NesBox-Wood/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-rg3551v-retrobenny-nesmini",
@@ -805,7 +1053,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by TheBenny. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/retrobenny-nesmini.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/TheBenny/es-theme-RG3551V-RetroBenny-NesMini/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-rg351v-retrobenny-ps2",
@@ -832,7 +1088,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by TheBenny. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/retrobenny-ps2.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/TheBenny/es-theme-RG351V-RetroBenny-PS2/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-rg351v-retrobenny-ps5",
@@ -859,7 +1123,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by TheBenny. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от TheBenny. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/retrobenny-ps5.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/TheBenny/es-theme-RG351V-RetroBenny-PS5/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-retroneon",
@@ -886,7 +1158,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Akira-N28. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Akira-N28. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Akira-N28. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroneon/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroneon/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroneon/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Akira-N28/es-theme-RetroNeon/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagaartbook",
@@ -913,7 +1195,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagaartbook/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagaartbook/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagaartbook/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagaartbook/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagabox",
@@ -940,7 +1232,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagabox/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagabox/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagabox/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagabox/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagacrystal",
@@ -967,7 +1269,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/sagacrystal.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagacrystal/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagamodern",
@@ -994,7 +1304,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagamodern/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagamodern/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/sagamodern/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagamodern/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-saganx",
@@ -1021,7 +1341,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/saganx/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/saganx/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/saganx/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-saganx/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagaparagon",
@@ -1048,7 +1378,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/sagaparagon.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagaparagon/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagaslice",
@@ -1075,7 +1413,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/sagaslice.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagaslice/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-sagaworld",
@@ -1102,7 +1448,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/sagaworld.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-sagaworld/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-switch",
@@ -1129,7 +1483,17 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by Jetup13. The OGA gallery reports it works at 640x480. Includes videos or sounds. Shipped with the official dArkOS images.",
-      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в официальные образы dArkOS."
+      "description_ru": "Тема EmulationStation от Jetup13. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки. Входит в официальные образы dArkOS.",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/switch/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/switch/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/switch/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-switch/archive/refs/heads/master.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-wii-theme",
@@ -1156,7 +1520,15 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by lucy-dot-exe. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от lucy-dot-exe. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от lucy-dot-exe. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/lucy-dot-exe/es-wii-theme/main/previews/system.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/lucy-dot-exe/es-wii-theme/archive/refs/heads/main.zip",
+        "http": 200
+      }
     },
     {
       "id": "es-theme-woody-cody-rg351v",
@@ -1183,7 +1555,1421 @@
       },
       "source": "Emulationstation OGA Theme Gallery (Jetup13)",
       "description_en": "EmulationStation theme by CodyV59. The OGA gallery reports it works at 640x480. Includes videos or sounds.",
-      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки."
+      "description_ru": "Тема EmulationStation от CodyV59. Галерея OGA указывает, что она работает в 640x480. Содержит видео или звуки.",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/woodycody.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-WOODY-CODY-RG351V/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-20gototen--es-theme-retrofix-mini",
+      "name": "Retrofix-Mini",
+      "description": "Tema de EmulationStation de 20gototen/es-theme-retrofix-mini. Compatibilidade com o console ainda não verificada.",
+      "author": "20GotoTen",
+      "project_url": "https://github.com/20GotoTen/es-theme-retrofix-mini",
+      "download_url": "https://github.com/20GotoTen/es-theme-retrofix-mini/archive/refs/heads/main.zip",
+      "folder": "es-theme-retrofix-mini",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrofix-mini/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrofix-mini/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrofix-mini/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrofix-mini/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/20GotoTen/es-theme-retrofix-mini/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-anthonycaccese--techdweeb-es",
+      "name": "TechDweeb",
+      "description": "Tema de EmulationStation de anthonycaccese/techdweeb-es. Compatibilidade com o console ainda não verificada.",
+      "author": "anthonycaccese",
+      "project_url": "https://github.com/anthonycaccese/techdweeb-es",
+      "download_url": "https://github.com/anthonycaccese/techdweeb-es/archive/refs/heads/master.zip",
+      "folder": "techdweeb-es",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/techdweeb/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/techdweeb/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/techdweeb/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/techdweeb/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/anthonycaccese/techdweeb-es/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-codyv59--es-theme-cody-neon",
+      "name": "es-theme-CODY-NEON",
+      "description": "Tema de EmulationStation de codyv59/es-theme-cody-neon. Compatibilidade com o console ainda não verificada.",
+      "author": "codyv59",
+      "project_url": "https://github.com/codyv59/es-theme-cody-neon",
+      "download_url": "https://github.com/CodyV59/es-theme-CODY-NEON/archive/refs/heads/main.zip",
+      "folder": "es-theme-cody-neon",
+      "preview": "",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "collection",
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-CODY-NEON/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-codyv59--es-theme-epic-cody-rg351p-m",
+      "name": "EpicCody",
+      "description": "Tema de EmulationStation de codyv59/es-theme-epic-cody-rg351p-m. Compatibilidade com o console ainda não verificada.",
+      "author": "codyv59",
+      "project_url": "https://github.com/codyv59/es-theme-epic-cody-rg351p-m",
+      "download_url": "https://github.com/CodyV59/es-theme-epic-cody-RG351P-M/archive/HEAD.zip",
+      "folder": "es-theme-epic-cody-rg351p-m",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/epiccody.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/epiccody.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-epic-cody-RG351P-M/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-codyv59--es-theme-epicmax-cody-rgb10max",
+      "name": "EpicMax",
+      "description": "Tema de EmulationStation de codyv59/es-theme-epicmax-cody-rgb10max. Compatibilidade com o console ainda não verificada.",
+      "author": "codyv59",
+      "project_url": "https://github.com/codyv59/es-theme-epicmax-cody-rgb10max",
+      "download_url": "https://github.com/CodyV59/es-theme-EPICMAX-CODY-RGB10MAX/archive/HEAD.zip",
+      "folder": "es-theme-epicmax-cody-rgb10max",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/epicmax.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/epicmax.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/CodyV59/es-theme-EPICMAX-CODY-RGB10MAX/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-crcerror--es-theme-minimal",
+      "name": "Minimal",
+      "description": "Tema de EmulationStation de crcerror/es-theme-minimal. Compatibilidade com o console ainda não verificada.",
+      "author": "crcerror",
+      "project_url": "https://github.com/crcerror/es-theme-minimal",
+      "download_url": "https://github.com/crcerror/es-theme-minimal/archive/refs/heads/master.zip",
+      "folder": "es-theme-minimal",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/minimal/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/crcerror/es-theme-minimal/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-creeperxyz86--epic-cody-v2",
+      "name": "Epic Cody V2",
+      "description": "Tema de EmulationStation de creeperxyz86/epic-cody-v2. Compatibilidade com o console ainda não verificada.",
+      "author": "creeperxyz86",
+      "project_url": "https://github.com/creeperxyz86/Epic-Cody-V2",
+      "download_url": "https://github.com/creeperxyz86/Epic-Cody-V2/archive/refs/heads/main.zip",
+      "folder": "Epic-Cody-V2",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epic-cody-v2/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epic-cody-v2/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/epic-cody-v2/2.jpg"
+      ],
+      "download_audit": {
+        "status": "missing",
+        "url": "https://github.com/creeperxyz86/Epic-Cody-V2/archive/refs/heads/main.zip",
+        "http": 404
+      },
+      "download_unavailable": true
+    },
+    {
+      "id": "tg-delgan--iconic-es",
+      "name": "Iconic-ES",
+      "description": "Tema de EmulationStation de delgan/iconic-es. Compatibilidade com o console ainda não verificada.",
+      "author": "Delgan",
+      "project_url": "https://github.com/Delgan/iconic-es",
+      "download_url": "https://github.com/Delgan/iconic-es/archive/refs/heads/main.zip",
+      "folder": "iconic-es",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/iconic-es/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/iconic-es/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/iconic-es/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/iconic-es/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Delgan/iconic-es/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-djparentx--art-book-next-es-demake",
+      "name": "Art Book Next ES Demake",
+      "description": "Tema de EmulationStation de djparentx/art-book-next-es-demake. Compatibilidade com o console ainda não verificada.",
+      "author": "Kegg1701",
+      "project_url": "https://github.com/djparentx/Art-Book-Next-ES-Demake",
+      "download_url": "https://github.com/djparentx/Art-Book-Next-ES-Demake/archive/refs/heads/main.zip",
+      "folder": "Art-Book-Next-ES-Demake",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/art-book-next-demake/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/art-book-next-demake/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/art-book-next-demake/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/art-book-next-demake/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/djparentx/Art-Book-Next-ES-Demake/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-djparentx--es-theme-retrodark",
+      "name": "RetroDark",
+      "description": "Tema de EmulationStation de djparentx/es-theme-retrodark. Compatibilidade com o console ainda não verificada.",
+      "author": "djparent",
+      "project_url": "https://github.com/djparentx/es-theme-retrodark",
+      "download_url": "https://github.com/djparentx/es-theme-retrodark/archive/refs/heads/main.zip",
+      "folder": "es-theme-retrodark",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrodark/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrodark/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrodark/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retrodark/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/djparentx/es-theme-retrodark/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-emuelec--es-theme-alekfull-emueelec",
+      "name": "es-theme-alekfull-EmueELEC",
+      "description": "Tema de EmulationStation de emuelec/es-theme-alekfull-emueelec. Compatibilidade com o console ainda não verificada.",
+      "author": "emuelec",
+      "project_url": "https://github.com/emuelec/es-theme-alekfull-emueelec",
+      "download_url": "https://github.com/EmuELEC/es-theme-alekfull-EmueELEC/archive/refs/heads/master.zip",
+      "folder": "es-theme-alekfull-emueelec",
+      "preview": "https://raw.githubusercontent.com/EmuELEC/es-theme-alekfull-EmueELEC/master/_inc/screenshot/system.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "repo-preview",
+      "previews": [
+        "https://raw.githubusercontent.com/EmuELEC/es-theme-alekfull-EmueELEC/master/_inc/screenshot/system.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/EmuELEC/es-theme-alekfull-EmueELEC/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-emuelec--es-theme-emuelec-clean-style",
+      "name": "es-theme-EmuELEC-clean-style",
+      "description": "Tema de EmulationStation de emuelec/es-theme-emuelec-clean-style. Compatibilidade com o console ainda não verificada.",
+      "author": "emuelec",
+      "project_url": "https://github.com/emuelec/es-theme-emuelec-clean-style",
+      "download_url": "https://github.com/EmuELEC/es-theme-EmuELEC-clean-style/archive/refs/heads/master.zip",
+      "folder": "es-theme-emuelec-clean-style",
+      "preview": "",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "collection",
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/EmuELEC/es-theme-EmuELEC-clean-style/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-emuelec--es-theme-emuelec-roleta",
+      "name": "es-theme-EmuELEC-Roleta",
+      "description": "Tema de EmulationStation de emuelec/es-theme-emuelec-roleta. Compatibilidade com o console ainda não verificada.",
+      "author": "emuelec",
+      "project_url": "https://github.com/emuelec/es-theme-emuelec-roleta",
+      "download_url": "https://github.com/EmuELEC/es-theme-EmuELEC-Roleta/archive/refs/heads/master.zip",
+      "folder": "es-theme-emuelec-roleta",
+      "preview": "",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "collection",
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/EmuELEC/es-theme-EmuELEC-Roleta/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-emuelec--es-theme-new-emuelec",
+      "name": "es-theme-New-EmuELEC",
+      "description": "Tema de EmulationStation de emuelec/es-theme-new-emuelec. Compatibilidade com o console ainda não verificada.",
+      "author": "emuelec",
+      "project_url": "https://github.com/emuelec/es-theme-new-emuelec",
+      "download_url": "https://github.com/EmuELEC/es-theme-New-EmuELEC/archive/refs/heads/master.zip",
+      "folder": "es-theme-new-emuelec",
+      "preview": "",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "collection",
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/EmuELEC/es-theme-New-EmuELEC/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-emuelec--es-theme-supreme-emuelec",
+      "name": "es-theme-Supreme-EmuELEC",
+      "description": "Tema de EmulationStation de emuelec/es-theme-supreme-emuelec. Compatibilidade com o console ainda não verificada.",
+      "author": "emuelec",
+      "project_url": "https://github.com/emuelec/es-theme-supreme-emuelec",
+      "download_url": "https://github.com/EmuELEC/es-theme-Supreme-EmuELEC/archive/refs/heads/master.zip",
+      "folder": "es-theme-supreme-emuelec",
+      "preview": "https://raw.githubusercontent.com/EmuELEC/es-theme-Supreme-EmuELEC/master/_inc/images/main_top.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "repo-preview",
+      "previews": [
+        "https://raw.githubusercontent.com/EmuELEC/es-theme-Supreme-EmuELEC/master/_inc/images/main_top.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/EmuELEC/es-theme-Supreme-EmuELEC/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-evildindon--es-theme-arcadeplanet",
+      "name": "Arcadeplanet",
+      "description": "Tema de EmulationStation de evildindon/es-theme-arcadeplanet. Compatibilidade com o console ainda não verificada.",
+      "author": "EvilDindon",
+      "project_url": "https://github.com/EvilDindon/ES-THEME-ARCADEPLANET",
+      "download_url": "https://github.com/EvilDindon/ES-THEME-ARCADEPLANET/archive/refs/heads/master.zip",
+      "folder": "ES-THEME-ARCADEPLANET",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arcadeplanet/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arcadeplanet/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arcadeplanet/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/arcadeplanet/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/EvilDindon/ES-THEME-ARCADEPLANET/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-fagnerpc--alekfull-artflix",
+      "name": "Artflix",
+      "description": "Tema de EmulationStation de fagnerpc/alekfull-artflix. Compatibilidade com o console ainda não verificada.",
+      "author": "fagnerpc",
+      "project_url": "https://github.com/fagnerpc/Alekfull-ARTFLIX",
+      "download_url": "https://github.com/fagnerpc/Alekfull-ARTFLIX/archive/refs/heads/master.zip",
+      "folder": "Alekfull-ARTFLIX",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/fagnerpc/Alekfull-ARTFLIX/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-fagnerpc--alekfull-nx",
+      "name": "Alekfull-NX",
+      "description": "Tema de EmulationStation de fagnerpc/alekfull-nx. Compatibilidade com o console ainda não verificada.",
+      "author": "fagnerpc",
+      "project_url": "https://github.com/fagnerpc/Alekfull-NX",
+      "download_url": "https://github.com/fagnerpc/Alekfull-NX/archive/refs/heads/master.zip",
+      "folder": "Alekfull-NX",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-nx/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-nx/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-nx/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/alekfull-nx/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/fagnerpc/Alekfull-NX/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-farfenkugell--es-theme-farfenkugell-columns",
+      "name": "Farfenkugell_Columns",
+      "description": "Tema de EmulationStation de farfenkugell/es-theme-farfenkugell-columns. Compatibilidade com o console ainda não verificada.",
+      "author": "farfenkugell",
+      "project_url": "https://github.com/farfenkugell/es-theme-farfenkugell-columns",
+      "download_url": "https://github.com/farfenkugell/es-theme-farfenkugell-columns/archive/HEAD.zip",
+      "folder": "es-theme-farfenkugell-columns",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/farfenkugell_columns.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/farfenkugell_columns.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/farfenkugell/es-theme-farfenkugell-columns/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-farfenkugell--es-theme-farfenkugell_epicmax",
+      "name": "Farfenkugell_EPICMAX",
+      "description": "Tema de EmulationStation de farfenkugell/es-theme-farfenkugell_epicmax. Compatibilidade com o console ainda não verificada.",
+      "author": "farfenkugell",
+      "project_url": "https://github.com/farfenkugell/es-theme-farfenkugell_epicmax",
+      "download_url": "https://github.com/farfenkugell/es-theme-farfenkugell_EPICMAX/archive/HEAD.zip",
+      "folder": "es-theme-farfenkugell_epicmax",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/farfenkugell_epicmax.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/farfenkugell_epicmax.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/farfenkugell/es-theme-farfenkugell_EPICMAX/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-galisteogames--artflix-cobalto",
+      "name": "Artflix-Cobalto",
+      "description": "Tema de EmulationStation de galisteogames/artflix-cobalto. Compatibilidade com o console ainda não verificada.",
+      "author": "galisteogames",
+      "project_url": "https://github.com/galisteogames/ARTFLIX-Cobalto",
+      "download_url": "https://github.com/galisteogames/ARTFLIX-Cobalto/archive/refs/heads/main.zip",
+      "folder": "ARTFLIX-Cobalto",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix-cobalto/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix-cobalto/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix-cobalto/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/artflix-cobalto/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/galisteogames/ARTFLIX-Cobalto/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-gylansalih--retroverse-batocera-theme",
+      "name": "RetroVerse",
+      "description": "Tema de EmulationStation de gylansalih/retroverse-batocera-theme. Compatibilidade com o console ainda não verificada.",
+      "author": "GylanSalih",
+      "project_url": "https://github.com/GylanSalih/RetroVerse-Batocera-Theme",
+      "download_url": "https://github.com/GylanSalih/RetroVerse-Batocera-Theme/archive/refs/heads/main.zip",
+      "folder": "RetroVerse-Batocera-Theme",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroverse/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroverse/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroverse/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/retroverse/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/GylanSalih/RetroVerse-Batocera-Theme/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-arkos-carbon",
+      "name": "ArkOS-Carbon",
+      "description": "Tema de EmulationStation de jetup13/es-theme-arkos-carbon. Compatibilidade com o console ainda não verificada.",
+      "author": "jetup13",
+      "project_url": "https://github.com/jetup13/es-theme-arkos-carbon",
+      "download_url": "https://github.com/Jetup13/es-theme-arkos-carbon/archive/HEAD.zip",
+      "folder": "es-theme-arkos-carbon",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/arkos-carbon.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/arkos-carbon.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-arkos-carbon/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-art-book-3-2",
+      "name": "Art-Book",
+      "description": "Tema de EmulationStation de jetup13/es-theme-art-book-3-2. Compatibilidade com o console ainda não verificada.",
+      "author": "jetup13",
+      "project_url": "https://github.com/jetup13/es-theme-art-book-3-2",
+      "download_url": "https://github.com/Jetup13/es-theme-art-book-3-2/archive/HEAD.zip",
+      "folder": "es-theme-art-book-3-2",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/art-book.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/art-book.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-art-book-3-2/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-banner-ogsmax",
+      "name": "BannerOGSMAX",
+      "description": "Tema de EmulationStation de jetup13/es-theme-banner-ogsmax. Compatibilidade com o console ainda não verificada.",
+      "author": "jetup13",
+      "project_url": "https://github.com/jetup13/es-theme-banner-ogsmax",
+      "download_url": "https://github.com/Jetup13/es-theme-banner-ogsmax/archive/HEAD.zip",
+      "folder": "es-theme-banner-ogsmax",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/bannerogsmax.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/bannerogsmax.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-banner-ogsmax/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-chicueloap",
+      "name": "ChicueloAP",
+      "description": "Tema de EmulationStation de jetup13/es-theme-chicueloap. Compatibilidade com o console ainda não verificada.",
+      "author": "Jetup13",
+      "project_url": "https://github.com/Jetup13/es-theme-ChicueloAP",
+      "download_url": "https://github.com/Jetup13/es-theme-ChicueloAP/archive/refs/heads/master.zip",
+      "folder": "es-theme-ChicueloAP",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/chicueloap/1.jpg",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/chicueloap/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/chicueloap/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-ChicueloAP/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-custom-box",
+      "name": "Custom-Box",
+      "description": "Tema de EmulationStation de jetup13/es-theme-custom-box. Compatibilidade com o console ainda não verificada.",
+      "author": "jetup13",
+      "project_url": "https://github.com/jetup13/es-theme-custom-box",
+      "download_url": "https://github.com/Jetup13/es-theme-custom-box/archive/HEAD.zip",
+      "folder": "es-theme-custom-box",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/custom-box.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/custom-box.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-custom-box/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-simply-basic",
+      "name": "es-theme-simply-basic",
+      "description": "Tema de EmulationStation de jetup13/es-theme-simply-basic. Compatibilidade com o console ainda não verificada.",
+      "author": "jetup13",
+      "project_url": "https://github.com/jetup13/es-theme-simply-basic",
+      "download_url": "https://github.com/Jetup13/es-theme-simply-basic/archive/refs/heads/main.zip",
+      "folder": "es-theme-simply-basic",
+      "preview": "",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "collection",
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-simply-basic/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jetup13--es-theme-solo-horizontal-arkos-ed",
+      "name": "Solo-Horizontal",
+      "description": "Tema de EmulationStation de jetup13/es-theme-solo-horizontal-arkos-ed. Compatibilidade com o console ainda não verificada.",
+      "author": "jetup13",
+      "project_url": "https://github.com/jetup13/es-theme-solo-horizontal-arkos-ed",
+      "download_url": "https://github.com/Jetup13/es-theme-solo-horizontal-arkos-ed/archive/HEAD.zip",
+      "folder": "es-theme-solo-horizontal-arkos-ed",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/solo-horizontal.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/solo-horizontal.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Jetup13/es-theme-solo-horizontal-arkos-ed/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jovemlcxx--es-theme-steamdeck",
+      "name": "Steamdeck",
+      "description": "Tema inspirado no Steam Deck, para EmulationStation-fcamod em 640×480. Autor validou dArkOS4Clone e dArkOSen; ArkOS, dArkOS e dArkOSRE foram relatados em versões anteriores. muOS não funciona.",
+      "author": "jovemlcxx",
+      "project_url": "https://github.com/jovemlcxx/es-theme-steamdeck",
+      "download_url": "https://github.com/jovemlcxx/es-theme-steamdeck/archive/refs/heads/main.zip",
+      "folder": "es-theme-steamdeck",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/steamdeck/1.jpg",
+      "resolution": "640x480",
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental",
+        "muos": "incompativel"
+      },
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/steamdeck/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/steamdeck/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/jovemlcxx/es-theme-steamdeck/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jovemlcxx--es-theme-switch2-fcamod",
+      "name": "Switch 2 FCAMOD",
+      "description": "Tema inspirado no Switch 2, para EmulationStation-fcamod em 640×480. Autor validou dArkOS4Clone em R36S; demais variantes ArkOS/dArkOS são experimentais. Outros sistemas não verificados.",
+      "author": "jovemlcxx",
+      "project_url": "https://github.com/jovemlcxx/es-theme-switch2-fcamod",
+      "download_url": "https://github.com/jovemlcxx/es-theme-switch2-fcamod/archive/refs/heads/main.zip",
+      "folder": "es-theme-switch2-fcamod",
+      "preview": "https://raw.githubusercontent.com/jovemlcxx/es-theme-switch2-fcamod/fad7dfea7e5df3c4dd7caa0b952163c0eba47c93/images/carousel-snes.jpg",
+      "resolution": "640x480",
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "base",
+      "previews": [
+        "https://raw.githubusercontent.com/jovemlcxx/es-theme-switch2-fcamod/fad7dfea7e5df3c4dd7caa0b952163c0eba47c93/images/carousel-snes.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/jovemlcxx/es-theme-switch2-fcamod/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-jovemlcxx--es-theme-xmb-fcamod",
+      "name": "XMB fcamod",
+      "description": "Tema inspirado no XMB do PSP e PS3, para EmulationStation-fcamod. Autor validou dArkOS4Clone em R36S e verificou outros sistemas ArkOS/dArkOS por simulador/código. Proporções 4:3, 1:1, 16:9 e 21:9.",
+      "author": "jovemlcxx",
+      "project_url": "https://github.com/jovemlcxx/es-theme-xmb-fcamod",
+      "download_url": "https://github.com/jovemlcxx/es-theme-xmb-fcamod/archive/refs/heads/main.zip",
+      "folder": "es-theme-xmb-fcamod",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-fcamod/1.jpg",
+      "resolution": "640x480",
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-fcamod/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-fcamod/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/jovemlcxx/es-theme-xmb-fcamod/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-lehcimcramtrebor--es-theme-basic",
+      "name": "Theme-basic",
+      "description": "Tema de EmulationStation de lehcimcramtrebor/es-theme-basic. Compatibilidade com o console ainda não verificada.",
+      "author": "lehcimcramtrebor",
+      "project_url": "https://github.com/lehcimcramtrebor/es-theme-basic",
+      "download_url": "https://github.com/lehcimcramtrebor/es-theme-basic/archive/refs/heads/master.zip",
+      "folder": "es-theme-basic",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/theme-basic/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/theme-basic/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/theme-basic/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/theme-basic/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/lehcimcramtrebor/es-theme-basic/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-lucasalexandrou--lethaltheme-es",
+      "name": "Lethal",
+      "description": "Tema de EmulationStation de lucasalexandrou/lethaltheme-es. Compatibilidade com o console ainda não verificada.",
+      "author": "LucasAlexandrou",
+      "project_url": "https://github.com/LucasAlexandrou/LethalTheme-ES",
+      "download_url": "https://github.com/LucasAlexandrou/LethalTheme-ES/archive/refs/heads/main.zip",
+      "folder": "LethalTheme-ES",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lethal/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lethal/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lethal/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lethal/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/LucasAlexandrou/LethalTheme-ES/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-mirko93s--atlas-es",
+      "name": "Atlas-ES",
+      "description": "Tema de EmulationStation de mirko93s/atlas-es. Compatibilidade com o console ainda não verificada.",
+      "author": "mirko93s",
+      "project_url": "https://github.com/mirko93s/atlas-es",
+      "download_url": "https://github.com/mirko93s/atlas-es/archive/refs/heads/master.zip",
+      "folder": "atlas-es",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/atlas-es/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/atlas-es/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/atlas-es/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/mirko93s/atlas-es/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-nkahoang--es-theme-art-book-next-arkos",
+      "name": "Art-Book-Next-ArkOS",
+      "description": "Tema de EmulationStation de nkahoang/es-theme-art-book-next-arkos. Compatibilidade com o console ainda não verificada.",
+      "author": "nkahoang",
+      "project_url": "https://github.com/nkahoang/es-theme-art-book-next-arkos",
+      "download_url": "https://github.com/nkahoang/es-theme-art-book-next-arkos/archive/HEAD.zip",
+      "folder": "es-theme-art-book-next-arkos",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/art-book-next-arkos.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/art-book-next-arkos.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/nkahoang/es-theme-art-book-next-arkos/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-prefect421--es-theme-lcars-p42",
+      "name": "LCARS-p42",
+      "description": "Tema de EmulationStation de prefect421/es-theme-lcars-p42. Compatibilidade com o console ainda não verificada.",
+      "author": "prefect421",
+      "project_url": "https://github.com/prefect421/es-theme-lcars-p42",
+      "download_url": "https://github.com/prefect421/es-theme-lcars-p42/archive/refs/heads/main.zip",
+      "folder": "es-theme-lcars-p42",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lcars-p42/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lcars-p42/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/lcars-p42/2.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/prefect421/es-theme-lcars-p42/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-ptv-0--classic-winamp",
+      "name": "Classic-Winamp",
+      "description": "Tema de EmulationStation de ptv-0/classic-winamp. Compatibilidade com o console ainda não verificada.",
+      "author": "ptv-0",
+      "project_url": "https://github.com/ptv-0/classic-winamp",
+      "download_url": "https://github.com/ptv-0/classic-winamp/archive/HEAD.zip",
+      "folder": "classic-winamp",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/classic-winamp.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/classic-winamp.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/ptv-0/classic-winamp/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-rayw1986--es-theme-xmb-darkosen",
+      "name": "XMB dArkOSen",
+      "description": "Tema de EmulationStation de rayw1986/es-theme-xmb-darkosen. Compatibilidade com o console ainda não verificada.",
+      "author": "RayW1986",
+      "project_url": "https://github.com/RayW1986/es-theme-xmb-darkosen",
+      "download_url": "https://github.com/RayW1986/es-theme-xmb-darkosen/archive/refs/heads/main.zip",
+      "folder": "es-theme-xmb-darkosen",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-darkosen/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-darkosen/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-darkosen/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/xmb-darkosen/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RayW1986/es-theme-xmb-darkosen/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-carbon",
+      "name": "es-theme-carbon",
+      "description": "Tema de EmulationStation de retropie/es-theme-carbon. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-carbon",
+      "download_url": "https://github.com/RetroPie/es-theme-carbon/archive/refs/heads/master.zip",
+      "folder": "es-theme-carbon",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-carbon/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-carbon-2021",
+      "name": "es-theme-carbon-2021",
+      "description": "Tema de EmulationStation de retropie/es-theme-carbon-2021. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-carbon-2021",
+      "download_url": "https://github.com/RetroPie/es-theme-carbon-2021/archive/refs/heads/master.zip",
+      "folder": "es-theme-carbon-2021",
+      "preview": "",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "collection",
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-carbon-2021/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-carbon-centered",
+      "name": "es-theme-carbon-centered",
+      "description": "Tema de EmulationStation de retropie/es-theme-carbon-centered. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-carbon-centered",
+      "download_url": "https://github.com/RetroPie/es-theme-carbon-centered/archive/refs/heads/master.zip",
+      "folder": "es-theme-carbon-centered",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-centered.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-centered.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-centered-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-carbon-centered/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-carbon-nometa",
+      "name": "es-theme-carbon-nometa",
+      "description": "Tema de EmulationStation de retropie/es-theme-carbon-nometa. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-carbon-nometa",
+      "download_url": "https://github.com/RetroPie/es-theme-carbon-nometa/archive/refs/heads/master.zip",
+      "folder": "es-theme-carbon-nometa",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-nometa.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-nometa.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/carbon-nometa-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-carbon-nometa/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-clean-look",
+      "name": "es-theme-clean-look",
+      "description": "Tema de EmulationStation de retropie/es-theme-clean-look. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-clean-look",
+      "download_url": "https://github.com/RetroPie/es-theme-clean-look/archive/refs/heads/master.zip",
+      "folder": "es-theme-clean-look",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/clean-look.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/clean-look.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/clean-look-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-clean-look/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-color-pi",
+      "name": "es-theme-color-pi",
+      "description": "Tema de EmulationStation de retropie/es-theme-color-pi. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-color-pi",
+      "download_url": "https://github.com/RetroPie/es-theme-color-pi/archive/refs/heads/master.zip",
+      "folder": "es-theme-color-pi",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/color-pi.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/color-pi.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/color-pi-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-color-pi/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-nbba",
+      "name": "es-theme-nbba",
+      "description": "Tema de EmulationStation de retropie/es-theme-nbba. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-nbba",
+      "download_url": "https://github.com/RetroPie/es-theme-nbba/archive/refs/heads/master.zip",
+      "folder": "es-theme-nbba",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/nbba.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/nbba.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/nbba-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-nbba/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-pixel",
+      "name": "es-theme-pixel",
+      "description": "Tema de EmulationStation de retropie/es-theme-pixel. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-pixel",
+      "download_url": "https://github.com/RetroPie/es-theme-pixel/archive/refs/heads/master.zip",
+      "folder": "es-theme-pixel",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/pixel.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/pixel.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/pixel-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-pixel/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-simple",
+      "name": "es-theme-simple",
+      "description": "Tema de EmulationStation de retropie/es-theme-simple. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-simple",
+      "download_url": "https://github.com/RetroPie/es-theme-simple/archive/refs/heads/master.zip",
+      "folder": "es-theme-simple",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simple.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simple.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simple-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-simple/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-simple-dark",
+      "name": "es-theme-simple-dark",
+      "description": "Tema de EmulationStation de retropie/es-theme-simple-dark. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-simple-dark",
+      "download_url": "https://github.com/RetroPie/es-theme-simple-dark/archive/refs/heads/master.zip",
+      "folder": "es-theme-simple-dark",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simple-dark.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simple-dark.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simple-dark-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-simple-dark/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-simplified-static-canela",
+      "name": "es-theme-simplified-static-canela",
+      "description": "Tema de EmulationStation de retropie/es-theme-simplified-static-canela. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-simplified-static-canela",
+      "download_url": "https://github.com/RetroPie/es-theme-simplified-static-canela/archive/refs/heads/master.zip",
+      "folder": "es-theme-simplified-static-canela",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simplified-static-canela.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simplified-static-canela.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/simplified-static-canela-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-simplified-static-canela/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-turtle-pi",
+      "name": "es-theme-turtle-pi",
+      "description": "Tema de EmulationStation de retropie/es-theme-turtle-pi. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-turtle-pi",
+      "download_url": "https://github.com/RetroPie/es-theme-turtle-pi/archive/refs/heads/master.zip",
+      "folder": "es-theme-turtle-pi",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/turtle-pi.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/turtle-pi.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/turtle-pi-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-turtle-pi/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-retropie--es-theme-zoid",
+      "name": "es-theme-zoid",
+      "description": "Tema de EmulationStation de retropie/es-theme-zoid. Compatibilidade com o console ainda não verificada.",
+      "author": "retropie",
+      "project_url": "https://github.com/retropie/es-theme-zoid",
+      "download_url": "https://github.com/RetroPie/es-theme-zoid/archive/refs/heads/master.zip",
+      "folder": "es-theme-zoid",
+      "preview": "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/zoid.png",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "retropie-docs",
+      "previews": [
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/zoid.png",
+        "https://raw.githubusercontent.com/V0rt3x667/es-theme-gallery/1a52b6cb926889173f98bdf2270d09dde86c7a0f/zoid-gamelist.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/RetroPie/es-theme-zoid/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-riofriz--es-theme-animetaverse",
+      "name": "Animetaverse",
+      "description": "Tema de EmulationStation de riofriz/es-theme-animetaverse. Compatibilidade com o console ainda não verificada.",
+      "author": "riofriz",
+      "project_url": "https://github.com/riofriz/es-theme-animetaverse",
+      "download_url": "https://github.com/riofriz/es-theme-animetaverse/archive/refs/heads/master.zip",
+      "folder": "es-theme-animetaverse",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/animetiverse/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/animetiverse/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/animetiverse/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/animetiverse/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/riofriz/es-theme-animetaverse/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-siddy212--canvas-es",
+      "name": "Canvas-ES",
+      "description": "Tema de EmulationStation de siddy212/canvas-es. Compatibilidade com o console ainda não verificada.",
+      "author": "Siddy212",
+      "project_url": "https://github.com/Siddy212/canvas-es",
+      "download_url": "https://github.com/Siddy212/canvas-es/archive/refs/heads/main.zip",
+      "folder": "canvas-es",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/canvas-es/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/canvas-es/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/canvas-es/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/canvas-es/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Siddy212/canvas-es/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-szalikdesigns--amberelec-351noir",
+      "name": "351noir",
+      "description": "Tema de EmulationStation de szalikdesigns/amberelec-351noir. Compatibilidade com o console ainda não verificada.",
+      "author": "SzalikDesigns",
+      "project_url": "https://github.com/SzalikDesigns/amberelec-351noir",
+      "download_url": "https://github.com/SzalikDesigns/amberelec-351noir/archive/refs/heads/main.zip",
+      "folder": "amberelec-351noir",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/351noir/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/351noir/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/351noir/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/351noir/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/SzalikDesigns/amberelec-351noir/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-szalikdesigns--amberelec-8bit",
+      "name": "8bit",
+      "description": "Tema de EmulationStation de szalikdesigns/amberelec-8bit. Compatibilidade com o console ainda não verificada.",
+      "author": "SzalikDesigns",
+      "project_url": "https://github.com/SzalikDesigns/amberelec-8bit",
+      "download_url": "https://github.com/SzalikDesigns/amberelec-8bit/archive/refs/heads/master.zip",
+      "folder": "amberelec-8bit",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/8bit/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/8bit/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/8bit/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/8bit/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/SzalikDesigns/amberelec-8bit/archive/refs/heads/master.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-szalikdesigns--amberelec-crazyboy",
+      "name": "CrazyBoy",
+      "description": "Tema de EmulationStation de szalikdesigns/amberelec-crazyboy. Compatibilidade com o console ainda não verificada.",
+      "author": "SzalikDesigns",
+      "project_url": "https://github.com/SzalikDesigns/amberelec-crazyboy",
+      "download_url": "https://github.com/SzalikDesigns/amberelec-crazyboy/archive/refs/heads/main.zip",
+      "folder": "amberelec-crazyboy",
+      "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/crazyboy/1.jpg",
+      "resolution": null,
+      "compat": {},
+      "download_type": "github_zip",
+      "source": "ThemeGallery",
+      "previews": [
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/crazyboy/1.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/crazyboy/2.jpg",
+        "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/main/src/assets/themegallery/crazyboy/3.jpg"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/SzalikDesigns/amberelec-crazyboy/archive/refs/heads/main.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-vidnez--es-theme-alekfull-nx",
+      "name": "Alekfull-NX",
+      "description": "Tema de EmulationStation de vidnez/es-theme-alekfull-nx. Compatibilidade com o console ainda não verificada.",
+      "author": "vidnez",
+      "project_url": "https://github.com/vidnez/es-theme-alekfull-nx",
+      "download_url": "https://github.com/Vidnez/es-theme-Alekfull-NX/archive/HEAD.zip",
+      "folder": "es-theme-alekfull-nx",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/Alekfull-NX.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/Alekfull-NX.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Vidnez/es-theme-Alekfull-NX/archive/HEAD.zip",
+        "http": 200
+      }
+    },
+    {
+      "id": "tg-vidnez--es-theme-minuark",
+      "name": "MinUArk",
+      "description": "Tema de EmulationStation de vidnez/es-theme-minuark. Compatibilidade com o console ainda não verificada.",
+      "author": "vidnez",
+      "project_url": "https://github.com/vidnez/es-theme-minuark",
+      "download_url": "https://github.com/Vidnez/es-theme-MinUArk/archive/HEAD.zip",
+      "folder": "es-theme-minuark",
+      "preview": "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/minuark.png",
+      "resolution": null,
+      "compat": {
+        "arkos": "experimental",
+        "darkos": "experimental",
+        "darkosre": "experimental"
+      },
+      "download_type": "github_zip",
+      "source": "oga",
+      "previews": [
+        "https://raw.githubusercontent.com/Jetup13/Emulationstation-OGA-Theme-Gallery/main/images/minuark.png"
+      ],
+      "download_audit": {
+        "status": "zip_header",
+        "url": "https://github.com/Vidnez/es-theme-MinUArk/archive/HEAD.zip",
+        "http": 200
+      }
     }
   ]
 }
