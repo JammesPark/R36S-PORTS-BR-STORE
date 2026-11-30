@@ -228,7 +228,7 @@ jobs:
             BASE_SHA="e3412796848ff20f4bac8be06572d3d34623ec99e6d15a114b4acbb7801de812"
             BASE_VERSION="0.0.7-beta"
             curl -fsSL --retry 3 --connect-timeout 15 \
-              "https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.0.7-beta/R36SPORTSBR_STORE_0.0.7-beta.zip" \
+              "https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v0.0.7-beta/R36SPORTSBR_STORE_0.0.7-beta.zip" \
               -o "$BASE"
             printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
             ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
@@ -244,7 +244,7 @@ jobs:
             # Para as proximas versoes, a referencia e sempre a ultima Release
             # APROVADA no repositorio publico. Verifica SHA antes de comparar.
             curl -fsSL --retry 3 --connect-timeout 15 \
-              "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json" \
+              "https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/update.json" \
               -o dist/feed-publicado.json
             python3 - "$STORE_VERSION" dist/feed-publicado.json > dist/base-info.txt <<'PY'
           import json,re,sys
@@ -263,7 +263,7 @@ jobs:
               # full_url e o UPDATE_FULL cumulativo; baseline usa ZIP de instalacao.
               sha=data.get("sha256","")
               url=data.get("url","")
-              expect=("https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/"
+              expect=("https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/"
                       f"releases/download/v{base}/R36SPORTSBR_STORE_{base}.zip")
               if url != expect or not re.fullmatch(r"[a-f0-9]{64}",sha):
                   raise SystemExit("A Release publica nao possui ZIP original ou SHA-256 verificavel")

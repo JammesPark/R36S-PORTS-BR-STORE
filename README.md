@@ -7,7 +7,7 @@ Loja independente de ports e ferramentas para o R36S, construída como uma vers�
 
 **Status:** versão 0.6.7-beta
 
-**Temas:** Force Nexus — Jedi e Sith incluídos. Tema Padrão, Neon Grid, Wii Blue e Pastel Pop são opcionais em Configurações → Temas → Baixar Novos Temas. Ao atualizar, o tema legado anteriormente selecionado é preservado offline. com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
+**Temas:** Force Nexus — Jedi e Sith incluídos. Tema Padrão, Neon Grid, Wii Blue e Pastel Pop são opcionais em Configurações → Temas → Baixar Novos Temas. Ao atualizar, o tema legado anteriormente selecionado é preservado offline. com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36S-PORTS-BR-STORE-UPDATES. Não é uma versão oficial do projeto original.
 
 ## Idiomas da interface
 
@@ -34,7 +34,7 @@ A loja em si usa um diretório próprio: `r36sportsbrstore/`, separado do projet
 
 ## Fontes de download e atualização
 
-A URL de atualização (C.UPDATE_URL) aponta apenas para o repositório público R36SPORTSBR-STORE-UPDATES; o catálogo R36S BR continua separado e configurável. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
+A URL de atualização (C.UPDATE_URL) aponta apenas para o repositório público R36S-PORTS-BR-STORE-UPDATES; o catálogo R36S BR continua separado e configurável. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
 
 ## Código-fonte e licença
 
@@ -83,7 +83,7 @@ A build gera os três pacotes, mas a publicação da Release pública continua *
 
 ## Correção das logos — 0.0.9-beta
 
-Ajustada a posição vertical de `dev_logo` em **Sobre** e ampliado o cabeçalho inicial dos temas Neon Grid Edition, Wii Blue Edition e Pastel Pop Edition, sem trocar suas imagens originais. A atualização online usa o canal público `R36SPORTSBR-STORE-UPDATES`; o pacote incremental requer a versão instalada **0.0.8-beta** e troca somente `game.love`, preservando catálogos, configurações e SD1/SD2.
+Ajustada a posição vertical de `dev_logo` em **Sobre** e ampliado o cabeçalho inicial dos temas Neon Grid Edition, Wii Blue Edition e Pastel Pop Edition, sem trocar suas imagens originais. A atualização online usa o canal público `R36S-PORTS-BR-STORE-UPDATES`; o pacote incremental requer a versão instalada **0.0.8-beta** e troca somente `game.love`, preservando catálogos, configurações e SD1/SD2.
 
 ## Popup de atualizações (0.0.10-beta)
 

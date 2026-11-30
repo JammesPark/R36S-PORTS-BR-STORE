@@ -12,7 +12,7 @@ from pathlib import Path
 from prepare_theme_distribution import LEGACY, ROOT
 
 TAG = "themes-lira-v0.6.3"
-REPO = "JammesPark/R36SPORTSBR-STORE-UPDATES"
+REPO = "JammesPark/R36S-PORTS-BR-STORE-UPDATES"
 ALLOWED = {"theme.json", "preview.png", "logo_header.png", "logo_menu.png",
            "logo_about.png", "logo_splash.png", "background_v4.png",
            "selected_tiles_v4.png"}

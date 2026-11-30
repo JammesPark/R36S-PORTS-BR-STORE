@@ -21,7 +21,7 @@ jobs:
   preparar-e-publicar:
     runs-on: ubuntu-24.04
     env:
-      PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
+      PUBLIC_REPO: JammesPark/R36S-PORTS-BR-STORE-UPDATES
       THEME_TAG: themes-lira-v0.6.3
     steps:
       - name: Checkout dos fontes e creditos originais

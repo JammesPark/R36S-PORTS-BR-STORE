@@ -132,7 +132,7 @@ Os temas originais (Neon Grid, Pastel, Wii Blue, Padrao) permanecem preservados.
 
 Os ZIPs sao produzidos de `theme_packages/<id>/theme.json` e imagens PNG geradas pelo
 script `tools/build_force_themes.py`. O indice publicado em
-`https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/themes.json`
+`https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/themes/themes.json`
 e gerado pelo workflow de publicacao somente depois de conferir os arquivos ZIP.
 
 

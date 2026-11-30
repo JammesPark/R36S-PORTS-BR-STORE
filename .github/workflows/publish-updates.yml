@@ -34,7 +34,7 @@ jobs:
       contains(github.event.workflow_run.head_commit.message, '[online-release]'))))
     runs-on: ubuntu-24.04
     env:
-      PUBLIC_REPO: JammesPark/R36SPORTSBR-STORE-UPDATES
+      PUBLIC_REPO: JammesPark/R36S-PORTS-BR-STORE-UPDATES
       BUILD_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.build_run_id }}
     steps:
       - name: Checkout de um commit revisado da main

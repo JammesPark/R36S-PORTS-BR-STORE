@@ -23,7 +23,7 @@ C.OS_VERSION = os.getenv("R36HUBOS_VERSION") or ""
 -- https://github.com/USUARIO/REPO, usa a ultima Release) ou de um JSON
 -- { "version", "url", "sha256", "notes" }.
 -- Tambem pode ser definido em <pasta do app>/update_url.txt (sobrescreve este).
-C.UPDATE_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json"
+C.UPDATE_URL = "https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/update.json"
 
 -- Estatisticas globais: permanecer vazio ate o Worker D1 ser publicado.
 -- O console pode definir uma URL HTTPS em <pasta do app>/stats_url.txt.
@@ -31,12 +31,12 @@ C.UPDATE_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-U
 C.STATS_API_URL = ""
 -- Descoberta via JSON publico: quando o Worker for publicado, basta atualizar
 -- stats_api.json com enabled=true e api_url=https://... (sem atualizar o console).
-C.STATS_DISCOVERY_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/stats_api.json"
+C.STATS_DISCOVERY_URL = "https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/stats_api.json"
 
 -- Catalogo de temas (Configuracoes > Temas > Baixar novos temas). Vazio ate o
 -- repositorio de temas ser publicado. Tambem pode ser definido em
 -- <pasta do app>/themes_url.txt. Formato esperado: veja docs/TEMAS.md.
-C.THEMES_CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/themes.json"
+C.THEMES_CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/themes/themes.json"
 
 -- Loja de Temas do EmulationStation (Utilitarios & Ferramentas > Ferramentas de
 -- sistema). Link "raw" do temas.json no GitHub. Vazio = usa a copia que vem no
@@ -48,7 +48,7 @@ C.TAGLINE = L("Ports de jogos e utilit√°rios para o console R36S, criados por f√
 -- Catalogo oficial no GitHub do projeto (link "raw"). O ultimo baixado fica em
 -- cache para uso sem internet. Pode ser trocado por <pasta do app>/catalog_url.txt.
 -- Ambos os catalogos continuam disponiveis; a escolha fica nas Configuracoes.
-C.CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/catalog/catalog.json"
+C.CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/catalog/catalog.json"
 C.LIRA_CATALOG_URL = "https://raw.githubusercontent.com/liralflsti-wq/r36s-port-hub/main/ports.json"
 
 -- Central de Conteudo > BIOS do Sistema: pacote de BIOS (link direto do arquivo).

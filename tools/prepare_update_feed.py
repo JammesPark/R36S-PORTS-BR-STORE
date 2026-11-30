@@ -12,7 +12,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-DEFAULT_REPO = "JammesPark/R36SPORTSBR-STORE-UPDATES"
+DEFAULT_REPO = "JammesPark/R36S-PORTS-BR-STORE-UPDATES"
 VERSION = re.compile(r"^\d+\.\d+\.\d+(?:-beta)?$")
 PACKAGE_PREFIX = "R36SPORTSBR_STORE_"
 

@@ -1,8 +1,8 @@
 # Publicação de atualizações — R36SPORTSBR STORE
 
-**Repositório de desenvolvimento (privado):** `JammesPark/R36SPORTSBR-STORE-HUB`  
-**Repositório de distribuição (público):** https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES  
-**Feed de atualizações:** https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json
+**Repositório de desenvolvimento (privado):** `JammesPark/R36S-PORTS-BR-STORE`  
+**Repositório de distribuição (público):** https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES  
+**Feed de atualizações:** https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/update.json
 
 ## Situação
 
@@ -10,8 +10,8 @@ Esta etapa prepara **o canal de distribuição**, sem trocar a versão instalada
 
 ## Configuração necessária — feita pelo proprietário do GitHub
 
-1. No GitHub, crie um **fine-grained personal access token** com acesso **apenas** ao repositório `JammesPark/R36SPORTSBR-STORE-UPDATES`. Permita `Contents: Read and write` e mantenha o restante no mínimo necessário para criar Releases. Não publique nem compartilhe o token em conversas ou arquivos.
-2. No repositório **privado** `R36SPORTSBR-STORE-HUB`, entre em **Settings → Secrets and variables → Actions → New repository secret**.
+1. No GitHub, crie um **fine-grained personal access token** com acesso **apenas** ao repositório `JammesPark/R36S-PORTS-BR-STORE-UPDATES`. Permita `Contents: Read and write` e mantenha o restante no mínimo necessário para criar Releases. Não publique nem compartilhe o token em conversas ou arquivos.
+2. No repositório **privado** `R36S-PORTS-BR-STORE`, entre em **Settings → Secrets and variables → Actions → New repository secret**.
 3. Salve o token como `STORE_UPDATES_TOKEN`.
 4. Execute e aguarde os testes de **Validar e empacotar R36SPORTSBR STORE** na branch `main`.
 5. Abra a execução aprovada de build, copie o **ID da execução** mostrado no endereço `/actions/runs/NUMERO`.
@@ -22,7 +22,7 @@ O workflow exige que a build seja da `main`, tenha passado nos testes e correspo
 ## O que será publicado
 
 ```text
-R36SPORTSBR-STORE-UPDATES/
+R36S-PORTS-BR-STORE-UPDATES/
   README.md
   update.json
   Releases:
@@ -49,7 +49,7 @@ A STORE atual já permite uma URL externa em:
 Conteúdo de **uma linha**, caso se queira testar manualmente a consulta ao novo canal:
 
 ```text
-https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json
+https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/update.json
 ```
 
 Ainda **não configure** esse arquivo enquanto o feed estiver sem publicação; a resposta inicial não contém uma versão válida. Após a primeira Release, uma 0.0.7-beta instalada deverá indicar que está atualizada. Depois de publicar a 0.0.8-beta, poderá detectar a nova versão. O app pede confirmação antes do download e antes da instalação; suas rotinas já verificam hashes e mantêm backup/recuperação.
