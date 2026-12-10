@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="game/assets/logo/logo_menu.png" alt="R36S PORTS BR STORE — identidade da loja" width="340">
+  <img src="docs/images/logo_oficial.webp" alt="R36S PORTS BR STORE — identidade da loja" width="340">
 </p>
 
 <h1 align="center">R36S PORTS BR STORE</h1>

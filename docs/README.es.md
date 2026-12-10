@@ -1,4 +1,4 @@
-<p align="center"><img src="../game/assets/logo/logo_menu.png" alt="R36S PORTS BR STORE" width="340"></p>
+<p align="center"><img src="images/logo_oficial.webp" alt="R36S PORTS BR STORE" width="340"></p>
 <h1 align="center">R36S PORTS BR STORE</h1>
 <p align="center"><a href="../README.md">Português</a> · <a href="README.en.md">English</a> · Español · <a href="README.ru.md">Русский</a></p>
 
