@@ -1,9 +1,7 @@
 <p align="center">
   <img src="docs/images/logo_oficial.webp" alt="R36S PORTS BR STORE — identidade da loja" width="340">
 </p>
-
 <p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
-
 <p align="center">
   <a href="https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases"><img alt="Versão oficial" src="https://img.shields.io/github/v/release/JammesPark/R36S-PORTS-BR-STORE?include_prereleases&style=for-the-badge&color=2563eb&label=Vers%C3%A3o"></a>
   <img alt="Console R36S" src="https://img.shields.io/badge/Console-R36S-0891b2?style=for-the-badge">
