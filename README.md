@@ -50,15 +50,18 @@ O projeto é independente e não possui vínculo oficial com fabricantes, PortMa
 
 ## ⬇️ Downloads
 
-| Pacote | Onde baixar |
+| Pacote | Download |
 |---|---|
-| 📦 Instalação completa (.zip) | [Releases oficiais](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
-| 🔄 Atualização manual (_UPDATE.zip), quando disponível | [Canal público de distribuição](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
-| 💻 Código-fonte (_CODIGO_FONTE.zip) | [Pacotes de publicação](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
-| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
-| 📋 Versão ativa do canal OTA | [Manifesto público](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json) |
+| 📄 Instalador automático (.sh) — última versão oficial com OTA | Em preparação |
+| 📦 Instalação completa 0.6.6-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta.zip) |
+| 🔄 Atualização manual 0.6.6-beta | [Baixar UPDATE.zip](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta_UPDATE.zip) |
+| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
 
-Os pacotes completos são destinados a instalações novas e migrações. Os pacotes UPDATE devem ser usados somente nas versões compatíveis indicadas no manifesto. O ZIP de código-fonte contém os arquivos de desenvolvimento da revisão publicada e não precisa ser instalado no console.
+O ZIP completo é indicado para novas instalações e migrações. O UPDATE.zip incremental é destinado exclusivamente à base 0.6.5 (conforme o manifesto oficial). Para outras versões, utilize o ZIP completo. Faça backup dos dados antes de atualizar.
+
+Os links acima correspondem à versão publicada no [manifesto oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json). O instalador automático independente ainda não está disponível; não confunda com o launcher incluído no ZIP.
+
+[Código-fonte da versão publicada](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta_CODIGO_FONTE.zip).
 
 ---
 
