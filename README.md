@@ -4,7 +4,8 @@
 <p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
 <p align="center">
   <a href="https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases"><img alt="Versão oficial" src="https://img.shields.io/github/v/release/JammesPark/R36S-PORTS-BR-STORE?include_prereleases&style=for-the-badge&color=2563eb&label=Vers%C3%A3o"></a>
-  <img alt="Console R36S" src="https://img.shields.io/badge/Console-R36S-0891b2?style=for-the-badge">
+  <img alt="Consoles testados: R36S e R36H" src="https://img.shields.io/badge/Consoles-R36S%20%7C%20R36H-0891b2?style=for-the-badge">
+  <img alt="Sistemas de referência e em validação" src="https://img.shields.io/badge/Sistemas-dArkOSRE%20%7C%20dArkOS%20%7C%20dArkOSen%20%7C%20ArkOS%20%7C%20ArchR%20%7C%20AmberELEC-ffdc49?style=for-the-badge">
   <img alt="Resolução 640x480" src="https://img.shields.io/badge/Interface-640%C3%97480-ffdc49?style=for-the-badge">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/Licen%C3%A7a-GPL--3.0-16a34a?style=for-the-badge"></a>
 </p>
@@ -152,11 +153,26 @@ As funções específicas aparecem no rodapé da interface. O mapeamento pode va
 
 ## 🖥️ Compatibilidade e testes
 
-| Aparelho / sistema | Situação |
+### Consoles testados fisicamente
+
+| Console | Situação |
 |---|---|
-| R36S | Plataforma principal do projeto. |
-| Firmware com PortMaster e LÖVE 11.5 | Requisito de execução da versão documentada. |
-| Outros firmwares, R36H, clones e telas alternativas | Compatibilidade sujeita à validação por modelo e versão. |
+| **R36S** | Testado em console físico. |
+| **R36H** | Testado em console físico. |
+| Clones e outras telas | Compatibilidade em validação. |
+
+### Sistemas operacionais
+
+| Sistema | Situação |
+|---|---|
+| **ArchR** | Testes de compatibilidade realizados na Experimental; validação física completa pendente, incluindo SD2 e Wi-Fi. |
+| **AmberELEC** | Testes de compatibilidade automatizados realizados na Experimental; validação física completa pendente. |
+| **dArkOSRE** | Sistema de referência; resultado físico individual ainda não documentado. |
+| **dArkOS** | Sistema de referência; resultado físico individual ainda não documentado. |
+| **dArkOSen** | Sistema de referência; resultado físico individual ainda não documentado. |
+| **ArkOS** | Sistema de referência; resultado físico individual ainda não documentado. |
+
+Requisito de execução: runtime LÖVE 11.5. Os testes físicos dos modelos R36S e R36H não implicam aprovação de todos os firmwares ou de todas as versões. A validação da Experimental não equivale à publicação oficial.
 
 Ao relatar problemas, informe modelo do aparelho, firmware, versão da loja, cartão de destino e logs. Não é garantida compatibilidade integral com todos os sistemas.
 
