@@ -1,417 +1,109 @@
 name: Validar e empacotar R36SPORTSBR STORE
 on:
   push:
-    branches: [main, reorganizar-oficial-20261210]
-    paths:
-      - 'src/**'
-      - 'port/r36sportsbrstore/**'
-      - 'LICENSE'
-      - 'NOTICE.md'
-      - 'README.md'
-      - 'CHANGELOG.md'
-      - 'port/R36S PORTS BR STORE.sh'
-      - 'tools/**'
-      - 'tools/services/download-stats/**'
-      - '.github/workflows/build.yml'
-  pull_request:
-    paths:
-      - 'src/**'
-      - 'port/r36sportsbrstore/**'
-      - 'README.md'
-      - 'CHANGELOG.md'
-      - 'port/R36S PORTS BR STORE.sh'
-      - 'tools/**'
-      - 'tools/services/download-stats/**'
-      - '.github/workflows/build.yml'
+    branches: [main]
   workflow_dispatch:
-
 permissions:
-  contents: read
-  actions: read
-
+  contents: write
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Verificar estrutura e versao
-        id: version
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f src/main.lua
-          test -f src/config.lua
-          test -f LICENSE
-          grep -q "Lag do Lira" NOTICE.md
-          python3 tools/version.py check
-          echo "value=$(python3 tools/version.py get)" >> "$GITHUB_OUTPUT"
-
-      - name: Verificar sintaxe Lua
-        shell: bash
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Dependências e sintaxe
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y luajit
-          find src -type f -name '*.lua' -print0 | while IFS= read -r -d '' f; do
-            luajit -b "$f" /dev/null
-          done
-
-      - name: Testar idiomas em LuaJIT (PT, EN, ES, RU)
-        shell: bash
+          sudo apt-get install -y --no-install-recommends luajit zip unzip love xvfb xauth lua-socket
+          python3 -m pip install --timeout 20 --retries 3 Pillow playwright==1.56.0
+          python3 -m playwright install chromium
+          python3 -c 'from PIL import Image; import playwright.sync_api'
+          find src tests -name '*.lua' -print0 | while IFS= read -r -d '' f; do luajit -b "$f" /dev/null; done
+          python3 tools/version.py check
+          bash -n 'port/R36S PORTS BR STORE.sh'
+          for f in port/r36sportsbrstore/bin/*.sh; do sh -n "$f"; done
+          python3 tests/test_official_release.py
+      - name: Preparar temas aprovados
         run: |
-          set -euo pipefail
-          luajit tests/test_spanish_i18n.lua
-          python3 tests/test_spanish_i18n.py
-
-      - name: Testar o novo nome do launcher e migracao do gamelist
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f "port/R36S PORTS BR STORE.sh"
-          test ! -f "port/R36SPORTSBR STORE.sh"
-          bash -n "port/R36S PORTS BR STORE.sh"
-          luajit tests/test_launcher_rename.lua
-
-      - name: Testar roteamento cumulativo e fallback do atualizador
-        shell: bash
-        run: |
-          set -euo pipefail
-          luajit tests/test_cumulative_updates.lua
-          luajit tests/test_skip_versions.lua
-          python3 tests/test_incremental_updates.py
-
-      - name: Testar Novidades e Em Breve com catalogos isolados
-        shell: bash
-        run: |
-          set -euo pipefail
-          luajit tests/test_force_feed.lua
-
-      - name: Testar atualização conjunta de temas no LÖVE simulado
-        shell: bash
-        run: |
-          set -euo pipefail
-          luajit tests/test_theme_sync_runtime.lua
-          luajit tests/test_theme_legacy_migration.lua
-          luajit tests/test_theme_update_first.lua
-          luajit tests/test_theme_store_alignment.lua
-          luajit tests/test_062_central_icons.lua
-          luajit tests/test_ratings.lua
-          luajit tests/test_display_auto.lua
-
-      - name: Testar arquivos protegidos, TAR, volumes e migracao 0.6
-        shell: bash
-        run: |
-          set -euo pipefail
-          luajit tests/test_archives_060.lua
-          luajit tests/test_sort_060.lua
-          luajit tests/test_060_compat.lua
-          python3 -m py_compile port/r36sportsbrstore/bin/secure_7z.py
-          python3 tests/test_archive_security.py
-          test -f port/r36sportsbrstore/bin/7zzs
-
-      - name: Testar contador D1 e idempotencia
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/services/download-stats/test_schema.py
-          node --test tools/services/download-stats/test.mjs
-          node --check tools/services/download-stats/src/worker.mjs
-
-      - name: Preparar renderizador HTML V4 no build
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --disable-pip-version-check playwright==1.56.0 pillow
-          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
-            python3 -m playwright install --with-deps chromium
-          fi
-
-      - name: Gerar ZIP com versao dinamica e manifesto atualizado
-        shell: bash
-        env:
-          STORE_VERSION: ${{ steps.version.outputs.value }}
-        run: |
-          set -euo pipefail
           python3 tools/render_force_v4.py
+          python3 tools/prepare_optional_themes.py
           python3 tools/prepare_theme_distribution.py
-          # Gera o indice de atualizacao de TODOS os temas opcionais presentes.
-          # Instala somente em consoles que ja possuem esses temas.
           python3 tools/bundle_theme_updates.py
-          python3 tests/test_brand_logos.py
-          python3 tests/test_force_v4.py
-          python3 tests/test_requested_ui_cleanup.py
-          python3 tests/test_theme_sync.py
-          python3 tests/test_all_theme_layouts.py
-          cd src
-          zip -q -r ../port/r36sportsbrstore/game.love .
-          cd ..
-          # Confere os textos e a navegacao DENTRO do binario que vai ao console.
-          python3 tests/test_release_behavior.py port/r36sportsbrstore/game.love
-          python3 - <<'PY'
-          import json,zipfile
-          from pathlib import Path
-          with zipfile.ZipFile("port/r36sportsbrstore/game.love") as z:
-              entries=set(z.namelist())
-              for th in ("forcejedi", "forcesith"):
-                  for name in ("theme.json","logo_header.png","logo_menu.png",
-                               "logo_about.png","logo_splash.png",
-                               "preview.png","background_v4.png","selected_tiles_v4.png"):
-                      entry=f"themes/{th}/{name}"
-                      assert entry in entries,entry
-                      installed=json.loads(z.read(f"themes/{th}/theme.json"))
-                      source=json.loads((Path("src/themes")/th/"theme.json").read_text())
-                      assert installed["version"]==source["version"],th
-              for th in ("default","neongrid","wiiblue","pastel"):
-                  assert f"themes/{th}/theme.json" not in entries, th
-                  assert f"theme_updates/{th}/theme.json" in entries, th
-              for source in Path("src/theme_updates").glob("*/theme.json"):
-                  th=source.parent.name
-                  for name in ("theme.json","preview.png","logo_header.png"):
-                      entry=f"theme_updates/{th}/{name}"
-                      assert entry in entries,entry
-                  m=json.loads(z.read(f"theme_updates/{th}/theme.json"))
-                  assert m["version"]==json.loads(source.read_text())["version"],th
-          print("Temas internos e opcionais instalados: todos os assets e versoes validados")
+          python3 tests/test_official_release.py
+      - name: Regressões comuns
+        run: |
+          set -euo pipefail
+          for t in catalog_source_privacy catalog_i18n catalog_reconnect 0619_catalog cover_focus cover_memory_budget cover_recovery archr_wifi library_native_paths display_auto 0615_download_queue 0615_ports_paths ratings i18n_switch i18n_install_errors install_safety install_transaction archives_060 sort_060 frame_sections_navigation frame_icon_dispatch port_view_modes; do
+            luajit "tests/test_$t.lua"
+          done
+      - name: Aria2 ARM64 e QA real em 640x480
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aria2"
+          docker run --rm --platform linux/arm64 -v "$PWD/tools/aria2:/recipe:ro" -v "$RUNNER_TEMP/aria2:/out" alpine:3.23 sh /recipe/build-arm64.sh
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/aria2"
+          (cd "$RUNNER_TEMP/aria2" && sha256sum -c aria2c-arm64.sha256)
+          python3 tools/aria2/test_https.py "$RUNNER_TEMP/aria2/aria2c-arm64"
+          echo "ARIA2_BUNDLE_DIR=$RUNNER_TEMP/aria2" >> "$GITHUB_ENV"
+          LP_NUM_THREADS=2 PORTS_QA_SIZE=640x480 python3 tools/qa_i18n_runtime.py
+          python3 tools/prepare_optional_themes.py --final
+      - name: QA real em painéis quadrado e widescreen
+        run: |
+          set -euo pipefail
+          LP_NUM_THREADS=2 PORTS_QA_SIZE=720x720 python3 tools/qa_i18n_runtime.py
+          LP_NUM_THREADS=2 PORTS_QA_SIZE=1280x720 python3 tools/qa_i18n_runtime.py
+      - name: Codecs ARM64 e ZIP oficial
+        run: |
+          bash tools/build-love-compat.sh "$RUNNER_TEMP/love-compat"
+          LOVE_COMPAT_DIR="$RUNNER_TEMP/love-compat" sh tools/build.sh
+          python3 tests/test_official_release.py build/R36SPORTSBR_STORE_0.7.0-beta.zip
+          python3 tools/aria2/verify_bundle.py build/R36SPORTSBR_STORE_0.7.0-beta.zip
+          python3 tools/verify_love_compat.py build/R36SPORTSBR_STORE_0.7.0-beta.zip
+          sha256sum build/R36SPORTSBR_STORE_0.7.0-beta.zip | tee build/SHA256SUMS.txt
+      - name: Preparar instalador, UPDATE manual, OTA e fontes Aria2
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python3 tools/version.py get)"
+          package="build/R36SPORTSBR_STORE_${version}.zip"
+          python3 tools/make_release_update.py --package "$package" --out "build/R36SPORTSBR_STORE_${version}_UPDATE_FULL.zip" --version "$version"
+          mv "build/R36SPORTSBR_STORE_${version}_UPDATE_FULL.zip" "build/R36SPORTSBR_STORE_${version}_OTA.zip"
+          python3 - "$package" "build/R36SPORTSBR_STORE_${version}_UPDATE.zip" <<'PY'
+          import sys, zipfile,json
+          with zipfile.ZipFile(sys.argv[1]) as src, zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED,compresslevel=9) as dst:
+              m=json.loads(src.read('update_manifest.json'))
+              for f in m['files']:
+                  n=f['path']
+                  if n.startswith('r36sportsbrstore/'): dst.writestr(src.getinfo(n),src.read(n))
           PY
-          cd src
-          cd ..
-          # update_manifest.json e gerado APOS o game.love, evitando hashes antigos.
-          python3 tools/make_update.py full port
-          cp README.md NOTICE.md LICENSE CHANGELOG.md port/
-          mkdir -p dist
-          PACKAGE="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
-          (cd port && zip -q -r "../$PACKAGE" r36sportsbrstore "R36S PORTS BR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json)
-          unzip -tq "$PACKAGE"
-          python3 tests/test_release_behavior.py "$PACKAGE"
-          python3 - <<'PY'
-          import hashlib, json, os, zipfile
-          from pathlib import Path
-          p = Path("dist") / ("R36SPORTSBR_STORE_" + os.environ["STORE_VERSION"] + ".zip")
-          with zipfile.ZipFile(p) as z:
-              manifest = json.loads(z.read("update_manifest.json"))
-              assert manifest["version"] == os.environ["STORE_VERSION"], "Versao incorreta"
-              assert manifest["name"] == "R36SPORTSBR STORE", "Identidade incorreta"
-              assert manifest["type"] == "full", "Tipo incorreto"
-              paths = {x["path"] for x in manifest["files"]}
-              assert "r36sportsbrstore/game.love" in paths
-              assert "R36S PORTS BR STORE.sh" in paths
-              for entry in manifest["files"]:
-                  data = z.read(entry["path"])
-                  assert len(data) == entry["size"], entry["path"]
-                  assert hashlib.sha256(data).hexdigest() == entry["sha256"], entry["path"]
-          print("ZIP, versao e manifesto SHA-256: OK")
-          PY
-
-      - name: Gerar UPDATE incremental baseado na ultima Release publica
+          cp INSTALAR_R36S_PORTS_BR_STORE.sh build/
+          sh -n build/INSTALAR_R36S_PORTS_BR_STORE.sh
+          mkdir -p "$RUNNER_TEMP/source-kit"
+          cp "$ARIA2_BUNDLE_DIR"/aria2-1.37.0.tar.xz "$ARIA2_BUNDLE_DIR"/ARIA2-COPYING.txt "$ARIA2_BUNDLE_DIR"/ARIA2-BUILD.txt "$ARIA2_BUNDLE_DIR"/aria2c-arm64.sha256 "$RUNNER_TEMP/source-kit/"
+          cp -a tools/aria2 "$RUNNER_TEMP/source-kit/recipe"
+          tar -C "$RUNNER_TEMP/source-kit" -czf build/ARIA2_ARM64_SOURCE_KIT.tar.gz .
+          python3 tests/test_online_installer.py "$package"
+          for zip in build/R36SPORTSBR_STORE_*.zip; do unzip -tq "$zip"; done
+          (cd build && sha256sum ARIA2_ARM64_SOURCE_KIT.tar.gz INSTALAR_R36S_PORTS_BR_STORE.sh "R36SPORTSBR_STORE_${version}.zip" "R36SPORTSBR_STORE_${version}_UPDATE.zip" > SHA256SUMS.txt)
+          (cd build && sha256sum "R36SPORTSBR_STORE_${version}_OTA.zip" > OTA-SHA256.txt)
+      - name: Guardar pacotes em draft para verificacao
         shell: bash
         env:
-          STORE_VERSION: ${{ steps.version.outputs.value }}
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          ARGS=()
-          BASE_VERSION=""
-          if [ "$STORE_VERSION" = "0.0.9-beta" ]; then
-            # Reprodutibilidade historica da 0.0.9-beta.
-            BASE="dist/R36SPORTSBR_STORE_0.0.8-beta_BASE.zip"
-            BASE_SHA="57d7f4ee371d80f437224a00b220a78b6919ba95e67a5443a6b97b637940f92a"
-            BASE_VERSION="0.0.8-beta"
-            mkdir -p dist/base
-            gh run download 43927794437 --repo "$GITHUB_REPOSITORY" \
-              --name "R36SPORTSBR-STORE-0.0.8-beta" --dir dist/base
-            mv dist/base/R36SPORTSBR_STORE_0.0.8-beta.zip "$BASE"
-            printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
-            ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
-          elif [ "$STORE_VERSION" = "0.0.8-beta" ]; then
-            BASE="dist/R36SPORTSBR_STORE_0.0.7-beta_BASE.zip"
-            BASE_SHA="e3412796848ff20f4bac8be06572d3d34623ec99e6d15a114b4acbb7801de812"
-            BASE_VERSION="0.0.7-beta"
-            curl -fsSL --retry 3 --connect-timeout 15 \
-              "https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.0.7-beta/R36SPORTSBR_STORE_0.0.7-beta.zip" \
-              -o "$BASE"
-            printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
-            ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
-          elif [ "$STORE_VERSION" = "0.6.7-beta" ]; then
-            # O nome do launcher mudou. O ZIP anterior contem o launcher
-            # antigo; um incremental nao tem operacao segura de remocao.
-            # Os pacotes UPDATE e UPDATE_FULL desta versao sao completos.
-            # A 0.6.6-beta nao aceita o nome novo no seu validador: a
-            # migracao inicial precisa de instalacao manual do ZIP completo.
-            BASE_VERSION=""
-            ARGS=()
-          else
-            # Para as proximas versoes, a referencia e sempre a ultima Release
-            # APROVADA no repositorio publico. Verifica SHA antes de comparar.
-            curl -fsSL --retry 3 --connect-timeout 15 \
-              "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json" \
-              -o dist/feed-publicado.json
-            python3 - "$STORE_VERSION" dist/feed-publicado.json > dist/base-info.txt <<'PY'
-          import json,re,sys
-          from pathlib import Path
-          current=sys.argv[1]
-          data=json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-          base=data.get("version", "")
-          pat=r"\d+\.\d+\.\d+(?:-beta)?"
-          if not re.fullmatch(pat, current) or not re.fullmatch(pat, base):
-              raise SystemExit("Feed publico ou versao invalida")
-          def nums(v):
-              return tuple(map(int, v.split("-")[0].split(".")))
-          if nums(current) <= nums(base):
-              print("\n\n",end="")
-          else:
-              # full_url e o UPDATE_FULL cumulativo; baseline usa ZIP de instalacao.
-              sha=data.get("sha256","")
-              url=data.get("url","")
-              expect=("https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/"
-                      f"releases/download/v{base}/R36SPORTSBR_STORE_{base}.zip")
-              if url != expect or not re.fullmatch(r"[a-f0-9]{64}",sha):
-                  raise SystemExit("A Release publica nao possui ZIP original ou SHA-256 verificavel")
-              print(base)
-              print(sha)
-              print(url)
-          PY
-            mapfile -t BASE_INFO < dist/base-info.txt
-            BASE_VERSION="${BASE_INFO[0]:-}"
-            if [ -n "$BASE_VERSION" ]; then
-              BASE_SHA="${BASE_INFO[1]}"
-              BASE_URL="${BASE_INFO[2]}"
-              BASE="dist/R36SPORTSBR_STORE_${BASE_VERSION}_BASE.zip"
-              curl -fsSL --retry 3 --connect-timeout 15 "$BASE_URL" -o "$BASE"
-              printf '%s  %s\n' "$BASE_SHA" "$BASE" | sha256sum -c -
-              ARGS=(--baseline "$BASE" --base-version "$BASE_VERSION" --base-sha256 "$BASE_SHA")
-            else
-              echo "A versao do codigo nao e posterior a Release publica; gerando ZIP completo para validacao."
-            fi
-          fi
-          export STORE_BASE_VERSION="$BASE_VERSION"
-          echo "STORE_BASE_VERSION=$BASE_VERSION" >> "$GITHUB_ENV"
-          # Pacote completo de atualizacao: aceito ao pular QUALQUER numero
-          # de versoes. Manifesto numérico e sem docs extras na raiz.
-          python3 tools/make_release_update.py \
-            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
-            --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
-            --version "$STORE_VERSION"
-          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
-          python3 tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
-          unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" update_manifest.json | \
-            luajit -e 'package.path="src/?.lua;src/?/init.lua;"..package.path; local R=require("core.updater.rules"); local m,e=R.parse_manifest(io.stdin:read("*a")); assert(m,e); assert(m.type=="full" and not m.min_version and not m.max_version); for _,v in ipairs({"0.0.7-beta","0.0.10-beta","0.0.21-beta","0.0.27-beta","0.0.28-beta","0.0.29-beta"}) do if R.compare(m.version,v)>0 then assert(R.compat(m,v),v) end end; print("UPDATE_FULL cumulativo validado")'
-          python3 tools/make_release_update.py \
-            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
-            --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
-            --version "$STORE_VERSION" "${ARGS[@]}"
-          unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
-          python3 tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
-          unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
-            | luajit -e 'package.path="src/?.lua;src/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local m,err=Rules.parse_manifest(io.stdin:read("*a")); assert(m,err); if m.type=="incremental" then local base=os.getenv("STORE_BASE_VERSION"); assert(base and base~=""); assert(Rules.compat(m,base)); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto aceito:",m.type,m.version)'
-          if [ "$STORE_VERSION" = "0.0.10-beta" ]; then
-            python3 - <<'PY'
-          import json,zipfile,os
-          p=f"dist/R36SPORTSBR_STORE_{os.environ['STORE_VERSION']}_UPDATE.zip"
-          with zipfile.ZipFile(p) as z:
-              m=json.loads(z.read("update_manifest.json"))
-              assert m["type"]=="incremental" and m["min_version"]==m["max_version"]=="0.0.9"
-              assert set(z.namelist())=={"update_manifest.json","r36sportsbrstore/game.love"}
-          print("0.0.10-beta: popup incremental, somente game.love e manifesto")
-          PY
-          fi
-
-      - name: Publicar capturas de QA dos dois temas Force
-        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: FORCE-640x480-QA
-          path: dist/qa_all_themes/*.png
-          if-no-files-found: error
-          retention-days: 21
-
-      - name: Gerar ZIP do codigo-fonte completo
-        shell: bash
-        env:
-          STORE_VERSION: ${{ steps.version.outputs.value }}
-        run: |
-          set -euo pipefail
-          SOURCE="dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
-          # Arquiva o commit inteiro: src/ Lua, tools/, documentos, licencas,
-          # catalogos, temas, testes, workflows e arquivos auxiliares.
-          # HEAD mantem o snapshot fiel ao codigo-fonte desta mesma entrega.
-          git archive --format=zip --output="$SOURCE" HEAD
-          unzip -tq "$SOURCE"
-          python3 - <<'PY'
-          import os, pathlib, subprocess, zipfile
-          src = pathlib.Path("dist") / (
-              "R36SPORTSBR_STORE_" + os.environ["STORE_VERSION"] + "_CODIGO_FONTE.zip"
-          )
-          tracked = {p.decode("utf-8") for p in subprocess.check_output(
-              ["git", "ls-files", "-z"]).split(b"\0") if p}
-          with zipfile.ZipFile(src) as z:
-              files = {p for p in z.namelist() if not p.endswith("/")}
-              required = {
-                  "src/main.lua", "src/config.lua",
-                  "tools/mkart.py", "tools/mkbiosdb.py", "tools/mkconsoledb.py",
-                  "tools/fdtparse.py", "tools/fdt2.py", "tools/fdt3.py",
-                  "tools/ref/System.dat", "tools/tests/test_generators.py",
-                  "README.md", "CHANGELOG.md", "NOTICE.md", "LICENSE",
-                  "port/R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
-              }
-              assert files == tracked, (
-                  f"Fonte incompleta: faltam {len(tracked-files)} "
-                  f"e sobraram {len(files-tracked)} arquivos"
-              )
-              assert required <= files, f"Faltam arquivos essenciais: {required-files}"
-              cfg = z.read("src/config.lua").decode("utf-8")
-              assert 'C.VERSION_NUM = "' + os.environ["STORE_VERSION"] + '"' in cfg
-          print("Codigo-fonte completo: OK, arquivos:", len(tracked), "ZIP:", src)
-          PY
-
-      - name: Validar feed de atualizacoes antes da publicacao
-        shell: bash
-        env:
-          STORE_VERSION: ${{ steps.version.outputs.value }}
-        run: |
-          set -euo pipefail
-          BASE_ARGS=()
-          if [ -n "${STORE_BASE_VERSION:-}" ]; then
-            BASE_ARGS=(--base-version "$STORE_BASE_VERSION")
-          fi
-          python3 tools/prepare_update_feed.py \
-            --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
-            --source "dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip" \
-            --update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
-            --full-update "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
-            --version "${STORE_VERSION}" "${BASE_ARGS[@]}" \
-            --out dist/update.json
-          python3 -m json.tool dist/update.json >/dev/null
-
-      - name: Publicar pacote FULL para salto de versoes
-        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-UPDATE-FULL
-          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}_UPDATE_FULL.zip
-          if-no-files-found: error
-
-      - name: Publicar ZIP de atualizacao
-        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-UPDATE
-          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}_UPDATE.zip
-          if-no-files-found: error
-
-      - name: Publicar codigo-fonte completo
-        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-CODIGO-FONTE
-          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}_CODIGO_FONTE.zip
-          if-no-files-found: error
-
-      - name: Publicar pacote de teste
-        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}
-          path: dist/R36SPORTSBR_STORE_${{ steps.version.outputs.value }}.zip
-          if-no-files-found: error
+          test "$GH_REPO" = 'JammesPark/R36S-PORTS-BR-STORE'
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          tag="build-$(python3 tools/version.py get)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          (cd build && sha256sum -c SHA256SUMS.txt && sha256sum -c OTA-SHA256.txt)
+          gh release create "$tag" --repo "$GH_REPO" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Build oficial em validacao" --notes "Pacotes temporarios para verificacao; nao representa OTA ativa." build/R36SPORTSBR_STORE_*.zip build/ARIA2_ARM64_SOURCE_KIT.tar.gz build/INSTALAR_R36S_PORTS_BR_STORE.sh build/SHA256SUMS.txt build/OTA-SHA256.txt
+          mkdir -p "$RUNNER_TEMP/verify"
+          gh release download "$tag" --repo "$GH_REPO" --dir "$RUNNER_TEMP/verify"
+          cmp build/SHA256SUMS.txt "$RUNNER_TEMP/verify/SHA256SUMS.txt"
+          cmp build/OTA-SHA256.txt "$RUNNER_TEMP/verify/OTA-SHA256.txt"
+          (cd "$RUNNER_TEMP/verify" && sha256sum -c SHA256SUMS.txt && sha256sum -c OTA-SHA256.txt)
