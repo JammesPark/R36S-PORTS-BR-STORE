@@ -51,11 +51,11 @@ local function load_def(dir, builtin)
     if c then th.buttons[k] = c end
   end
   local st = type(d.style) == "table" and d.style or {}
-  local BGS = { modern = true, neongrid = true, wii = true, pastel = true, xdash = true }
+  local BGS = { voltage = true, modern = true, neongrid = true, wii = true, pastel = true, xdash = true }
   th.style.background = BGS[st.background] and st.background or "retro"
   -- layout da tela inicial: "channels" (grade de canais: Wii Blue e NEON GRID),
   -- "dashboard" (painel NEON GRID antigo) ou o classico (lista)
-  local LAYS = { dashboard = true, channels = true, carousel = true, xdash = true, force = true }
+  local LAYS = { voltage = true, dashboard = true, channels = true, carousel = true, xdash = true, force = true }
   th.style.layout = LAYS[st.layout or ""] and st.layout or nil
   -- listas de ports: "grid" = grade de capas com o port escolhido em destaque (Neon Grid)
   th.style.list = (st.list == "grid") and "grid" or nil

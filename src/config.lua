@@ -36,7 +36,7 @@ C.STATS_DISCOVERY_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSB
 -- Catalogo de temas (Configuracoes > Temas > Baixar novos temas). Vazio ate o
 -- repositorio de temas ser publicado. Tambem pode ser definido em
 -- <pasta do app>/themes_url.txt. Formato esperado: veja docs/TEMAS.md.
-C.THEMES_CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/themes/themes.json"
+C.THEMES_CATALOG_URL = "https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/themes/themes-surge.json"
 
 -- Loja de Temas do EmulationStation (Utilitarios & Ferramentas > Ferramentas de
 -- sistema). Link "raw" do temas.json no GitHub. Vazio = usa a copia que vem no

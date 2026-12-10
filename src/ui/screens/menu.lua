@@ -16,7 +16,7 @@ local S = {}
 -- Layouts alternativos da tela inicial (carregados so quando o tema usa):
 --   "channels"  -> ui/channels.lua  (grade de canais: Wii Blue e Neon Grid)
 --   "dashboard" -> ui/neon_dash.lua (painel NEON GRID antigo)
-local LAYOUTS = { channels = "ui.channels", dashboard = "ui.neon_dash", carousel = "ui.carousel", xdash = "ui.xdash", force = "ui.force_dash" }
+local LAYOUTS = { voltage = "ui.voltage_dash", channels = "ui.channels", dashboard = "ui.neon_dash", carousel = "ui.carousel", xdash = "ui.xdash", force = "ui.force_dash" }
 local function dash()
   local mod = LAYOUTS[T.style.layout or ""]
   if not mod then return nil end
@@ -37,6 +37,8 @@ local ITEMS = {
 if C.OS_MODE then
   ITEMS[#ITEMS] = { id = "exit", label = L("Energia"), sub = L("Desligar, reiniciar ou reabrir a interface"), icon = "exit" }
 end
+
+S.items = ITEMS
 
 -- Vitrine EM DESTAQUE: so itens marcados no catalogo ("featured": true),
 -- jogos e utilitarios na mesma sequencia, na ordem do catalogo (ou pela
