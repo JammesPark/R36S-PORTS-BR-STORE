@@ -1,5 +1,5 @@
 -- Confirma a migracao do launcher no gamelist.xml sem duplicar a entrada.
-package.path = "game/?.lua;game/?/init.lua;" .. package.path
+package.path = "src/?.lua;src/?/init.lua;" .. package.path
 local previous = '<?xml version="1.0"?>\n<gameList>\n<game>\n <path>./R36SPORTSBR STORE.sh</path>\n <name>Minha loja</name>\n <image>./minha-capa.png</image>\n</game>\n</gameList>\n'
 local files = {
  ["/roms/ports/gamelist.xml"] = previous,

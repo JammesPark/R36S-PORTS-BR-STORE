@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[2]
-WRAPPER=ROOT/"r36sportsbrstore/bin/secure_7z.py"
+ROOT=Path(__file__).resolve().parents[1]
+WRAPPER=ROOT/"port/r36sportsbrstore/bin/secure_7z.py"
 
 class PrivatePasswordTests(unittest.TestCase):
     def test_password_not_in_process_args_or_output(self):

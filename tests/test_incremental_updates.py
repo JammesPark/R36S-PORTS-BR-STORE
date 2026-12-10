@@ -8,7 +8,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 from make_release_update import create_update
 from prepare_update_feed import create_feed
@@ -37,12 +37,12 @@ def make_full(path, version, content):
 
 
 def make_source(path, version):
-    required = ["game/main.lua", "game/config.lua", "tools/mkart.py",
+    required = ["src/main.lua", "src/config.lua", "tools/mkart.py",
                 "tools/make_update.py", "LICENSE", "NOTICE.md",
-                "R36S PORTS BR STORE.sh", ".github/workflows/build.yml"]
+                "port/R36S PORTS BR STORE.sh", ".github/workflows/build.yml"]
     with zipfile.ZipFile(path, "w") as z:
         for name in required:
-            data = ('C.VERSION_NUM = "' + version + '"\n') if name == "game/config.lua" else "teste"
+            data = ('C.VERSION_NUM = "' + version + '"\n') if name == "src/config.lua" else "teste"
             z.writestr(name, data)
 
 
