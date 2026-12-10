@@ -2,8 +2,6 @@
   <img src="docs/images/logo_oficial.webp" alt="R36S PORTS BR STORE — identidade da loja" width="340">
 </p>
 
-<h1 align="center">R36S PORTS BR STORE</h1>
-
 <p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
 
 <p align="center">
