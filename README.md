@@ -72,9 +72,7 @@ A versão atualmente publicada no canal OTA é 0.6.6-beta.
 | Surge Edition | Force Nexus — Dark |
 |:---:|:---:|
 | <img src="docs/images/atual/surge-menu.png" width="320" alt="Tela inicial do Surge Edition"> | <img src="docs/images/atual/forcesith-menu.png" width="320" alt="Tela inicial do Force Nexus — Dark"> |
-| Grafite e verde elétrico, com navegação por blocos. | Identidade vermelha, painel de novidades e Top 5 Downloads. |
-
-As capturas mostram a versão experimental em LÖVE 11.5 a 640×480, com capas do catálogo e o ranking da loja. Os indicadores de rede e bateria refletem o ambiente de captura.
+| Grafite e verde elétrico, menu em blocos | Vermelho e preto, menu com atalhos |
 
 A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**, conforme a versão instalada.
 
