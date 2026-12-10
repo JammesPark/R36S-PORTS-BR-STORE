@@ -192,8 +192,9 @@ Os detalhes técnicos e registros históricos do README anterior permanecem disp
 ## 🗂️ Estrutura do projeto
 
 ```text
-game/                 Código Lua/LÖVE, temas e recursos
-r36sportsbrstore/      Arquivos da instalação
+src/                 Código Lua/LÖVE, temas e recursos
+port/r36sportsbrstore/      Arquivos da instalação
+tests/                Testes automatizados
 tools/                Build e ferramentas auxiliares
 docs/                 Documentação e histórico
 .github/              GitHub Actions

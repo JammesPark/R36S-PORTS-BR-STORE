@@ -4,3 +4,11 @@
 /update_manifest.json
 __pycache__/
 *.py[cod]
+
+# Empacotamento temporário na árvore de distribuição
+/port/r36sportsbrstore/game.love
+/port/update_manifest.json
+/port/README.md
+/port/NOTICE.md
+/port/LICENSE
+/port/CHANGELOG.md

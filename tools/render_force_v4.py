@@ -34,7 +34,7 @@ def render(page,filename,theme,preview):
     # Preview HTML sempre usa o mesmo icone oficial atualizado pelo gerador.
     # Sem isso, a logo renderizada no preview diverge do PNG exibido no Hub.
     from base64 import b64encode
-    image64=b64encode((ROOT/"game/assets/logo/logo_header.png").read_bytes()).decode("ascii")
+    image64=b64encode((ROOT/"src/assets/logo/logo_header.png").read_bytes()).decode("ascii")
     page.evaluate("""async (data) => {
       const logo=document.querySelector('#brandLogo');
       if (logo) {
@@ -59,7 +59,7 @@ def render(page,filename,theme,preview):
       }
     }""",{"name":theme,"preview":preview})
     page.locator("#stage").screenshot(path=str(
-       ROOT/"theme_packages"/("force"+theme.lower())/
+       ROOT/"tools/theme_packages"/("force"+theme.lower())/
        ("preview.png" if preview else "background_v4.png")))
 
 def render_selected_sprites(page,source,theme):
@@ -83,7 +83,7 @@ def render_selected_sprites(page,source,theme):
                 raise RuntimeError(f"Tile com medida inesperada: {pic.size}")
             pic=pic.resize((135,84),Image.Resampling.LANCZOS)
         result.paste(pic,((i%3)*135,(i//3)*84))
-    path=ROOT/"theme_packages"/("force"+theme.lower())/"selected_tiles_v4.png"
+    path=ROOT/"tools/theme_packages"/("force"+theme.lower())/"selected_tiles_v4.png"
     result.save(path,optimize=True)
 
 def main():
@@ -104,7 +104,7 @@ def main():
         browser=p.chromium.launch(**kwargs)
         try:
             for theme in ("JEDI","SITH"):
-                src=ROOT/"design"/"force-v4"/(theme.lower()+"-v4.html")
+                src=ROOT/"docs/design"/"force-v4"/(theme.lower()+"-v4.html")
                 if not src.exists():raise RuntimeError("HTML V4 de referencia ausente: "+str(src))
                 page=browser.new_page(viewport={"width":640,"height":480},
                                       device_scale_factor=1,reduced_motion="reduce")
@@ -114,10 +114,10 @@ def main():
                     render_selected_sprites(page,src,theme)
                 finally:
                     page.close()
-                package=ROOT/"theme_packages"/("force"+theme.lower())
+                package=ROOT/"tools/theme_packages"/("force"+theme.lower())
                 for n in ("background_v4.png","preview.png","selected_tiles_v4.png"):check_png(package/n)
                 if theme=="JEDI":
-                    dest=ROOT/"game/themes/forcejedi"
+                    dest=ROOT/"src/themes/forcejedi"
                     for n in ("background_v4.png","preview.png","selected_tiles_v4.png"):
                         shutil.copy2(package/n,dest/n)
                         check_png(dest/n)
