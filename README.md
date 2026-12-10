@@ -69,24 +69,13 @@ A versão atualmente publicada no canal OTA é 0.6.6-beta.
 
 ## 🎨 Temas e interface
 
-| Force Nexus — Light (padrão) | Force Nexus — Dark |
+| Surge Edition | Force Nexus — Dark |
 |:---:|:---:|
-| Visual azul, painel de novidades e Top 5 Downloads | Visual vermelho, painel de novidades e Top 5 Downloads |
+| Grafite e verde elétrico, com navegação por blocos. | Identidade vermelha, painel de novidades e Top 5 Downloads. |
 
-A próxima versão oficial está sendo preparada com os dois temas Force Nexus integrados. A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**.
+As capturas reais das duas telas iniciais em Lua/LÖVE (640×480) serão adicionadas após validação.
 
-| Tema opcional previsto | Identidade visual |
-|---|---|
-| FRAME Edition | Interface editorial em marfim, grafite e verde-lima. |
-| Vertex Edition | Biblioteca com carrossel de capas em perspectiva. |
-| Gridline Edition | Navegação por blocos e carrossel de capas. |
-| Meadow Edition | Área de trabalho e janelas com visual clássico azul. |
-| Sabrina Edition | Interface Aero com área de trabalho e menu Iniciar. |
-| Aurora Edition | Interface Aero Glass com gadgets do console. |
-| Sunset Edition | Interface GNOME/Yaru com dock e modos claro/escuro. |
-| Surge Edition | Interface angular em grafite e verde elétrico. |
-
-Os temas opcionais acima correspondem à preparação da nova versão, não a uma confirmação de disponibilidade na versão atualmente publicada. O Rebel Edition permanece experimental, fora do lançamento oficial. As capturas reais serão adicionadas após validação.
+A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**, conforme a versão instalada.
 
 ---
 
