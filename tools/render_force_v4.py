@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reproduz EXACTAMENTE o HTML V4 em PNG: fundo real sem dados ficticios
 e preview ilustrativo. Executado no GitHub Actions antes de montar game.love.
-Fontes HTML originais: design/force-v4/*.html.
+Fontes HTML originais: docs/design/force-v4/*.html.
 """
 from pathlib import Path
 import shutil
@@ -43,7 +43,7 @@ def render(page,filename,theme,preview):
       }
     }""", image64)
     page.evaluate("""(arg) => {
-      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.12';
+      document.querySelector('.brand span').textContent = arg.name + ' EDITION · v1.0.14';
       const footer=document.querySelector('.footer-right');
       footer.textContent = arg.name + (arg.preview ? ' · PRÉVIA VISUAL' : ' · R36SPORTSBR STORE');
       if (!arg.preview) {
@@ -57,7 +57,7 @@ def render(page,filename,theme,preview):
         // Tab labels sao desenhados exclusivamente em Lua; sem texto fantasma no PNG.
         document.querySelector('.release-switch')?.style.setProperty('visibility','hidden');
       }
-    }""",{"name":theme,"preview":preview})
+    }""",{"name": {"JEDI":"LIGHT","SITH":"DARK"}[theme],"preview":preview})
     page.locator("#stage").screenshot(path=str(
        ROOT/"tools/theme_packages"/("force"+theme.lower())/
        ("preview.png" if preview else "background_v4.png")))

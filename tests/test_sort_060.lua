@@ -27,3 +27,13 @@ assert(X.cycle_view_sort()=="name")
 X.sort_ports(items,"list_sort")
 assert(items[1].name=="Antigo" and items[4].name=="Sem data")
 print("Ordenacao A-Z/Recentes, datas ausentes e ciclo com X: OK")
+
+-- Expensive installed status must run once per row, not once per comparison.
+local calls=0
+App.status=function(p) calls=calls+1;return p.installed and "installed" or "none" end
+prefs.list_sort="installed"
+local a,b,c,d={name="A"},{name="B",installed=true},{name="C"},{name="D",installed=true}
+local rows={a,b,c,d}
+X.sort_ports(rows,"list_sort")
+assert(calls==4 and rows[1]==b and rows[2]==d and rows[3]==a and rows[4]==c)
+print("Sort keys computed once, stable order preserved: OK")

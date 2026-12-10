@@ -45,6 +45,7 @@ function S:update(dt) self.t = self.t + dt end
 
 --- area do texto (entre o titulo e o botao)
 local function area()
+  if T.style and T.style.layout=="rebel" then return 19,19,602,424,34,88,375,400 end
   local x, y, w, h = 26, 18, T.W - 52, T.H - 36
   local ty = y + 24
   local bh = 42
@@ -60,6 +61,8 @@ function S:max_scroll()
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").disclaimer(self) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").disclaimer(self) end
   local x, y, w, h, ty, top, bottom, by = area()
   G.panel(x, y, w, h, { bg = T.c.bg1, border = T.c.yellow, lw = 2, r = 12 })
   G.rect(x, y, w, 6, T.c.yellow, 3)

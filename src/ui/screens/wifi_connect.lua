@@ -1,7 +1,7 @@
 -- =============================================================================
 --  Gerenciar Wi-Fi > conectar a uma rede
 --  Nome, sinal, seguranca, senha (teclado na tela), CONECTAR / CANCELAR.
---  O resultado so aparece depois que o NetworkManager confirma a conexao
+--  O resultado so aparece depois que o gerenciador nativo confirma a conexao
 --  (interface conectada e com IP). Senha errada: tenta de novo aqui mesmo.
 -- =============================================================================
 local L = require("lib.i18n").L
@@ -17,7 +17,7 @@ local S = {}
 local function W() return App.screens.wifi.W end
 
 function S:enter(p)
-  self.net, self.iface, self.saved = p.net, p.iface, p.saved
+  self.net, self.iface, self.saved, self.backend = p.net, p.iface, p.saved, p.backend
   self.psk = ""
   self.reveal = false
   self.state = nil         -- nil | "connecting" | resultado
@@ -75,7 +75,7 @@ function S:connect()
 end
 
 function S:cancel_connect()
-  if self.state ~= "connecting" then return end
+  if self.state ~= "connecting" or self.backend == "archr" then return end
   self.cancelling = true
   J.start("disconnect", { iface = self.iface })        -- o NetworkManager interrompe a tentativa
 end
@@ -103,6 +103,7 @@ function S:update()
     end
   end
   self.cancelling = false
+  if res.ok then self.psk = "" end
 end
 
 function S:leave_screen()
@@ -159,7 +160,11 @@ function S:draw()
     if self.state.code == "auth" then G.text(T.f.small, L("Digite a senha de novo e toque em CONECTAR."), x, fy + 28, T.c.dim, "center", w) end
   end
 
-  if self.state == "connecting" then G.hints({ { "b", L("Cancelar tentativa") } })
+  if self.state == "connecting" then
+    if self.backend == "archr" then
+      G.text(T.f.small, L("Aguarde a conclusão da conexão pelo sistema."), x, fy + 44, T.c.dim, "center", w)
+      G.hints({})
+    else G.hints({ { "b", L("Cancelar tentativa") } }) end
   else
     local h = { { "dpad", L("Navegar") }, { "a", L("Selecionar") } }
     if self:has_psk() then h[#h + 1] = { "y", self.reveal and L("Ocultar senha") or L("Mostrar senha") } end

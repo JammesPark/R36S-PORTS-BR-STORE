@@ -1,0 +1,56 @@
+{
+  "id": "neongrid",
+  "name": "Neon Grid Edition",
+  "description": "Painel gamer escuro em verde: Guia Rápido com os ports recentes, cartão de destaque com brilho verde, blocos grandes e listas de ports em grade de capas. Nova logo aprovada da STORE; autoria do tema preservada.",
+  "version": "4.0.2",
+  "author": "Lag do Lira (base visual adaptada)",
+  "preview": "preview.png",
+  "colors": {
+    "bg0": "#07100a",
+    "bg1": "#1b1f1d",
+    "bg2": "#262b28",
+    "bg3": "#0f2416",
+    "line": "#2e3531",
+    "text": "#ffffff",
+    "dim": "#b9c4bc",
+    "faint": "#6f7b73",
+    "accent": "#4cd964",
+    "accent2": "#9be15d",
+    "yellow": "#ffd23f",
+    "green": "#4cd964",
+    "red": "#ff4d6a",
+    "orange": "#ffa63f",
+    "black": "#000000",
+    "shadow": "#00000090"
+  },
+  "buttons": {
+    "a": "#4cd964",
+    "b": "#ff4d6a",
+    "x": "#3aa0ff",
+    "y": "#ffd23f",
+    "l1": "#91a5c0",
+    "r1": "#91a5c0",
+    "start": "#91a5c0",
+    "select": "#91a5c0",
+    "dpad": "#91a5c0"
+  },
+  "style": {
+    "background": "xdash",
+    "layout": "xdash",
+    "round": 0.35,
+    "glow": "#3ddc4a",
+    "scanlines": false,
+    "focus": "#4cff5a",
+    "effect": "glow",
+    "card": {
+      "fill": "#1e2220",
+      "line": "#2c322e",
+      "text": "#ffffff",
+      "dim": "#b9c4bc",
+      "faint": "#6f7b73",
+      "icon": "#ffffff"
+    },
+    "list": "grid",
+    "logo_header_scale": 1.3
+  }
+}

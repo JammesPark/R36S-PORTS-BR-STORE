@@ -59,8 +59,10 @@ while true do
       if not (is_png or is_jpg) then okres = false; reason = "nao e imagem" end
     end
     if okres then
-      os.remove(req.out)
-      if not os.rename(tmp, req.out) then okres = false; reason = "falha ao salvar" end
+      -- POSIX rename replaces the old file atomically; preserve it on error.
+      if not os.rename(tmp, req.out) then
+        os.remove(tmp); okres = false; reason = "falha ao salvar"
+      end
     else
       os.remove(tmp)
     end

@@ -1,0 +1,53 @@
+{
+  "id": "frame",
+  "name": "FRAME Edition",
+  "description": "Interface editorial com marfim, grafite e verde-lima.",
+  "version": "2.0.1",
+  "author": "R36S PORTS BR STORE",
+  "preview": "preview.png",
+  "colors": {
+    "bg0": "#F4F4EC",
+    "bg1": "#FFFFFF",
+    "bg2": "#E3EAD9",
+    "bg3": "#E3F5B8",
+    "line": "#D8DDD3",
+    "text": "#151A17",
+    "dim": "#56635C",
+    "faint": "#637369",
+    "accent": "#173A2C",
+    "accent2": "#385E45",
+    "yellow": "#9A6900",
+    "green": "#173A2C",
+    "red": "#B54132",
+    "orange": "#9A4C25",
+    "black": "#000000",
+    "shadow": "#00000040"
+  },
+  "buttons": {
+    "a": "#173A2C",
+    "b": "#B54132",
+    "x": "#385E45",
+    "y": "#173A2C",
+    "l1": "#56635C",
+    "r1": "#56635C",
+    "start": "#56635C",
+    "select": "#56635C",
+    "dpad": "#56635C"
+  },
+  "style": {
+    "layout": "frame",
+    "background": "frame",
+    "round": 0.6,
+    "scanlines": false,
+    "focus": "#173A2C",
+    "effect": "soft",
+    "card": {
+      "fill": "#FFFFFF",
+      "line": "#D8DDD3",
+      "text": "#151A17",
+      "dim": "#56635C",
+      "faint": "#637369",
+      "icon": "#385E45"
+    }
+  }
+}

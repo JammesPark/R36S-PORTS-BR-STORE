@@ -84,6 +84,16 @@ function D.run()
     add(L("Ports instalados"), "ok", pt)
   end
 
+  -- Storage diagnostics are read-only and run only on demand.
+  local storage=require("core.portstorage")
+  for _,card in ipairs({"sd1","sd2"}) do
+    local d=storage.get(card)
+    if d then
+      add(card:upper(),d.available and "ok" or "warn",
+        tostring(d.path).." | real="..tostring(d.root_real).." | device="..tostring(d.device)
+        .." | mount="..tostring(d.mount).." | "..tostring(d.reason or "OK"))
+    end
+  end
   -- FTP
   local Ftp = require("core.ftp")
   if Ftp.state == "on" then add(L("Servidor FTP"), "ok", L("ATIVADO") .. "  •  " .. L("porta ") .. tostring(Ftp.cfg and Ftp.cfg.port or "?"))

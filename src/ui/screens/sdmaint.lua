@@ -194,7 +194,73 @@ local function bar(x, y, w, h, frac, col)
   if frac and frac > 0 then G.rect(x, y, math.max(h, w * math.min(1, frac)), h, col, h / 2) end
 end
 
+local function draw_rebel(self)
+  local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+  local Icons=require(T.style.layout=="frame" and "ui.frame_icons" or "ui.rebel_icons")
+  R.header(L("Otimizador e manutenção do microSD"))
+  local c,s=self.card,self.sum
+  R.slash(12,52,287,148,R.dark,R.white,12,2)
+  R.slash(23,60,263,32,R.red,nil,7)
+  Icons.draw("storage",31,66,R.white,.8)
+  local ident=c and ((c.maker or L("Cartão SD"))..(c.name and ("  "..c.name) or "")) or L("Cartão SD")
+  R.text(ident,62,67,210,16,R.white,nil,true)
+  if c then
+    R.text("/dev/"..c.dev,24,97,250,13,R.gray)
+    local function kv(k,v,y)
+      R.text(k,25,y,128,13,R.gray)
+      R.text(v,154,y,126,15,R.white,"right",true)
+    end
+    kv(L("Capacidade total"),c.bytes and U.format_bytes(c.bytes) or "—",116)
+    kv(L("Usado"),s and s.used and U.format_bytes(s.used) or "—",137)
+    kv(L("Livre"),s and s.free and U.format_bytes(s.free) or "—",158)
+    local frac=s and s.frac
+    for i=1,10 do
+      local bx=25+(i-1)*19
+      R.slash(bx,182,16,9,R.dim,nil,3)
+      local f=math.max(0,math.min(1,(frac or 0)*10-i+1))
+      if f>0 then R.slash(bx,182,16*f,9,(frac or 0)>.9 and T.c.red or R.white,nil,2) end
+    end
+    R.text(frac and string.format("%d%%",math.floor(frac*100+.5)) or "—",220,178,60,13,R.white,"right",true)
+  else R.paragraph(L("Nenhum cartão encontrado."),27,112,248,62,R.white) end
+  R.slash(12,209,287,228,R.dark,R.white,10,2)
+  R.slash(23,217,263,27,R.white,nil,6)
+  R.text(L("PARTIÇÕES"),35,222,236,15,R.black,nil,true)
+  if c and #self.parts==0 then
+    R.paragraph(L("O sistema não informou partições deste cartão."),27,259,248,67,R.gray)
+  end
+  local y=251
+  for i,p in ipairs(self.parts or {}) do
+    if i>4 then
+      R.text(string.format(L("… e mais %d"),#self.parts-i+1),27,y,248,12,R.gray)
+      break
+    end
+    R.slash(23,y,263,36,R.black,nil,4)
+    R.text(p.name:match("(p%d+)$") or p.name,30,y+2,60,14,R.white,nil,true)
+    R.text((M.fs_label(p.fs) or L("desconhecido"))..(p.label and (" • "..p.label) or ""),96,y+3,90,12,R.gray)
+    R.text(p.size and U.format_bytes(p.size) or "—",188,y+3,89,12,R.white,"right")
+    R.text(p.mp and (p.mp.." • "..(p.ro and L("somente leitura") or L("leitura e gravação"))) or L("não montada"),30,y+20,246,11,R.gray)
+    if p.use then
+      local f=p.use.used/math.max(1,p.use.used+p.use.free)
+      G.rect(30,y+33,246,2,R.dim)
+      G.rect(30,y+33,246*math.max(0,math.min(1,f)),2,f>.9 and T.c.red or R.white)
+    end
+    y=y+40
+  end
+  local names={"storage","check","tools","tools","search","storage","about"}
+  for i,it in ipairs(ITEMS) do
+    local iy=52+(i-1)*55
+    local fg=R.tile(310,iy,317,49,i==self.sel)
+    Icons.draw(names[i],322,iy+13,fg,.9)
+    R.text(it.label,351,iy+5,260,17,fg,nil,true)
+    R.text(it.sub,351,iy+27,260,12,fg)
+  end
+  local h={{"dpad",L("Navegar")},{"a",L("Selecionar")}}
+  if #self.cards>1 then h[#h+1]={"l1",""};h[#h+1]={"r1",L("Cartão")} end
+  h[#h+1]={"b",L("Voltar")};G.hints(h)
+end
+
 function S:draw()
+  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then return draw_rebel(self) end
   G.header(L("Otimizador e manutenção do microSD"))
   local lx, lw = 12, 300
   local c, s = self.card, self.sum

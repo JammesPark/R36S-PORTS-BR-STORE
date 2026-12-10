@@ -42,6 +42,8 @@ function S:clamp()
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_pages").news(self,KIND,fmt_date) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_pages").news(self,KIND,fmt_date) end
   G.header(L("Novidades e Atualizações"), #self.items > 0 and (#self.items .. L(" itens")) or nil)
   if #self.items == 0 then
     G.panel(12, LIST_Y + 4, T.W - 24, 380, { bg = T.c.bg1 })

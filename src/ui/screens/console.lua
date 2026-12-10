@@ -90,7 +90,7 @@ function S:draw()
   local st = require("core.net").current()
   local net = (not st) and L("Verificando...") or (st.connected and (L("Conectado  •  ") .. tostring(st.ip)) or L("Desconectado"))
   row(L("Rede"), net, rx, sy + 80, rw)
-  row(L("PORT HUB"), require("config").VERSION, rx, sy + 100, rw)
+  row(L("R36S PORTS BR STORE"), require("config").VERSION, rx, sy + 100, rw)
   local rts = r.pm.runtimes or {}
   if #rts > 0 then
     local shown = {}
@@ -105,6 +105,7 @@ local KIND = { r36s = "", clone = L("  •  clone catalogado"), variant = L("  �
 function S.device_label(r)
   local d = r.device
   if not d then return r.model end
+  if d.suggested then return d.name .. L(" (modelo estimado)") end
   if d.known then
     return d.name .. (KIND[d.kind] or "") .. L("  •  placa ") .. (d.board or "?")
   end

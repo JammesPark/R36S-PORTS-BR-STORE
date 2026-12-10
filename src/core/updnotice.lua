@@ -36,8 +36,15 @@ local function run_check()
 end
 
 function N.update(dt)
-  if N.phase ~= "waitnet" then return end
   local st = require("core.net").current()
+  if st and type(st.connected) == "boolean" then
+    local reconnected = N.was_connected == false and st.connected
+    N.was_connected = st.connected
+    if reconnected and N.enabled() and N.phase == "done" then
+      N.phase, N.wait = "waitnet", NET_WAIT
+    end
+  end
+  if N.phase ~= "waitnet" then return end
   if st and st.connected then
     -- nao disputa com uma verificacao aberta pelo usuario
     local Update = require("core.update")

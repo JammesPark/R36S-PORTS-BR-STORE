@@ -129,11 +129,15 @@ function S:draw()
       local special = SPECIAL[k] ~= nil
       local bg = on and T.c.accent or (special and T.c.bg3 or T.c.bg2)
       if k == "#SHIFT" and self.shift and not on then bg = T.c.accent2 end
-      G.rect(kx, ky, kw, kh, bg, 6)
-      if not on then G.frame(kx, ky, kw, kh, T.c.line, 6) end
+      local fg
+      if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then fg=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx").tile(kx,ky,kw,kh,on)
+      else
+        G.rect(kx, ky, kw, kh, bg, 6)
+        if not on then G.frame(kx, ky, kw, kh, T.c.line, 6) end
+      end
       local lbl = key_label(self, k)
       local font = special and T.f.bodyb or T.f.h2
-      G.text(font, lbl, kx, ky + (kh - font:getHeight()) / 2, on and T.c.bg0 or T.c.text, "center", kw)
+      G.text(font, lbl, kx, ky + (kh - font:getHeight()) / 2, fg or (on and T.c.bg0 or T.c.text), "center", kw)
     end
     ky = ky + (self.p.mode == "digits" and 58 or 52)
   end

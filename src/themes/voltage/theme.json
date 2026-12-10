@@ -1,0 +1,46 @@
+{
+  "id": "voltage",
+  "name": "Surge Edition",
+  "description": "Interface angular em grafite e verde elétrico, com painel de ports recentes e navegação por blocos.",
+  "version": "1.0.1",
+  "author": "R36S PORTS BR STORE — adaptado da R36S ROM STORE",
+  "colors": {
+    "bg0": "#101511",
+    "bg1": "#151D16",
+    "bg2": "#202C24",
+    "bg3": "#2C4030",
+    "line": "#354A38",
+    "text": "#F2FFF0",
+    "dim": "#D1EDCE",
+    "faint": "#8FB09A",
+    "accent": "#61FF28",
+    "accent2": "#AFFF91",
+    "yellow": "#FFD447",
+    "green": "#5ED68A",
+    "red": "#FF6578",
+    "orange": "#FFAC5A",
+    "black": "#000000",
+    "shadow": "#00000073"
+  },
+  "buttons": {
+    "a": "#61FF28",
+    "b": "#F2FFF0",
+    "x": "#9CC9DF",
+    "y": "#B9D798",
+    "l1": "#D1EDCE",
+    "r1": "#D1EDCE",
+    "start": "#D1EDCE",
+    "select": "#D1EDCE",
+    "dpad": "#D1EDCE"
+  },
+  "style": {
+    "background": "voltage",
+    "layout": "voltage",
+    "round": 0,
+    "glow": "#61FF28",
+    "focus": "#61FF28",
+    "scanlines": false,
+    "list": "grid"
+  },
+  "preview": "preview.png"
+}

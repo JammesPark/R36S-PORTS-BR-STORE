@@ -63,6 +63,8 @@ local function value_of(self, id)
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").updmgr(self,ITEMS,DESC,value_of,Manager,Backup,Clock,C) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").updmgr(self,ITEMS,DESC,value_of,Manager,Backup,Clock,C) end
   G.header(L("Atualizações"), L("Versão atual: ") .. C.VERSION)
   -- texto maior: os itens crescem junto (ha espaco livre abaixo da lista)
   local gb = T.f.bodyb:getHeight() - T.base_font(T.f.bodyb):getHeight()
@@ -117,9 +119,7 @@ end
 
 --- fecha e abre o hub de novo (o lancador abre a versao nova)
 function S.restart_app()
-  os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
-  U.write_file(C.APP_DIR .. "/conf/.restart_app", "1\n")
-  App.quit(true)
+  return Manager.restart_app()
 end
 
 local function show_version(self)

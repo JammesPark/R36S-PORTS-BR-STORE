@@ -85,3 +85,12 @@ App={install=function(p,opts)
 end}
 PP.install(second)
 print("Arquivos TAR, senhas, partes incompletas, ZIP z01 e SD1/SD2: OK")
+
+-- Real filenames, including an uppercase final ZIP and ambiguous duplicates.
+files["/roms/ports"]={"GAME.ZIP","GAME.Z01","GAME.Z02","pack.7z.001","pack.7z.002"}
+assert(A.validate_parts("/roms/ports/GAME.Z02")=="/roms/ports/GAME.ZIP")
+assert(A.validate_parts("/roms/ports/pack.7z.002")=="/roms/ports/pack.7z.001")
+assert(not A.validate_parts("/roms/ports/pack.7z.003"))
+files["/roms/ports"][#files["/roms/ports"]+1]="PACK.7Z.002"
+assert(not A.validate_parts("/roms/ports/pack.7z.001"))
+print("PASS: multipart filenames, missing requested part and ambiguous duplicates")

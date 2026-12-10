@@ -93,16 +93,32 @@ local function item_label(it)
 end
 
 local function item_value(it)
-  if it.id == "s_fps" then return Stream.fps() .. " FPS" end
+  if it.id == "s_fps" then return Stream.selected_fps() == 0 and L("Automático") or (Stream.fps() .. " FPS") end
   if it.id == "r_fps" then return Recorder.fps() .. " FPS" end
 end
 
 function S:draw()
-  G.header(L("Transmissão e gravação"), L("Somente rede local"))
+  local rebel=T.style and (T.style.layout=="rebel" or T.style.layout=="frame")
+  local R=rebel and require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+  local Icons=rebel and require(T.style.layout=="frame" and "ui.frame_icons" or "ui.rebel_icons")
+  if rebel then R.header(L("Transmissão e gravação"),L("Somente rede local"))
+  else G.header(L("Transmissão e gravação"), L("Somente rede local")) end
   local x, y, w, rh = 12, 50, 250, 31
+  if rebel then x,y,w,rh=372,54,255,36 end
+  local symbols={"stream","stop","record","pause","stop","about","library","storage","settings","settings"}
   for i, it in ipairs(ITEMS) do
     local on = i == self.sel
     local dis = disabled(it.id)
+    if rebel then
+      local fg=R.tile(x,y,w,rh-5,on)
+      if dis then fg=on and R.white or R.dim end
+      Icons.draw(symbols[i],x+12,y+7,fg,.8)
+      local v=item_value(it)
+      if v then
+        R.text(it.label,x+40,y+4,w-55,13,fg)
+        R.text(v,x+40,y+17,w-55,12,fg,"right",true)
+      else R.text(item_label(it),x+40,y+7,w-55,15,fg,nil,true) end
+    else
     G.rect(x, y, w, rh - 3, on and T.c.bg3 or T.c.bg1, 5)
     if on then G.frame(x, y, w, rh - 3, T.c.accent, 5, 2); G.rect(x, y + 6, 3, rh - 15, T.c.accent, 1) end
     local tc = dis and T.c.faint or (on and T.c.text or T.c.dim)
@@ -116,21 +132,38 @@ function S:draw()
     else
       G.text_fit(T.f.bodyb, it.label, x + 12, y + 5, w - 24, tc)
     end
+    end
     y = y + rh
     if it.id == "s_stop" or it.id == "r_stop" or it.id == "folder" then y = y + 5 end
   end
 
   -- painel de estado
   local px, py, pw, ph = 274, 50, T.W - 286, 390
-  G.panel(px, py, pw, ph, { bg = T.c.bg1 })
   local slbl, scol = stream_state()
-  G.rect(px, py, pw, 4, scol, 2)
-  G.text(T.f.pix8, L("TRANSMISSÃO"), px + 14, py + 15, T.c.faint)
-  G.tag(slbl, px + pw - 14 - (T.f.pix8:getWidth(I18N_tr(slbl)) + 12), py + 9, scol, T.c.bg0, T.f.pix8)
+  if rebel then
+    px,py,pw,ph=12,54,349,382
+    R.slash(px,py,pw,ph,R.dark,R.white,12,2)
+    R.slash(px+10,py+5,pw-20,26,R.red,nil,6)
+    Icons.draw("stream",px+18,py+8,R.white,.8)
+    R.text(L("TRANSMISSÃO"),px+42,py+10,145,15,R.white,nil,true)
+    R.slash(px+190,py+8,pw-204,20,R.black,nil,4)
+    R.text(slbl,px+195,py+11,pw-217,13,scol,"center",true)
+  else
+    G.panel(px, py, pw, ph, { bg = T.c.bg1 })
+    G.rect(px, py, pw, 4, scol, 2)
+    G.text(T.f.pix8, L("TRANSMISSÃO"), px + 14, py + 15, T.c.faint)
+    G.tag(slbl, px + pw - 14 - (T.f.pix8:getWidth(I18N_tr(slbl)) + 12), py + 9, scol, T.c.bg0, T.f.pix8)
+  end
   local cy = py + 34
   local function row(k, v, c)
-    G.text_fit(T.f.small, k, px + 14, cy, 98, T.c.faint)
-    G.text_fit(T.f.bodyb, v, px + 118, cy - 2, pw - 132, c or T.c.text)
+    if rebel then
+      R.slash(px+10,cy-1,pw-20,17,R.black,nil,4)
+      R.text(k,px+17,cy,95,12,R.gray)
+      R.text(v,px+118,cy,pw-132,13,c or R.white,"right",true)
+    else
+      G.text_fit(T.f.small, k, px + 14, cy, 98, T.c.faint)
+      G.text_fit(T.f.bodyb, v, px + 118, cy - 2, pw - 132, c or T.c.text)
+    end
     cy = cy + 19
   end
   local net = self.net or Net.get(3)
@@ -176,8 +209,16 @@ function S:draw()
   G.rect(px + 12, cy, pw - 24, 1, T.c.line)
   cy = cy + 8
   local rlbl, rcol = rec_state()
-  G.text(T.f.pix8, L("GRAVAÇÃO"), px + 14, cy + 6, T.c.faint)
-  G.tag(rlbl, px + pw - 14 - (T.f.pix8:getWidth(I18N_tr(rlbl)) + 12), cy, rcol, T.c.bg0, T.f.pix8)
+  if rebel then
+    R.slash(px+10,cy,pw-20,23,R.white,nil,6)
+    Icons.draw("record",px+17,cy+3,R.black,.7)
+    R.text(L("GRAVAÇÃO"),px+42,cy+3,145,15,R.black,nil,true)
+    R.slash(px+190,cy+2,pw-204,19,R.black,nil,4)
+    R.text(rlbl,px+195,cy+3,pw-217,13,rcol,"center",true)
+  else
+    G.text(T.f.pix8, L("GRAVAÇÃO"), px + 14, cy + 6, T.c.faint)
+    G.tag(rlbl, px + pw - 14 - (T.f.pix8:getWidth(I18N_tr(rlbl)) + 12), cy, rcol, T.c.bg0, T.f.pix8)
+  end
   cy = cy + 26
   local probe = Recorder.probe
   row(L("Formato"), probe and Recorder.format_label() or L("Verificando..."))
@@ -259,7 +300,7 @@ function S:action(act)
   elseif act == "b" then App.pop()
   elseif (act == "left" or act == "right") and (id == "s_fps" or id == "r_fps") then
     local dir = act == "left" and -1 or 1
-    if id == "s_fps" then Stream.set_fps(cycle(Stream.FPS_CHOICES, Stream.fps(), dir))
+    if id == "s_fps" then Stream.set_fps(cycle(Stream.FPS_CHOICES, Stream.selected_fps(), dir))
     else
       if Recorder.running() then App.toast(L("Vale para a próxima gravação."), "info") end
       Recorder.set_fps(cycle(Recorder.FPS_CHOICES, Recorder.fps(), dir))
@@ -296,7 +337,7 @@ function S:action(act)
     elseif id == "folder" then
       if not Rec.ensure_dir() then App.toast(L("Não foi possível criar a pasta das gravações no cartão SD."), "error"); return end
       App.push("files", { path = Rec.DIR })
-    elseif id == "s_fps" then Stream.set_fps(cycle(Stream.FPS_CHOICES, Stream.fps(), 1))
+    elseif id == "s_fps" then Stream.set_fps(cycle(Stream.FPS_CHOICES, Stream.selected_fps(), 1))
     elseif id == "r_fps" then
       if Recorder.running() then App.toast(L("Vale para a próxima gravação."), "info") end
       Recorder.set_fps(cycle(Recorder.FPS_CHOICES, Recorder.fps(), 1))

@@ -15,8 +15,8 @@ local D = {}
 local R = os.getenv("R36SBR_ROOTFS") or ""
 
 D.NAMES = { darkosre = "dArkOSRE", darkos = "dArkOS", arkos = "ArkOS", amberelec = "AmberELEC",
-  rocknix = "ROCKNIX", knulli = "KNULLI", jelos = "JELOS", batocera = "Batocera" }
-D.ORDER = { "darkosre", "darkos", "arkos", "amberelec", "rocknix", "knulli", "jelos", "batocera" }
+  rocknix = "ROCKNIX", knulli = "KNULLI", jelos = "JELOS", batocera = "Batocera", archr = "ArchR" }
+D.ORDER = { "darkosre", "darkos", "arkos", "archr", "amberelec", "rocknix", "knulli", "jelos", "batocera" }
 
 local function read(p, n)
   local f = io.open(R .. p, "r")
@@ -32,9 +32,9 @@ local function link_target(p)
   return U.trim(t)
 end
 
-local function os_release()
+local function os_release(reader)
   local t = {}
-  for line in (read("/etc/os-release") or ""):gmatch("[^\n]+") do
+  for line in (reader("/etc/os-release") or ""):gmatch("[^\n]+") do
     local k, v = line:match("^([%w_]+)=(.*)$")
     if k then t[k] = (v:gsub('^"(.*)"$', "%1")) end
   end
@@ -43,7 +43,12 @@ end
 
 --- Devolve { id, name, version, confidence = "alta"|"media"|"baixa"|nil,
 ---           confirmed = bool, evidence = { textos } }
-function D.detect()
+function D.detect(probe)
+  -- Injectable read-only probes for synthetic firmware fixtures.
+  probe=probe or {}
+  local read=probe.read or read
+  local exists=probe.exists or exists
+  local link_target=probe.link_target or link_target
   local ev = {}
   local scores = {}
   local versions = {}
@@ -56,25 +61,28 @@ function D.detect()
   -- familia ArkOS: titulo de boot gravado pelo proprio sistema
   local title = (read("/usr/share/plymouth/themes/text.plymouth") or ""):match("title=([^\n]*)")
   local ark_ver = U.trim(read("/home/ark/.config/.VERSION") or "")
-  local fam
+  local fam,variant
   if title then
-    local tl = title:lower()
+    local tl = U.trim(title):lower()
     if tl:match("^darkosre") then fam = "darkosre"
-    elseif tl:match("^darkos") then fam = "darkos"
-    elseif tl:match("^arkos") then fam = "arkos" end
+    elseif tl:match("^darkos") then
+      fam = "darkos"
+      if tl:match("^darkosen") or tl:match("^darkos%s+enhanced") then variant="dArkOSen" end
+    elseif tl:match("^arkos") then fam = "arkos"
+    elseif tl:match("^archr%f[%W]") or tl=="archr" then fam="archr" end
     if fam then
       add(fam, 2, L("título do sistema: ") .. U.trim(title))
       versions[fam] = title:match("%(([^%)]+)%)") or title:match("(%d%d+[%d%.]*)")
     end
   end
-  if fam then
+  if fam and fam~="archr" then
     if ark_ver ~= "" then add(fam, 1, L("versão em /home/ark/.config/.VERSION: ") .. ark_ver); versions[fam] = versions[fam] or ark_ver end
     local lt = link_target("/etc/emulationstation/themes")
     if lt:match("/roms/themes") then add(fam, 1, L("temas do EmulationStation apontam para /roms/themes")) end
   end
 
   -- sistemas baseados em os-release
-  local osr = os_release()
+  local osr = os_release(read)
   local name = ((osr.NAME or "") .. " " .. (osr.ID or "")):lower()
   local function osr_match(id, pat, extra_paths)
     if name:find(pat) then
@@ -84,6 +92,22 @@ function D.detect()
         if exists(p) then add(id, 1, L("encontrado ") .. p) break end
       end
     end
+  end
+  -- Explicit branding only; generic Arch Linux is not ArchR.
+  local osid=(osr.ID or ""):lower()
+  local osname=U.trim(osr.NAME or ""):lower()
+  -- Explicit Ark-family branding also works without a Plymouth title.
+  local ark_ids={arkos="arkos",darkos="darkos",darkosre="darkosre",darkosen="darkos"}
+  local branded=ark_ids[osid] or ark_ids[osname]
+  if branded then
+    add(branded,2,"/etc/os-release: "..(osr.PRETTY_NAME or osr.NAME or branded))
+    versions[branded]=osr.VERSION_ID or osr.VERSION or versions[branded]
+    if branded=="darkos" and (osid=="darkosen" or osname=="darkosen") then variant="dArkOSen" end
+    if fam~=branded and ark_ver~="" then add(branded,1,L("versão em /home/ark/.config/.VERSION: ")..ark_ver) end
+  end
+  if osid=="archr" or osname=="archr" then
+    add("archr",2,"/etc/os-release: "..(osr.PRETTY_NAME or osr.NAME or "ArchR"))
+    versions.archr=osr.VERSION_ID or osr.VERSION or versions.archr
   end
   osr_match("amberelec", "amberelec", { "/storage/.config/emulationstation", "/storage/roms" })
   osr_match("rocknix", "rocknix", { "/storage/.emulationstation", "/storage/roms" })
@@ -102,7 +126,11 @@ function D.detect()
   end
   if not best then return { confidence = nil, confirmed = false, evidence = {} } end
   local conf = bs >= 3 and "alta" or (bs == 2 and "media" or "baixa")
-  return { id = best, name = D.NAMES[best], version = versions[best], confidence = conf,
+  -- Conflicting independently branded systems cannot be confirmed by score alone.
+  for id,score in pairs(scores) do
+    if id~=best and score>=2 then conf="baixa";break end
+  end
+  return { id = best, name = (best=="darkos" and variant) or D.NAMES[best], version = versions[best], confidence = conf,
     confirmed = conf == "alta", evidence = ev[best] or {} }
 end
 

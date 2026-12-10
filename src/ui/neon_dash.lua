@@ -32,9 +32,9 @@ local ROW_X, ROW_W = 12, 616
 local PANEL_W = 236
 
 local SHORTCUTS = {
-  { id = "library", label = L("Biblioteca"), icon = "testes_de_controles" },
-  { id = "store", label = L("Conteúdo"), icon = "set_store" },
   { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+  { id = "store", label = L("Conteúdo"), icon = "set_store" },
+  { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
   { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
   { id = "categories", label = L("Categorias"), icon = "set_grid" },
   { id = "downloads", label = L("Downloads"), icon = "set_downloads" },
@@ -48,10 +48,10 @@ local function panel_items()
     list[#list + 1] = { id = "update", label = L("Atualizar o hub agora"), icon = "set_updates", hot = true }
   end
   local base = {
-    { id = "library", label = L("Biblioteca de jogos"), icon = "testes_de_controles" },
+    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
     { id = "store", label = L("Central de Conteúdo"), icon = "set_store" },
     { id = "categories", label = L("Categorias"), icon = "set_grid" },
-    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+    { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
     { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
     { id = "downloads", label = L("Central de Downloads"), icon = "set_downloads" },
     { id = "news", label = L("Novidades"), icon = "news" },
@@ -133,9 +133,6 @@ local function ensure(self)
     self.dash_dirty = true
   end
   if self.dash_dirty or not self.d_recent then refresh(self) end
-  -- biblioteca: procura os jogos uma vez em segundo plano (contador do atalho)
-  local Lib = require("core.library")
-  if not Lib.scanned and Lib.state == "idle" and Lib.cfg_path() then Lib.scan() end
 end
 
 --- item mostrado na area de destaque: o cartao escolhido nas fileiras,
@@ -278,9 +275,6 @@ local function draw_tiles(self)
     local extra
     if it.id == "favorites" then extra = tostring(Favorites.count())
     elseif it.id == "installed" then extra = tostring(require("core.scan").count)
-    elseif it.id == "library" then
-      local Lib = require("core.library")
-      extra = Lib.scanned and tostring(Lib.total_games()) or nil
     elseif it.id == "downloads" then
       local n = require("core.downloads").waiting_count()
       extra = n > 0 and tostring(n) or nil

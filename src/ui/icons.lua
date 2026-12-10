@@ -378,6 +378,13 @@ end
 
 --- Desenha o icone `id` (24x24) com a cor `c`; scale opcional
 function I.draw(id, x, y, c, scale)
+  local T=require("ui.theme")
+  if T.style and T.style.layout=="frame" then return require("ui.frame_icons").draw(id,x,y,c,scale) end
+  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_icons").draw(id,x,y,c,scale) end
+  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_icons").draw(id,x,y,c,scale) end
+  if T.style and T.style.layout=="windows7" then return require("ui.win7_icons").draw(id,x,y,c,scale) end
+  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_icons").draw(id,x,y,c,scale) end
+  if T.style and T.style.layout=="rebel" and require("ui.rebel_icons").draw(id,x,y,c,scale) then return end
   local li = line_for(id)
   if li then
     local size = 24 * (scale or 1)

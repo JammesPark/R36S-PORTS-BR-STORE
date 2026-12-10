@@ -80,14 +80,32 @@ end
 
 function S:draw()
   local lbl, col = state_info()
-  G.header(L("Servidor FTP"), L("Somente rede local"))
-  -- lista de acoes
+  local rebel=T.style and (T.style.layout=="rebel" or T.style.layout=="frame")
+  local R=rebel and require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+  local Icons=rebel and require(T.style.layout=="frame" and "ui.frame_icons" or "ui.rebel_icons")
+  if rebel then R.header(L("Servidor FTP"),L("Somente rede local"))
+  else G.header(L("Servidor FTP"), L("Somente rede local")) end
+  -- Rebel: monitor de conexao a esquerda, comandos a direita.
   local x, y, w = 12, 50, 250
   local rh = 32
+  if rebel then x,y,w,rh=372,54,255,34 end
+  local symbols={start="ftp",stop="stop",test="check",port="settings",user="about",pass="settings",save="installed",activity="ranking",history="clock",phone="stream",pc="stream"}
   for i, it in ipairs(ITEMS) do
     local on = i == self.sel
     local disabled = (it.id == "start" and Ftp.running()) or (it.id == "stop" and not Ftp.running())
       or (it.id == "test" and Ftp.state ~= "on")
+    if rebel then
+      local fg=R.tile(x,y,w,rh-4,on)
+      if disabled then fg=on and R.white or R.dim end
+      Icons.draw(symbols[it.id],x+14,y+7,fg,.72)
+      local value=value_of(self,it.id)
+      local label=it.label
+      if it.id=="save" and self:dirty() then label=label.." *" end
+      if value then
+        R.text(label,x+39,y+7,92,13,fg,nil,true)
+        R.text(value,x+134,y+6,w-148,14,fg,"right")
+      else R.text(label,x+39,y+6,w-52,15,fg,nil,true) end
+    else
     G.rect(x, y, w, rh - 3, on and T.c.bg3 or T.c.bg1, 5)
     if on then G.frame(x, y, w, rh - 3, T.c.accent, 5, 2); G.rect(x, y + 6, 3, rh - 15, T.c.accent, 1) end
     local tc = disabled and T.c.faint or (on and T.c.text or T.c.dim)
@@ -105,20 +123,37 @@ function S:draw()
       if it.id == "save" and self:dirty() then label = label .. " *" end
       G.text(f, U.upper(label), x + 12, ty, it.id == "save" and self:dirty() and T.c.yellow or tc)
     end
+    end
     y = y + rh
     if it.id == "test" or it.id == "save" then y = y + 4 end
   end
 
   -- painel de estado
   local px, py, pw, ph = 274, 50, T.W - 286, 390
-  G.panel(px, py, pw, ph, { bg = T.c.bg1 })
-  G.rect(px, py, pw, 4, col, 2)
-  G.text(T.f.pix8, L("STATUS"), px + 14, py + 16, T.c.faint)
-  G.tag(lbl, px + 80, py + 10, col, T.c.bg0, T.f.pix8)
+  if rebel then
+    px,py,pw,ph=12,54,349,382
+    R.slash(px,py,pw,ph,R.dark,R.white,12,2)
+    R.slash(px+12,py+8,pw-24,28,R.red,nil,7)
+    Icons.draw("ftp",px+20,py+13,R.white,.75)
+    R.text(L("STATUS"),px+43,py+14,100,15,R.white,nil,true)
+    R.slash(px+154,py+11,pw-171,22,R.black,nil,4)
+    R.text(lbl,px+161,py+13,pw-185,15,col,"center",true)
+  else
+    G.panel(px, py, pw, ph, { bg = T.c.bg1 })
+    G.rect(px, py, pw, 4, col, 2)
+    G.text(T.f.pix8, L("STATUS"), px + 14, py + 16, T.c.faint)
+    G.tag(lbl, px + 80, py + 10, col, T.c.bg0, T.f.pix8)
+  end
   local cy = py + 40
   local function row(k, v, c)
-    G.text_fit(T.f.small, k, px + 14, cy, 92, T.c.faint)
-    G.text_fit(T.f.bodyb, v, px + 112, cy - 2, pw - 126, c or T.c.text)
+    if rebel then
+      R.slash(px+10,cy-1,pw-20,19,R.black,nil,4)
+      R.text(k,px+17,cy+1,91,12,R.gray)
+      R.text(v,px+112,cy,pw-126,13,c or R.white,"right",true)
+    else
+      G.text_fit(T.f.small, k, px + 14, cy, 92, T.c.faint)
+      G.text_fit(T.f.bodyb, v, px + 112, cy - 2, pw - 126, c or T.c.text)
+    end
     cy = cy + 21
   end
   local net = self.net or Net.get(3)

@@ -84,6 +84,8 @@ function S:update(dt)
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_pages").library(self,Lib,njogos) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_pages").library(self,Lib,njogos) end
   local total = Lib.scanned and njogos(Lib.total_games()) or ""
   G.header(L("Biblioteca de jogos"), total)
   if Lib.state == "error" then

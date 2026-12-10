@@ -230,7 +230,7 @@ end
 -- ---------------------------------------------------------------------------
 function M.busy() return M.job ~= nil and not M.job.finished end
 
-function M.start(op, opts)
+local function start(op, opts, entry)
   opts = opts or {}
   if M.busy() then return false, L("Já existe uma operação do PortMaster em andamento.") end
   local Installer, Runtimes = require("core.installer"), require("core.runtimes")
@@ -257,9 +257,16 @@ function M.start(op, opts)
     manifest_file = M.manifest_file(), deep = opts.deep, offline = opts.offline,
     test_fail = os.getenv("R36SBR_PM_TESTFAIL"),
   })
+  j.dl=entry
   M.job = j
   U.log("portmaster:", op, "iniciado")
   return true
+end
+
+function M.start(op, opts)
+  local D=require("core.downloads")
+  return D.enqueue_external({pid="portmaster_app",name="PortMaster",section="tools",op=M.OP_LABEL[op],
+    opts={screen="pmmanager"},cancel=M.cancel,can_cancel=M.can_cancel},function(e) return start(op,opts,e) end)
 end
 
 local function speed(j, now)

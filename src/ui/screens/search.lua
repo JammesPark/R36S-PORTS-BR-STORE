@@ -31,7 +31,12 @@ local function norm(s)
   return (s:gsub("%s+", " "))
 end
 
-function S:enter()
+function S:enter(params)
+  params=params or {}
+  self.scope=params.scope or "all"
+  self.section=params.section
+  self.genre=params.genre
+  self.genre_label=params.genre_label
   self.query = ""
   self.kr, self.kc = 1, 1
   self.focus = "keys"
@@ -47,10 +52,14 @@ function S:search(keep)
   local q = norm(self.query):gsub("^%s+", ""):gsub("%s+$", "")
   local res = {}
   if q ~= "" then
-    for _, p in ipairs(Catalog.ports) do
+    local source
+    if self.scope=="installed" then source=require("core.manifest").mine_ports(Catalog.ports)
+    elseif self.scope=="favs" then source=Catalog.filter("favs", App.status, self.section)
+    else source=Catalog.ports end
+    for _, p in ipairs(source) do
       local n = norm(p.name)
       local pos = n:find(q, 1, true)
-      if pos then
+      if pos and (not self.section or p.section==self.section) and (not self.genre or p.category_id==self.genre) then
         res[#res + 1] = { p = p, rank = (pos == 1 or n:sub(pos - 1, pos - 1) == " ") and 0 or 1 }
       end
     end
@@ -78,9 +87,23 @@ function S:clamp()
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_pages").search(self,KEYS) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_pages").search(self,KEYS) end
+  if self.scope_choices then
+    G.header(L("Escopo da pesquisa"))
+    local first=math.max(1,self.scope_sel-6)
+    for i=first,math.min(#self.scope_choices,first+9) do
+      local y=54+(i-first)*37;local on=i==self.scope_sel
+      G.rect(18,y,T.W-36,34,on and T.c.accent or T.c.bg2,5)
+      G.text_fit(T.f.body,self.scope_choices[i].label,28,y+6,T.W-56,on and T.c.bg0 or T.c.text)
+    end
+    G.hints({{"a",L("Selecionar")},{"b",L("Voltar")}});return
+  end
   local games, tools = 0, 0
   for _, p in ipairs(self.results) do if p.section == "tools" then tools = tools + 1 else games = games + 1 end end
-  G.header(L("Pesquisar"), self.query ~= "" and string.format(L("%d jogos  •  %d utilitários"), games, tools) or nil)
+  local heading=L("Pesquisar")
+  if self.scope=="installed" then heading=L("Pesquisar instalados") elseif self.scope=="favs" then heading=L("Favoritos") elseif self.genre then heading=heading.." • "..(self.genre_label or self.genre) end
+  G.header(heading, self.query ~= "" and string.format(L("%d jogos  •  %d utilitários"), games, tools) or nil)
 
   -- campo de pesquisa
   local fx, fy, fw = 20, 50, T.W - 40
@@ -106,7 +129,7 @@ function S:draw()
       local p = self.results[i]
       local y = RES_Y + 4 + (i - self.scroll - 1) * ROW_H
       PortRow.draw(p, 16, y, T.W - 32, ROW_H - 4, self.focus == "results" and i == self.sel,
-        p.section == "tools" and T.c.green or T.c.accent, { area = true })
+        p.section == "tools" and T.c.green or T.c.accent, { area = not self.section, hide_category = self.genre~=nil })
     end
     if #self.results > VISIBLE then
       local track = VISIBLE * ROW_H - 4
@@ -140,9 +163,10 @@ function S:draw()
   end
 
   if self.focus == "keys" then
-    G.hints({ { "a", L("Digitar") }, { "b", L("Apagar") }, { "x", L("Limpar") }, { "r1", L("Resultados") } })
+    G.hints({ { "a", L("Digitar") }, { "b", L("Apagar") }, { "x", L("Limpar") }, { "r1", L("Resultados") }, { "l2", L("Escopo") } })
   else
-    G.hints({ { "a", L("Detalhes") }, { "select", L("Favorito") }, { "l1", L("Teclado") }, { "b", L("Teclado") } })
+    local cur=self.results[self.sel]
+    G.hints({ { "a", L("Detalhes") }, { "select", cur and Favorites.is(cur) and L("Desfavoritar") or L("Favoritar") }, { "l1", L("Teclado") }, { "b", L("Teclado") } })
   end
 end
 
@@ -163,6 +187,20 @@ function S:press_key(k)
 end
 
 function S:action(act)
+  if self.scope_choices then
+    local n=#self.scope_choices
+    if act=="up" then self.scope_sel=(self.scope_sel-2)%n+1
+    elseif act=="down" then self.scope_sel=self.scope_sel%n+1
+    elseif act=="b" or act=="l2" then self.scope_choices=nil
+    elseif act=="a" then local c=self.scope_choices[self.scope_sel];self.scope,self.genre,self.section,self.genre_label=c.scope,c.genre,c.section,c.label;self.scope_choices=nil;if self.scope=="installed" then require("core.manifest").rescan(true) end;self:search() end
+    return
+  end
+  if act=="l2" then
+    local choices={{label=L("Todos"),scope="all"},{label=L("Instalados"),scope="installed"},{label=L("Favoritos"),scope="favs"}}
+    for _,c in ipairs(Catalog.categories) do if c.section=="games" then choices[#choices+1]={label=c.name,scope="all",genre=c.id,section="games"} end end
+    self.scope_choices=choices;self.scope_sel=1
+    return
+  end
   if self.focus == "keys" then
     if act == "up" then self.kr = (self.kr - 2) % #KEYS + 1
     elseif act == "down" then self.kr = self.kr % #KEYS + 1
@@ -184,6 +222,7 @@ function S:action(act)
       local p = self.results[self.sel]
       local on = Favorites.toggle(p)
       App.toast(on and (p.name .. L(" adicionado aos favoritos")) or (p.name .. L(" removido dos favoritos")), "info")
+      if self.scope=="favs" then self:search(true) end
     elseif act == "l1" or act == "b" then self.focus = "keys"
     end
     self:clamp()

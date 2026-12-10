@@ -40,8 +40,18 @@ local function exists(p) local f = io.open(p, "rb"); if f then f:close(); return
 function S.roots(catalog_dir, tm)
   local cands = {}
   if catalog_dir then cands[#cands + 1] = catalog_dir end
+  cands[#cands + 1] = "/roms/themes"
+  cands[#cands + 1] = "/roms2/themes"
+  cands[#cands + 1] = "/storage/.config/emulationstation/themes"
+  cands[#cands + 1] = "/storage/.emulationstation/themes"
+  cands[#cands + 1] = "/userdata/themes"
   cands[#cands + 1] = "/etc/emulationstation/themes"
   cands[#cands + 1] = "/home/ark/.emulationstation/themes"
+  cands[#cands + 1] = "/home/ark/.config/emulationstation/themes"
+  cands[#cands + 1] = "/userdata/system/configs/emulationstation/themes"
+  cands[#cands + 1] = "/storage/roms/themes"
+  cands[#cands + 1] = "/storage/roms2/themes"
+  cands[#cands + 1] = "/root/.emulationstation/themes"
   if tm and tm.themes_location then cands[#cands + 1] = (tm.themes_location:gsub("/+$", "")) end
   local out, seen = {}, {}
   for _, d in ipairs(cands) do
@@ -151,7 +161,10 @@ function S.scan(roots, os_id, registry, tm)
   for _, f in ipairs(S.FACTORY[os_id or ""] or {}) do factory[f] = true end
   local hub_folders = {}
   for id, rec in pairs(registry or {}) do
-    if type(rec) == "table" and rec.folder then hub_folders[rec.folder] = id end
+    if type(rec) == "table" and rec.folder and rec.dir then
+      local real=U.trim(U.capture("readlink -f -- "..U.shq(rec.dir).." 2>/dev/null") or "")
+      if real~="" then hub_folders[real.."/"..rec.folder]=id end
+    end
   end
   for _, r in ipairs(roots) do
     if not r.readable then
@@ -163,7 +176,7 @@ function S.scan(roots, os_id, registry, tm)
         local folder = name:match("^(.-)/$")
         if folder and folder:sub(1, 1) ~= "." then
           local path = r.path .. "/" .. folder
-          if not res.by_folder[folder] then
+          do
             local loc = { folder = folder, path = path, root = r.path, root_real = r.real }
             loc.is_link = U.trim(U.capture("test -L " .. U.shq(path) .. " && echo L") or "") == "L"
             loc.readable = U.exec_ok("test -r " .. U.shq(path) .. " -a -x " .. U.shq(path))
@@ -181,9 +194,12 @@ function S.scan(roots, os_id, registry, tm)
               loc.preview = own_preview(path)
             end
             -- origem (evidencia registrada para mostrar ao usuario)
-            if loc.marker or hub_folders[folder] then
+            if factory[folder] then
+              loc.origin = "firmware"
+              loc.evidence = loc.repo and (".git: " .. loc.repo) or L("lista de build do sistema")
+            elseif loc.marker or hub_folders[r.real.."/"..folder] then
               loc.origin, loc.evidence = "hub", loc.marker_file or "es_themes_installed.json"
-              loc.hub_id = loc.marker or hub_folders[folder]
+              loc.hub_id = loc.marker or hub_folders[r.real.."/"..folder]
             elseif tm and tm.versions[folder] then
               loc.origin, loc.evidence = "thememaster", "ThemeMaster/data/" .. folder .. ".version"
               loc.tm_version = tm.versions[folder]
@@ -193,7 +209,7 @@ function S.scan(roots, os_id, registry, tm)
             else
               loc.origin, loc.evidence = "user", loc.repo and (".git: " .. loc.repo) or nil
             end
-            res.by_folder[folder] = loc
+            res.by_folder[folder] = res.by_folder[folder] or loc
             res.list[#res.list + 1] = loc
           end
         end

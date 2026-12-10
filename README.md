@@ -28,7 +28,7 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.6.7-beta — versão BETA da branch oficial.
+**Status:** versão 0.7.0-beta — código oficial em validação; consulte o manifesto OTA para a versão publicada.
 
 ---
 
@@ -63,7 +63,7 @@ O ZIP completo é indicado para novas instalações e migrações. O UPDATE.zip 
 
 **Aviso sobre o instalador SH:** o instalador automático independente deverá consultar o canal oficial e baixar o pacote completo com verificação de integridade. Ele ainda não está disponível para download e sua execução física não foi confirmada. Até sua publicação, utilize o ZIP completo.
 
-A versão atualmente publicada no canal OTA é 0.6.6-beta.
+A versão ativa do canal OTA é indicada no [manifesto oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json).
 
 ---
 
@@ -72,7 +72,7 @@ A versão atualmente publicada no canal OTA é 0.6.6-beta.
 | Surge Edition | Force Nexus — Dark |
 |:---:|:---:|
 | <img src="docs/images/atual/surge-menu.png" width="320" alt="Tela inicial do Surge Edition"> | <img src="docs/images/atual/forcesith-menu.png" width="320" alt="Tela inicial do Force Nexus — Dark"> |
-| Grafite e verde elétrico, menu em blocos | Vermelho e preto, menu com atalhos |
+| Tema padrão integrado: grafite e verde elétrico, menu em blocos | Vermelho e preto, menu com atalhos |
 
 A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**, conforme a versão instalada.
 

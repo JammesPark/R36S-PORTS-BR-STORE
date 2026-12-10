@@ -49,11 +49,35 @@ local function read_all(p)
 end
 
 local WORK = job.tmp_dir .. "/job_" .. job.slug
+-- Fixed, per-card recovery directory; never removed by ordinary job cleanup.
+local TX = job.tmp_dir .. "/install_transaction"
+local Tx=require("core.install_transaction")
+local Recovery=require("core.port_download_recovery")
+local recovered_download=false
 local ZIP = WORK .. "/download.zip"
 local PART = ZIP .. ".part"
 local STAGE = WORK .. "/stage"
 local PIDF = WORK .. "/dl.pid"
 local RCF = WORK .. "/dl.rc"
+local SUPF = WORK .. "/dl.supervisor"
+local function matching_pid(file, arg)
+  local pid = (read_all(file) or ""):match("^%s*(%d+)%s*$")
+  if not pid or tonumber(pid) <= 1 then return nil end
+  local cmd = read_all("/proc/" .. pid .. "/cmdline") or ""
+  for item in cmd:gmatch("[^%z]+") do if item == arg or item == "--dir=" .. arg .. ".accel" then return pid end end
+end
+local function active_fetch()
+  return matching_pid(SUPF, RCF) or matching_pid(PIDF, PART)
+end
+local function stop_fetch()
+  local pid = matching_pid(SUPF, RCF) or matching_pid(PIDF, PART)
+  local signalled=pid and sh("kill -TERM " .. pid .. " 2>/dev/null") or false
+  for _ = 1, 50 do
+    if not active_fetch() then return true,signalled end
+    love.timer.sleep(0.1)
+  end
+  return not active_fetch(),signalled
+end
 
 local cancelled = false
 local extract_7z
@@ -66,8 +90,39 @@ local function check_cancel()
   return cancelled
 end
 
+local function destination_ok()
+  if job.mode=="extract" then return true end
+  local paths=require("core.ports_paths")
+  local root=paths.root(job.ports_dir)
+  if not root or not job.ports_device or paths.canonical_card(job.ports_real)~=paths.card(job.ports_dir) then return false end
+  local real=capture("readlink -f " .. shq(root) .. " 2>/dev/null"):gsub("%s+$","")
+  local df=capture("df -Pk " .. shq(root) .. " 2>/dev/null | tail -n 1")
+  local dev,mount=df:match("^(%S+)%s+%d+%s+%d+%s+%d+%s+%S+%s+(%S+)")
+  if not mount or mount=="/" then return false end
+  if real~=job.ports_root_real or dev~=job.ports_device or job.ports_real~=real.."/ports" then return false end
+  if sh("test -L " .. shq(job.ports_dir)) then return false end
+  if sh("test -d " .. shq(job.ports_dir)) then
+    local pdev=capture("df -Pk " .. shq(job.ports_dir) .. " 2>/dev/null | tail -n 1"):match("^(%S+)")
+    if pdev~=dev then return false end
+  end
+  return true
+end
+local function safe_workspace()
+  if not Tx.valid_name(job.slug) then return false end
+  if job.mode=="extract" then return not sh("test -L "..shq(job.tmp_dir).." -o -L "..shq(WORK)) end
+  if not destination_ok() or job.tmp_dir~=require("core.ports_paths").root(job.ports_dir).."/.r36sportsbrstore_tmp" then return false end
+  if sh("test -L "..shq(job.tmp_dir).." -o -L "..shq(WORK)) then return false end
+  if not sh("test -e "..shq(job.tmp_dir)) then return true end
+  local real=capture("readlink -f "..shq(job.tmp_dir).." 2>/dev/null"):gsub("%s+$","")
+  local dev=capture("df -Pk "..shq(job.tmp_dir).." 2>/dev/null | tail -n 1"):match("^(%S+)")
+  local mounts=read_all("/proc/mounts")
+  return mounts and real==job.ports_root_real.."/.r36sportsbrstore_tmp"
+    and dev==job.ports_device and not require("core.install_safety").mounted_under(job.tmp_dir,mounts)
+end
 local function cleanup()
-  sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
+  if not safe_workspace() or active_fetch() then return false end
+  if destination_ok() then return sh("rm -rf " .. shq(WORK) .. " 2>/dev/null") end
+  return false
 end
 
 local function fail(code, detail)
@@ -206,7 +261,7 @@ extract_7z = function(fmt)
       if path and path ~= "" then
         entries = entries + 1
         path = path:gsub("\\", "/")
-        if path:sub(1, 1) == "/" or path:find("^%a:") or path:find("%.%./") or path:find("/%.%.$") or path == ".." then
+        if not Recovery.safe_relative(path) or block:find("\nSymbolic Link = ") or block:find("\nHard Link = ") then
           fail("unsafe_zip", path); return false
         end
         unpacked = unpacked + (tonumber(block:match("\nSize = (%d+)")) or 0)
@@ -222,7 +277,7 @@ extract_7z = function(fmt)
     end
     for line in listing:gmatch("[^\n]+") do
       entries = entries + 1
-      if line:sub(1, 1) == "/" or line:find("%.%./") then fail("unsafe_zip", line); return false end
+      if not Recovery.safe_relative(line) then fail("unsafe_zip", line); return false end
     end
   end
   if entries == 0 then fail("bad_zip"); return false end
@@ -265,8 +320,8 @@ extract_7z = function(fmt)
   end
   if cleanup_password then cleanup_password() end
   if cancelled then cancel_done(); return false end
-  -- 7-Zip: 0 = ok, 1 = aviso; 2 = erro fatal; 8 = sem memoria. unrar: 0 = ok
-  if code == nil or code > 1 then
+  -- Somente codigo 0 confirma extracao integral, inclusive downloads normais.
+  if not Recovery.extracted(code) then
     if errl and (errl:find("[Ww]rong password") or errl:find("encrypted")) then fail("encrypted"); return false end
     if errl and errl:lower():find("space") then fail("no_space", ""); return false end
     if code == 8 then fail("no_memory"); return false end
@@ -281,6 +336,9 @@ local function run()
 
   -- 0) preparacao -----------------------------------------------------------
   send({ t = "phase", phase = "prepare" })
+  -- Revalidar o dispositivo antes de criar ou gravar arquivos.
+  if not destination_ok() then return fail("no_ports_dir",job.ports_dir) end
+  if not safe_workspace() then return fail("no_write",job.tmp_dir) end
   -- Criar a pasta ports apenas no SD previamente validado pelo PortStorage.
   if not sh("test -d " .. shq(job.ports_dir)) then
     if job.ports_dir ~= "/roms/ports" and job.ports_dir ~= "/roms2/ports" then
@@ -291,7 +349,15 @@ local function run()
   if not sh("test -w " .. shq(job.ports_dir)) then
     return fail("no_write", job.ports_dir)
   end
-  cleanup()
+  if job.mode~="extract" then
+    if sh("test -L "..shq(job.tmp_dir)) then return fail("no_write",job.tmp_dir) end
+    if sh("test -e "..shq(TX).." -o -L "..shq(TX)) then
+      -- Preserve recovery data across reboots. Never guess whether external
+      -- modifications happened after an interrupted install.
+      return fail("install_failed",TX)
+    end
+  end
+  if not cleanup() then return fail("net_error", "workspace busy or unavailable") end
   if not sh("mkdir -p " .. shq(STAGE)) then
     return fail("no_write", job.tmp_dir)
   end
@@ -309,6 +375,7 @@ local function run()
   -- isso fazia um download completo ser recusado como "incompleto".
   local catalog_size = tonumber(job.expected_size)
   if catalog_size and catalog_size <= 0 then catalog_size = nil end
+  if check_cancel() then return cancel_done() end
   local h = capture("sh " .. shq(job.fetch_sh) .. " head " .. shq(job.url) .. " 2>/dev/null")
   local server_size = tonumber(h:match("(%d+)"))
   if server_size and server_size <= 0 then server_size = nil end
@@ -328,36 +395,106 @@ local function run()
   -- 2) download (em segundo plano, com acompanhamento) ---------------------
   send({ t = "phase", phase = "download", total = expected })
   os.remove(PART); os.remove(RCF); os.remove(PIDF)
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(job.url) .. " " .. shq(PART) .. " "
-    .. shq(PIDF) .. " " .. shq(RCF) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 &")
+  local connections=1
+  if job.mode=="port" and server_size and server_size>=32*1024*1024 then
+    if job.download_engine=="turbo" then connections=4
+    elseif job.download_engine=="auto" or job.download_engine=="accelerated" then connections=2 end
+  end
+  log("DOWNLOAD PERF: mode="..tostring(job.download_engine or "auto").." requested_connections="..connections)
+  if not sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(job.url) .. " " .. shq(PART) .. " "
+    .. shq(PIDF) .. " " .. shq(RCF) .. " 0 " .. tostring(connections) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 & echo $! > " .. shq(SUPF)) then
+    return fail("net_error", "could not launch download")
+  end
 
   local last_push = -1
-  local rc
+  local last_change = love.timer.getTime()
+  local download_started=last_change
+  local rc,full_since
+  local function status() return Recovery.status(read_all(RCF)) end
   while true do
     love.timer.sleep(0.25)
-    local s = read_all(RCF)
-    if s and s:match("%d+") then rc = tonumber(s:match("%d+")); break end
+    rc=status()
+    if rc~=nil then break end
     if check_cancel() then
-      local pid = (read_all(PIDF) or ""):match("%d+")
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      -- espera o script terminar
-      for _ = 1, 40 do
-        love.timer.sleep(0.1)
-        if read_all(RCF) then break end
-      end
+      if not stop_fetch() then return fail("net_error", "download process still active") end
       return cancel_done()
     end
+    local now=love.timer.getTime()
     local done = fsize(PART) or 0
+    if read_all(RCF..".aria2") then
+      -- Segmented file length may include unwritten ranges; use actual reported bytes.
+      local progress=capture("tail -c 4096 " .. shq(WORK.."/fetch.log") .. " 2>/dev/null")
+      local count
+      for n in progress:gmatch("(%d+)B?/%d+B?%(") do count=tonumber(n) end
+      done=math.min(count or math.max(last_push,0),server_size or math.huge)
+    end
     if done ~= last_push then
       send({ t = "progress", phase = "download", done = done, total = expected })
       last_push = done
+      last_change = love.timer.getTime()
+    end
+    -- Aria2 writes only into .accel; the final PART exists only after promotion.
+    -- Never treat preallocation or the displayed percentage as proof of completeness.
+    local complete=job.mode=="port" and Recovery.complete(fsize(PART),server_size)
+    if complete then full_since=full_since or now else full_since=nil end
+    local missing_worker=now-download_started>=5 and not active_fetch()
+    local stalled=now-last_change>=360
+    local full_stalled=full_since and now-full_since>=15
+    if missing_worker or stalled or full_stalled then
+      rc=status()
+      if rc~=nil then break end
+      if check_cancel() then
+        if not stop_fetch() then return fail("net_error","download process still active") end
+        return cancel_done()
+      end
+      if not complete then
+        if not stop_fetch() then return fail("net_error","download process still active") end
+        return fail("net_error",missing_worker and "download worker ended without completion" or "timeout")
+      end
+      local stopped,signalled=stop_fetch()
+      if not stopped then return fail("net_error","download process still active") end
+      if check_cancel() then return cancel_done() end
+      rc=status()
+      if rc==0 then break end
+      if not Recovery.eligible(rc,signalled,fsize(PART),server_size) then
+        return fail("net_error",tostring(rc))
+      end
+      -- Rename the stopped transfer inside the same workspace. Unlike copying
+      -- multi-GB ports, this needs no additional space or full SD write.
+      local snapshot=WORK.."/recovered.part"
+      if not safe_workspace() or not destination_ok() or active_fetch()
+        or not sh("test -f "..shq(PART).." && test ! -L "..shq(PART).." && test ! -e "..shq(snapshot).." && test ! -L "..shq(snapshot))
+        or not os.rename(PART,snapshot) or not Recovery.complete(fsize(snapshot),server_size) then
+        return fail("size_mismatch","")
+      end
+      PART=snapshot
+      recovered_download=true
+      log("fetch: missing completion; isolated archive for strict verification")
+      break
     end
   end
 
+  -- A completion event must not win a race against cancellation or a live writer.
+  if check_cancel() then
+    if not stop_fetch() then return fail("net_error","download process still active") end
+    return cancel_done()
+  end
+  if rc==0 then
+    for _=1,20 do
+      if not active_fetch() then break end
+      love.timer.sleep(0.1)
+    end
+    if active_fetch() then return fail("net_error","download process still active") end
+  end
+  if not safe_workspace() or not destination_ok() then return fail("no_write",job.tmp_dir) end
   got = fsize(PART) or 0
+  if rc==0 then
+    local elapsed=math.max(0.001,love.timer.getTime()-download_started)
+    log(string.format("DOWNLOAD PERF: bytes=%d seconds=%.2f bytes_per_second=%.0f",got,elapsed,got/elapsed))
+  end
   send({ t = "progress", phase = "download", done = got, total = expected })
-  if rc ~= 0 then
-    local flog = read_all(WORK .. "/fetch.log") or ""
+  if not recovered_download and rc ~= 0 then
+    local flog = (read_all(WORK .. "/fetch.log") or ""):sub(1,2048):gsub("https?://%S+","[URL]")
     log("fetch rc=", rc, flog)
     if rc == 22 then return fail("http_error", flog:match("error:%s*([^\n]+)") or "") end
     if rc == 127 then return fail("no_curl") end
@@ -393,6 +530,9 @@ local function run()
     return fail("not_zip", what)
   end
   log("formato do pacote:", fmt)
+  if recovered_download and not Recovery.accept_format(fmt,job.sha256) then
+    return fail("net_error","Download sem confirmação: arquivo sem verificação de integridade")
+  end
   if job.server_size and got ~= job.server_size then
     -- o servidor informou o tamanho e o arquivo veio diferente: download incompleto
     return fail("size_mismatch", string.format("%d|%d", got, job.server_size))
@@ -405,13 +545,14 @@ local function run()
   if job.sha256 and job.sha256 ~= "" then
     local sum = capture("sha256sum " .. shq(PART) .. " 2>/dev/null"):match("^(%x+)")
     if not sum then
-      log("sha256sum indisponivel; pulando verificacao")
+      return fail("checksum_unavailable", "SHA-256")
     elseif lower(sum) ~= lower(job.sha256) then
       return fail("checksum")
     end
   elseif job.md5 and job.md5 ~= "" then
     local sum = capture("md5sum " .. shq(PART) .. " 2>/dev/null"):match("^(%x+)")
-    if sum and lower(sum) ~= lower(job.md5) then return fail("checksum") end
+    if not sum then return fail("checksum_unavailable", "MD5") end
+    if lower(sum) ~= lower(job.md5) then return fail("checksum") end
   end
   if job.local_file then
     ZIP = PART      -- usa o arquivo no lugar (so e excluido apos sucesso)
@@ -426,6 +567,9 @@ local function run()
   if fmt == "zip" then
     if job.multipart then
       if find_7z() then fmt = "zip7" else return fail("no_extractor", "ZIP") end
+    elseif not sh("command -v unzip >/dev/null 2>&1") and find_7z() then
+      log("unzip indisponivel; usando 7-Zip")
+      fmt = "zip7"
     elseif sh("unzip -Z -v " .. shq(ZIP) .. " 2>/dev/null | grep -qiE 'file security status:[[:space:]]+encrypted'") then
       if find_7z() then fmt = "zip7" else zip_pw = true end
     end
@@ -441,11 +585,17 @@ local function run()
     local entries = 0
     for line in listing:gmatch("[^\n]+") do
       entries = entries + 1
-      if line:sub(1, 1) == "/" or line:find("%.%./") or line:find("/%.%.$") or line == ".." then
+      if not Recovery.safe_relative(line) then
         return fail("unsafe_zip", line)
       end
     end
     if entries == 0 then return fail("bad_zip") end
+    -- Unix-mode symlinks and special entries must be refused before unzip.
+    local modes=capture("unzip -Z -l "..shq(ZIP).." 2>/dev/null && printf '__SCAN_OK__'")
+    if modes:sub(-11)~="__SCAN_OK__" then return fail("bad_zip","ZIP listing") end
+    for line in modes:gmatch("[^\n]+") do
+      if line:match("^[lbcp s][rwxstST%-][rwxstST%-]") then return fail("unsafe_zip","ZIP special entry") end
+    end
     local summary = capture("unzip -l " .. shq(ZIP) .. " 2>/dev/null | tail -n 1")
     local unpacked = tonumber(summary:match("^%s*(%d+)")) or 0
 
@@ -483,11 +633,22 @@ local function run()
       h:close()
     end
     if cancelled then return cancel_done() end
-    -- unzip: 0 = ok, 1 = avisos (ok); >1 = erro (arquivo corrompido, disco cheio...)
-    if code == nil or code > 1 then
+    -- Avisos do unzip podem indicar arquivos omitidos; nunca instalar parcialmente.
+    if not Recovery.extracted(code) then
       local detail = errlines[1] or (L("codigo ") .. tostring(code))
       if code == 50 then return fail("no_space", "") end
-      return fail("bad_zip", detail)
+      -- 81: metodo de compressao/decifragem nao suportado pelo unzip.
+      -- Nao repetir falhas de integridade, disco ou caminhos inseguros.
+      if code == 81 and find_7z() then
+        if check_cancel() then return cancel_done() end
+        if not sh("rm -rf " .. shq(STAGE)) or not sh("mkdir -p " .. shq(STAGE)) then
+          return fail("no_write", STAGE)
+        end
+        log("metodo ZIP nao suportado pelo unzip; tentando 7-Zip")
+        if not extract_7z("zip") then return end
+      else
+        return fail("bad_zip", detail)
+      end
     end
   elseif fmt == "tar" then
     -- TAR (.tar, .tar.gz, .tar.xz, .tar.bz2): o tar do sistema
@@ -502,10 +663,10 @@ local function run()
         entries = entries + 1
         unpacked = unpacked + (tonumber(size) or 0)
         name = name:gsub(" %-> .*$", ""):gsub(" link to .*$", "")
-        if line:sub(1,1) == "l" or line:sub(1,1) == "h" then
+        if line:sub(1,1) ~= "-" and line:sub(1,1) ~= "d" then
           return fail("unsafe_zip", "TAR: link nao permitido")
         end
-        if name:sub(1, 1) == "/" or name:find("%.%./") or name:find("/%.%.$") or name == ".." then
+        if not Recovery.safe_relative(name) then
           return fail("unsafe_zip", name)
         end
       end
@@ -548,6 +709,11 @@ local function run()
     if not ok7 then return end
   end
 
+  -- Validate the staged tree before inspecting paths, metadata or saves.
+  -- Reject links, devices, pipes and failed scans for all extraction modes.
+  if not safe_workspace() or not destination_ok() then return fail("no_write",job.tmp_dir) end
+  local staged=capture("find "..shq(STAGE).." ! -type d ! -type f -print -quit 2>/dev/null && printf '__SCAN_OK__'")
+  if staged~="__SCAN_OK__" then return fail("unsafe_zip",STAGE) end
   -- 6) analise da estrutura ------------------------------------------------
   send({ t = "phase", phase = "analyze" })
   local JUNK = { ["__macosx"] = true, [".ds_store"] = true, ["thumbs.db"] = true, ["desktop.ini"] = true }
@@ -637,6 +803,7 @@ local function run()
   if #install == 0 then return fail("empty_pkg") end
 
   -- 7) conflitos com o que ja esta instalado ------------------------------
+  if not destination_ok() then return fail("no_ports_dir",job.ports_dir) end
   local conflicts = {}
   for _, it in ipairs(install) do
     if sh("test -e " .. shq(job.ports_dir .. "/" .. it.name) .. " -o -L " .. shq(job.ports_dir .. "/" .. it.name)) then
@@ -659,27 +826,184 @@ local function run()
     if not answer then return cancel_done() end
   end
 
+  if check_cancel() then return cancel_done() end
+  -- Preflight every target before mutating the card. Never traverse existing
+  -- symlinks or mounts, replace a different type, or overwrite a shared root.
+  if job.mode~="extract" then
+    local Safety=require("core.install_safety")
+    local mounts=read_all("/proc/mounts")
+    if not mounts then return fail("install_failed",job.ports_dir) end
+    for _,it in ipairs(install) do
+      if check_cancel() then return cancel_done() end
+      local src=root.."/"..it.name
+      local dst=job.ports_dir.."/"..it.name
+      if (job.shared_roots or {})[lower(it.name)] then return fail("install_failed",it.name) end
+      if Safety.mounted_under(dst,mounts) or sh("test -L "..shq(dst)) then return fail("unsafe_zip",it.name) end
+      if it.exists then
+        if it.dir then
+          if not sh("test -d "..shq(dst)) then return fail("install_failed",it.name) end
+          local special=capture("find "..shq(dst).." ! -type d ! -type f -print -quit 2>/dev/null && printf '\\n__SCAN_OK__'")
+          if special~="\n__SCAN_OK__" then return fail("unsafe_zip",it.name) end
+        elseif not sh("test -f "..shq(dst)) then return fail("install_failed",it.name) end
+      end
+      if it.dir and it.exists then
+        local listed=capture("find "..shq(src).." -type f -print0 2>/dev/null && printf '__SCAN_OK__'")
+        if listed:sub(-11)~="__SCAN_OK__" then return fail("install_failed",it.name) end
+        for path in listed:sub(1,-12):gmatch("([^%z]+)%z") do
+          local rel=path:sub(#root+2)
+          if Safety.is_save(rel) and sh("test -e "..shq(job.ports_dir.."/"..rel)) then
+            if not os.remove(path) then return fail("install_failed",rel) end
+            log("save preservado:",rel)
+          end
+        end
+      elseif not it.dir and it.exists and Safety.is_save(it.name) then
+        it.preserve=true
+        log("save preservado:",it.name)
+      end
+    end
+  end
+  if check_cancel() then return cancel_done() end
+  -- Inventory only staged package files, not saves already on the card.
+  local inventory={}
+  if job.mode~="extract" then
+    for _,it in ipairs(install) do
+      local src=root.."/"..it.name
+      if it.dir then
+        local out=capture("find "..shq(src).." -type f -print0 2>/dev/null")
+        for name in out:gmatch("([^%z]+)%z") do
+          if name:sub(1,#root+1)~=root.."/" then return fail("unsafe_zip",name) end
+          local rel=name:sub(#root+2)
+          if rel:find("%c") or #rel>2048 then return fail("unsafe_zip",rel) end
+          inventory[#inventory+1]=rel
+          if #inventory>30000 then inventory=nil;break end
+        end
+      elseif not it.preserve then inventory[#inventory+1]=it.name end
+      if not inventory then break end
+    end
+  end
   -- 8) instalacao -------------------------------------------------------------
   send({ t = "phase", phase = "install", total = #install })
   local installed = {}
+  if job.mode~="extract" then
+    local json=require("lib.json")
+    local Safety=require("core.install_safety")
+    local txitems={}
+    local function txsafe()
+      return safe_workspace() and not sh("test -L "..shq(TX).." -o -L "..shq(TX.."/old").." -o -L "..shq(TX.."/new"))
+    end
+    local function txcheck(it)
+      if not Tx.valid_name(it.name) then return false end
+      local dst=job.ports_dir.."/"..it.name
+      local mounts=read_all("/proc/mounts")
+      if not mounts or Safety.mounted_under(dst,mounts) or sh("test -L "..shq(dst)) then return false end
+      if it.exists then
+        if it.dir then
+          if not sh("test -d "..shq(dst)) then return false end
+          return capture("find "..shq(dst).." ! -type d ! -type f -print -quit 2>/dev/null && printf '__SCAN_OK__'")=="__SCAN_OK__"
+        end
+        return sh("test -f "..shq(dst))
+      end
+      return not sh("test -e "..shq(dst).." -o -L "..shq(dst))
+    end
+    local function discard_tx()
+      return txsafe() and sh("rm -rf "..shq(TX))
+    end
+    local function write_journal(state)
+      local f=io.open(TX.."/journal.tmp","wb")
+      if not f then return false end
+      local ok=f:write(json.encode({state=state,device=job.ports_device,ports_dir=job.ports_dir,items=txitems}))
+      local closed=f:close()
+      return ok and closed and os.rename(TX.."/journal.tmp",TX.."/journal.json") and sh("sync")
+    end
+    -- Keep launchers last: an incomplete installation should not expose a
+    -- new launcher before its data directory is ready.
+    for _,it in ipairs(install) do if not it.preserve then txitems[#txitems+1]=it end end
+    table.sort(txitems,function(a,b)
+      local as=not a.dir and lower(a.name):match("%.sh$")~=nil
+      local bs=not b.dir and lower(b.name):match("%.sh$")~=nil
+      if as~=bs then return not as end
+      return a.name<b.name
+    end)
+    -- Approximate additional allocation: existing directories and their staged
+    -- overlay may coexist with the archive and extracted files.
+    local extra=0
+    for _,it in ipairs(txitems) do
+      if it.exists and it.dir then
+        for _,dir in ipairs({job.ports_dir.."/"..it.name,root.."/"..it.name}) do
+          local size=tonumber(capture("du -sk "..shq(dir).." 2>/dev/null"):match("^(%d+)"))
+          if not size then return fail("install_failed",it.name) end
+          extra=extra+size*1024
+        end
+      end
+    end
+    if extra>0 then
+      local free=free_bytes(job.tmp_dir)
+      local need=extra+(job.margin or 0)
+      if not free or free<need then return fail("no_space",free and (need.."|"..free) or "") end
+    end
+    if not txsafe() or not sh("mkdir "..shq(TX)) then return fail("install_failed",TX) end
+    if not sh("mkdir "..shq(TX.."/new").." "..shq(TX.."/old")) or not write_journal("preparing") then
+      discard_tx();return fail("install_failed",TX)
+    end
+    -- Prepare a complete replacement for each existing directory, including
+    -- files not in the package. On large updates this needs extra SD space.
+    for _,it in ipairs(txitems) do
+      if check_cancel() then discard_tx();return cancel_done() end
+      if not txsafe() or not txcheck(it) then discard_tx();return fail("install_failed",it.name) end
+      local src=root.."/"..it.name
+      local dst=job.ports_dir.."/"..it.name
+      local new=TX.."/new/"..it.name
+      local prepared
+      if it.exists and it.dir then
+        prepared=sh("mkdir "..shq(new).." && cp -a "..shq(dst).."/. "..shq(new).."/ && cp -a "..shq(src).."/. "..shq(new).."/")
+      else
+        prepared=os.rename(src,new)
+      end
+      if not prepared then discard_tx();return fail("install_failed",it.name) end
+    end
+    if check_cancel() then discard_tx();return cancel_done() end
+    if not txsafe() or not write_journal("applying") then discard_tx();return fail("install_failed",TX) end
+    local success,reason,recovered=Tx.apply(txitems,{
+      safe=txsafe,check=txcheck,rename=os.rename,sync=function()return sh("sync")end,
+      paths=function(it)return job.ports_dir.."/"..it.name,TX.."/new/"..it.name,TX.."/old/"..it.name end,
+      commit=function()return write_journal("committed")end,
+      progress=function(it)
+        installed[#installed+1]=it.name
+        send({t="progress",phase="install",done=#installed,total=#txitems})
+      end
+    })
+    if not success then
+      if recovered then discard_tx() end
+      return fail("install_failed",recovered and reason or TX)
+    end
+    if not discard_tx() then log("transaction committed; cleanup pending:",TX) end
+  else
   for i, it in ipairs(install) do
+    if not destination_ok() then return fail("no_ports_dir",job.ports_dir) end
     local src = root .. "/" .. it.name
     local dst = job.ports_dir .. "/" .. it.name
     local okmv
-    if it.exists and it.dir and sh("test -d " .. shq(dst) .. " -a ! -L " .. shq(dst)) then
-      -- Atualizacao: mescla, mantendo arquivos extras do usuario (saves, dados do jogo)
-      okmv = sh("cp -a " .. shq(src) .. "/. " .. shq(dst) .. "/ 2>/dev/null || cp -rf "
+    if job.mode~="extract" and sh("test -L "..shq(dst)) then return fail("unsafe_zip",it.name) end
+    if it.preserve then
+      okmv=true
+    elseif it.exists and it.dir and sh("test -d " .. shq(dst) .. " -a ! -L " .. shq(dst)) then
+      -- Preserve existing user data; no recursive forced deletion on update.
+      okmv = sh("cp -a " .. shq(src) .. "/. " .. shq(dst) .. "/ 2>/dev/null || cp -r "
         .. shq(src) .. "/. " .. shq(dst) .. "/")
     else
-      if it.exists then sh("rm -rf " .. shq(dst)) end
+      if job.mode=="extract" and it.exists then sh("rm -rf " .. shq(dst)) end
+      if job.mode~="extract" and it.exists and not sh("test -f "..shq(dst)) then return fail("install_failed",it.name) end
+      if job.mode~="extract" and not it.exists and sh("test -e "..shq(dst)) then return fail("install_failed",it.name) end
       okmv = sh("mv -f " .. shq(src) .. " " .. shq(dst))
     end
     if not okmv then
       return fail("install_failed", it.name)
     end
-    installed[#installed + 1] = it.name
+    if not it.preserve then installed[#installed + 1] = it.name end
     send({ t = "progress", phase = "install", done = i, total = #install })
   end
+
+  end -- extract-only keeps its existing behavior
 
   -- scripts executaveis
   for _, name in ipairs(installed) do
@@ -719,7 +1043,7 @@ local function run()
   if PWD then
     for _, g in ipairs(job.groups or {}) do if g == PWD then source = g end end
   end
-  send({ t = "done", entries = installed, skipped = skipped, deleted = deleted, source = source, porthub = porthub_txt })
+  send({ t = "done", entries = installed, files=inventory, skipped = skipped, deleted = deleted, source = source, porthub = porthub_txt })
 end
 
 local okrun, err = pcall(run)

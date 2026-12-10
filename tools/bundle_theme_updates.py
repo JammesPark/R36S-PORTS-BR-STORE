@@ -46,6 +46,15 @@ def bundle(root=ROOT):
         count+=1
         print("Tema opcional elegivel para upgrade se ja instalado:",
               name,meta["version"],len(files),"arquivos")
+    aurora=root/"src"/"optional_themes"/"aurora"
+    if (aurora/"theme.json").is_file() and (aurora/"preview.png").is_file():
+        meta=json.loads((aurora/"theme.json").read_text(encoding="utf-8"))
+        assert meta["id"]=="aurora" and meta["style"]["layout"]=="aurora"
+        dest=target/"aurora"
+        dest.mkdir(exist_ok=True)
+        for name in ("theme.json","preview.png"):
+            shutil.copy2(aurora/name,dest/name)
+        count+=1
     if count==0:
         print("Nenhum tema opcional encontrado; temas internos continuam no pacote.")
     return count

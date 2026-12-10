@@ -246,8 +246,10 @@ function M.first_part(path)
   if not info then return path end
   -- part1.rar pode ter zeros (part01, part001): procura a de indice 1 de verdade
   for _, p in ipairs(M.parts(path)) do
-    local i = M.part_info(p:match("([^/]+)$"))
+    local filename=p:match("([^/]+)$")
+    local i = M.part_info(filename)
     if i and i.index == 1 and info.kind ~= "zipspan" then return p end
+    if info.kind=="zipspan" and filename:lower()==info.base:lower()..".zip" then return p end
   end
   return dir .. "/" .. info.first_name
 end
@@ -264,7 +266,11 @@ function M.validate_parts(path)
   end
   local last = 0
   local group_kind = first_info and first_info.kind
+  local selected, first_present, final_count = false,false,0
   for _, p in ipairs(parts) do
+    if p==path then selected=true end
+    if p==first then first_present=true end
+    if not U.exists(p) or (U.file_size and (U.file_size(p) or 0)<=0) then return nil, "parte ausente ou vazia" end
     local info = M.part_info(p:match("([^/]+)$") or p)
     if info and info.kind ~= "zipspan" then
       if info.index ~= last + 1 then return nil, "parte ausente: " .. tostring(last + 1) end
@@ -272,8 +278,11 @@ function M.validate_parts(path)
     elseif info and info.kind == "zipspan" then
       if info.index ~= last + 1 then return nil, "parte ausente: " .. tostring(last + 1) end
       last = info.index
+    else
+      final_count=final_count+1
     end
   end
+  if not selected or not first_present or final_count>1 then return nil,"conjunto de partes ambiguo" end
   if group_kind == "zipspan" and not U.exists(first) then
     return nil, "arquivo ZIP final ausente"
   end

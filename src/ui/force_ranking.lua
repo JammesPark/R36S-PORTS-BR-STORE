@@ -6,6 +6,7 @@ local G=require("ui.gfx")
 local Catalog=require("core.catalog")
 local Covers=require("core.covers")
 local M={}
+local Page=require("core.ranking_page")
 local function source_port(row,catalog)
   if type(row)~="table" or row.catalog~=catalog then return nil end
   return Catalog.by_id[row.port_id]
@@ -20,9 +21,9 @@ local function paint_cover(p,x,y,w,h)
   end
 end
 function M.draw(self,list,catalog)
-  G.header(L("Central de Conteúdo"),Catalog.catalog_source_label())
-  G.text_fit(T.f.h3,L("TOP 5 DOWNLOADS"),14,46,335,T.c.text)
-  G.text_fit(T.f.small,L("Ranking do catálogo selecionado"),374,51,247,T.c.dim)
+  G.header(L("Central de Conteúdo"),L("Ranking"))
+  G.text_fit(T.f.h3,L("TOP DOWNLOADS"),14,46,335,T.c.text)
+  G.text_fit(T.f.small,tostring(self.sel).."/"..tostring(#list).."  •  "..L("Ranking"),374,51,247,T.c.dim)
   local left={x=14,y=74,w=207,h=353}
   local right={x=230,y=74,w=396,h=353}
   G.panel(left.x,left.y,left.w,left.h,{bg=T.c.bg1,border=T.c.line})
@@ -38,11 +39,12 @@ function M.draw(self,list,catalog)
     local total=math.max(0,math.floor(tonumber(current.downloads) or 0))
     G.text_fit(T.f.small,tostring(total).." "..L("downloads"),24,399,186,T.c.accent)
   end
-  for i=1,math.min(5,#list) do
+  local first=Page.first(self.sel,#list)
+  for i=first,math.min(first+Page.VISIBLE-1,#list) do
     local item=list[i]
     if item.catalog==catalog then
       local p=source_port(item,catalog)
-      local x,y,w,h=240,90+(i-1)*62,376,56
+      local x,y,w,h=240,90+(i-first)*62,376,56
       local on=i==self.sel
       G.rect(x,y,w,h,on and T.c.bg3 or T.c.bg2,7)
       G.frame(x,y,w,h,on and T.c.accent or T.c.line,7,on and 2 or 1)

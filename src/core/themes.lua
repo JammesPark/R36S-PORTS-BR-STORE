@@ -13,10 +13,12 @@ local U = require("lib.util")
 local json = require("lib.json")
 local T = require("ui.theme")
 
-local M = { list = {}, current = "forcejedi", DEFAULT = "forcejedi" }
--- Os Force Nexus Jedi e Sith sao os unicos temas incluidos por padrao.
--- Jedi inicia a loja e funciona como reserva caso outro tema falhe.
-M.FIRST = "forcejedi"
+local retired = require("core.theme_retired")
+local Identity = require("core.theme_identity")
+local M = { list = {}, current = "voltage", DEFAULT = "voltage" }
+-- Surge Edition inicia instalações novas; escolhas válidas são preservadas.
+M.FIRST = "voltage"
+function M.is_system(id) return id=="voltage" or id=="forcejedi" or id=="forcesith" end
 -- ids antigos -> ids atuais (quem usava o tema antigo continua com ele, ja renomeado)
 M.ALIASES = { xbox = "neongrid" }
 local function resolve(id) return M.ALIASES[id] or id end
@@ -37,7 +39,8 @@ local function load_def(dir, builtin)
   if type(d) ~= "table" then return nil, L("theme.json inválido") end
   if type(d.id) ~= "string" or not d.id:match("^[%w_%-]+$") then return nil, L("id inválido") end
   if type(d.colors) ~= "table" then return nil, L("sem cores") end
-  local th = { id = d.id, name = tostring(d.name or d.id), description = tostring(d.description or ""),
+  if dir:match("/([^/]+)$")~=d.id then return nil,L("id diferente da pasta") end
+  local th = { id = d.id, name = Identity.name(d.id,tostring(d.name or d.id)), description = tostring(d.description or ""),
     version = tostring(d.version or ""), author = tostring(d.author or ""), dir = dir, builtin = builtin,
     colors = {}, buttons = {}, style = {} }
   -- todas as cores sao obrigatorias: um tema incompleto nao e aplicado
@@ -51,11 +54,11 @@ local function load_def(dir, builtin)
     if c then th.buttons[k] = c end
   end
   local st = type(d.style) == "table" and d.style or {}
-  local BGS = { voltage = true, modern = true, neongrid = true, wii = true, pastel = true, xdash = true }
+  local BGS = { voltage = true, modern = true, neongrid = true, wii = true, pastel = true, xdash = true, rebel = true, frame = true, prism = true, cinema = true, terminal = true, sakura = true, xbox360metro = true, seriesx = true, ps4 = true, ps5 = true, aurora = true, metro360 = true, windowsxp = true, windows7 = true, windowsvista = true, ubuntu = true }
   th.style.background = BGS[st.background] and st.background or "retro"
   -- layout da tela inicial: "channels" (grade de canais: Wii Blue e NEON GRID),
   -- "dashboard" (painel NEON GRID antigo) ou o classico (lista)
-  local LAYS = { voltage = true, dashboard = true, channels = true, carousel = true, xdash = true, force = true }
+  local LAYS = { voltage = true, dashboard = true, channels = true, carousel = true, xdash = true, force = true, rebel = true, frame = true, prism = true, cinema = true, terminal = true, sakura = true, xbox360metro = true, seriesx = true, ps4 = true, ps5 = true, aurora = true, metro360 = true, windowsxp = true, windows7 = true, windowsvista = true, ubuntu = true }
   th.style.layout = LAYS[st.layout or ""] and st.layout or nil
   -- listas de ports: "grid" = grade de capas com o port escolhido em destaque (Neon Grid)
   th.style.list = (st.list == "grid") and "grid" or nil
@@ -81,14 +84,23 @@ local function load_def(dir, builtin)
     local value = tonumber(st[k])
     if value and value > 0 and value <= 3 then th.style[k] = value end
   end
-  -- logo propria do tema (opcional): logo_header.png, logo_menu.png, logo_about.png
-  if love.filesystem.getInfo(dir .. "/logo_menu.png") then th.style.logo_dir = dir end
   -- Fundo pixel-fiel renderizado diretamente do HTML V4 aprovado.
   if love.filesystem.getInfo(dir .. "/background_v4.png","file") then
     th.style.force_bg = dir .. "/background_v4.png"
   end
   if type(d.preview) == "string" and d.preview:match("^[%w_%-%.]+%.png$") then
     th.preview = dir .. "/" .. d.preview
+  end
+  -- Prefer the genuine bundled preview for the same version.
+  if not builtin then
+    for _, root in ipairs({"optional_themes","theme_updates"}) do
+      local base=root.."/"..th.id
+      local ok, raw=pcall(love.filesystem.read,base.."/theme.json")
+      local decoded, meta=pcall(json.decode,ok and raw or "")
+      if decoded and type(meta)=="table" and meta.id==th.id and meta.version==th.version and love.filesystem.getInfo(base.."/preview.png","file") then
+        th.preview=base.."/preview.png";break
+      end
+    end
   end
   return th
 end
@@ -197,6 +209,8 @@ function M.scan()
   sync_bundled_installed_themes()
   M.list, M.by_id, M.errors = {}, {}, {}
   local function add(dir, builtin)
+    -- Tema experimental retirado. Nao apagar arquivos de dados do usuario.
+    if retired(dir:match("/([^/]+)$")) then return end
     local th, err = load_def(dir, builtin)
     if th and not M.by_id[th.id] then
       M.list[#M.list + 1] = th
@@ -213,8 +227,8 @@ function M.scan()
       U.log("tema ignorado:", dir, err)
     end
   end
-  -- Apenas os dois Force fazem parte da instalacao inicial.
-  local FIXED = { "forcejedi", "forcesith" }
+  -- Surge e os dois Force fazem parte da instalacao inicial.
+  local FIXED = { "voltage", "forcejedi", "forcesith" }
   local fixed = {}
   for _, n in ipairs(FIXED) do
     fixed[n] = true
@@ -227,7 +241,7 @@ function M.scan()
   if love.filesystem.getInfo(M.USER_DIR, "directory") then
     for _, n in ipairs(love.filesystem.getDirectoryItems(M.USER_DIR)) do add(M.USER_DIR .. "/" .. n, false) end
   end
-  -- Force Nexus — Sith fica imediatamente abaixo de Force Nexus — Jedi.
+  -- Force Nexus — Dark fica imediatamente abaixo de Force Nexus — Light.
   -- Apenas ordem de exibicao; os arquivos e a escolha atual nao mudam.
   local jedi,sith
   for i,th in ipairs(M.list) do
@@ -245,7 +259,9 @@ function M.apply(id, save)
   id = resolve(id)
   local th = M.by_id and M.by_id[id]
   if not th then return false, L("tema não encontrado") end
-  T.apply_palette(th.colors, th.buttons, th.style)
+  local colors,style=th.colors,th.style
+  if style and style.layout=="ubuntu" then colors,style=require("ui.ubuntu_palette").resolve(colors,style,T.parse_hex) end
+  T.apply_palette(colors, th.buttons, style)
   require("ui.gfx").build_background()
   M.current = id
   if save then pcall(love.filesystem.write, PREF, id) end
@@ -259,6 +275,11 @@ function M.init()
   local ok, saved = pcall(love.filesystem.read, PREF)
   saved = ok and saved and U.trim(saved) or (M.by_id[M.FIRST] and M.FIRST or M.DEFAULT)
   if saved == "" then saved = M.by_id[M.FIRST] and M.FIRST or M.DEFAULT end
+  -- Migracao da 0.6.43: trocar somente a preferencia do tema retirado.
+  if retired(saved) then
+    saved = M.DEFAULT
+    pcall(love.filesystem.write, PREF, saved)
+  end
   -- migracao: tema salvo com o id antigo (ex.: xbox -> neongrid) e regravado com o novo
   if M.ALIASES[saved] then
     U.log("tema: id antigo", saved, "migrado para", resolve(saved))
@@ -270,7 +291,7 @@ function M.init()
     if applied then return nil end
     U.log("tema salvo indisponivel:", saved)
     M.apply(M.DEFAULT, true)
-    return L("O tema escolhido não pôde ser carregado. Usando Force Nexus — Jedi.")
+    return L("O tema escolhido não pôde ser carregado. Usando Surge Edition.")
   end
   if not M.apply(M.DEFAULT, false) then
     -- sem o theme.json padrao: continua com as cores embutidas em ui/theme.lua

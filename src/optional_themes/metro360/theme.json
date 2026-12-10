@@ -1,0 +1,53 @@
+{
+  "id": "metro360",
+  "name": "Gridline Edition",
+  "description": "Interface de biblioteca com carrossel de capas em perspectiva.",
+  "version": "1.0.3",
+  "author": "R36S PORTS BR STORE",
+  "preview": "preview.png",
+  "colors": {
+    "bg0": "#DDE4D3",
+    "bg1": "#F8FAF6",
+    "bg2": "#E7EDE0",
+    "bg3": "#D5E9BC",
+    "line": "#B8C6A9",
+    "text": "#2D3822",
+    "dim": "#4B5A41",
+    "faint": "#6B795F",
+    "accent": "#477B25",
+    "accent2": "#75AD3E",
+    "yellow": "#836000",
+    "green": "#477B25",
+    "red": "#AA293B",
+    "orange": "#9A4D1B",
+    "black": "#0C1408",
+    "shadow": "#00000020"
+  },
+  "buttons": {
+    "a": "#6EA837",
+    "b": "#A33E44",
+    "x": "#356B9D",
+    "y": "#9E7F25",
+    "l1": "#4B5A41",
+    "r1": "#4B5A41",
+    "start": "#4B5A41",
+    "select": "#4B5A41",
+    "dpad": "#4B5A41"
+  },
+  "style": {
+    "layout": "metro360",
+    "background": "metro360",
+    "round": 0.35,
+    "scanlines": false,
+    "effect": "soft",
+    "focus": "#477B25",
+    "card": {
+      "fill": "#F8FAF6",
+      "line": "#B8C6A9",
+      "text": "#2D3822",
+      "dim": "#4B5A41",
+      "faint": "#6B795F",
+      "icon": "#477B25"
+    }
+  }
+}

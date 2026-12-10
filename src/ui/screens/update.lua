@@ -32,7 +32,15 @@ function S:draw()
   G.panel(x, y, w, h, { bg = T.c.bg1 })
   local st = Update.state
   local src = Update.source_url()
-  local function center(font, text, yy, c) G.text(font, text, x + 20, yy, c, "center", w - 40) end
+  local rebel=T.style and (T.style.layout=="rebel" or T.style.layout=="frame")
+  if rebel then
+    local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx");R.slash(20,78,600,46,R.red,nil,14);R.text(L("Versão atual: ")..C.VERSION,34,88,572,21,R.white,"center",true)
+  end
+  local function center(font, text, yy, c)
+    if rebel and font==T.f.pix16 then
+      local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx");R.slash(x+25,yy-5,w-50,29,R.white,nil,8);R.text(text,x+39,yy,w-78,17,R.black,"center",true)
+    else G.text(font,text,x+20,yy,c,"center",w-40) end
+  end
 
   G.text_fit(T.f.small, L("Fonte: ") .. (src or L("nenhum link configurado ainda")), x + 16, y + 12, w - 32, src and T.c.dim or T.c.faint)
   local hints = { { "b", L("Voltar") } }
@@ -113,7 +121,7 @@ function S:download()
   self.dl_error = nil
   local ok, why = Manager.start("download", { url = i.url, size = i.size or 0, sha256 = i.sha256 or "", dest = dest }, function(j)
     if j.state == "done" then
-      App.push("upd_pkg", { path = dest, name = name, size = U.file_size(dest), format = require("core.updater.formats").detect_magic(dest), origin = "rede" })
+      App.push("upd_pkg", { path = dest, name = name, size = U.file_size(dest), format = require("core.updater.formats").detect_magic(dest), origin = "rede", ota_feed = (type(i.sha256)=="string" and #i.sha256==64 and type(i.size)=="number" and i.size>0) and {version=i.version,size=i.size,sha256=i.sha256} or nil })
     elseif j.state == "error" then
       self.dl_error = Manager.message(j.error_code, j.detail)
     end

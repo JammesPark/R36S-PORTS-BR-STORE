@@ -54,7 +54,7 @@ def create_update(package: Path, out: Path, version: str, *,
         if bad:
             raise ValueError(f"ZIP de console corrompido: {bad}")
         manifest = json.loads(source.read("update_manifest.json"))
-        if manifest.get("name") != "R36SPORTSBR STORE":
+        if manifest.get("name") not in {"R36SPORTSBR STORE", "R36S PORTS BR STORE"}:
             raise ValueError("Identidade de pacote inesperada")
         if manifest.get("version") != version or manifest.get("type") != "full":
             raise ValueError("Versão ou tipo incompatível")
@@ -69,8 +69,13 @@ def create_update(package: Path, out: Path, version: str, *,
         for name in names:
             if name != "R36S PORTS BR STORE.sh" and not name.startswith("r36sportsbrstore/"):
                 raise ValueError(f"Caminho fora da STORE: {name}")
-            if name.startswith("/") or "\\" in name or ".." in name.split("/"):
+            if name.startswith("/") or "\\" in name or any(p in {"", ".", ".."} for p in name.split("/")) or any(ord(c)<32 or ord(c)==127 for c in name):
                 raise ValueError(f"Caminho inseguro: {name}")
+            if name.startswith("r36sportsbrstore/"):
+                top = name.split("/")[1].lower()
+                from make_update import PROTECTED
+                if top in PROTECTED or top.startswith("libs."):
+                    raise ValueError("Caminho de dados protegido")
         # Se houver baseline, gerar pacote incremental apenas dos caminhos
         # que realmente mudaram. Hash do pacote BASE é fixado para não usar
         # silenciosamente uma Release diferente da testada no console.

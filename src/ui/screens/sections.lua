@@ -1,5 +1,5 @@
--- Central de Conteudo (antiga Loja de Ports): Ports de Jogos | BIOS do Sistema |
--- Ports Utilitarios e Ferramentas, mais os atalhos (pesquisa, favoritos, novidades, downloads).
+-- Central de Conteudo (antiga Loja de Ports): Ports de Jogos | PortMaster e runtimes |
+-- Utilitarios e Ferramentas; atalhos de pesquisa, favoritos, novidades, temas e ranking.
 -- Os ids internos continuam os mesmos ("store", "games", "tools").
 local L = require("lib.i18n").L
 local T = require("ui.theme")
@@ -9,7 +9,6 @@ local Catalog = require("core.catalog")
 local Cats = require("core.categories")
 local CentralIcons = require("ui.central_icons")
 local Favorites = require("core.favorites")
-local Downloads = require("core.downloads")
 local News = require("core.news")
 local Tools = require("core.tools")
 
@@ -17,16 +16,16 @@ local S = {}
 
 local INFO = {
   games = { color = T.c.accent, desc = L("Jogos portados para o R36S. Detalhes, download e instalação.") },
-  bios = { color = T.c.yellow, desc = L("Downloads, verificação e instalação de BIOS para emuladores.") },
-  tools = { color = T.c.green, desc = L("Ports utilitários, manutenção, diagnóstico, testes de controles e ferramentas do sistema.") },
+  pm = { color = T.c.yellow, desc = L("Instalar, atualizar e reparar PortMaster e runtimes dos ports.") },
+  tools = { color = T.c.green, desc = L("Manutenção, diagnóstico, testes de controles e ferramentas do sistema.") },
 }
 
--- cartoes da Central (BIOS nao e uma secao do catalogo: tem tela propria)
+-- cartoes da Central (PortMaster e runtimes tem tela propria)
 local function cards()
   local out = {}
   for _, sec in ipairs(Cats.SECTIONS) do
     out[#out + 1] = { id = sec.id, name = sec.name }
-    if sec.id == "games" then out[#out + 1] = { id = "bios", name = L("BIOS do Sistema") } end
+    if sec.id == "games" then out[#out + 1] = { id = "pm", name = L("PortMaster e runtimes") } end
   end
   return out
 end
@@ -36,7 +35,7 @@ local SHORTCUTS = {
   { id = "search", label = L("Pesquisar"), icon = "search" },
   { id = "favs", label = L("Favoritos"), icon = "set_favorites" },
   { id = "news", label = L("Novidades"), icon = "news" },
-  { id = "downloads", label = L("Downloads"), icon = "download" },
+  { id = "esthemes", label = L("Loja de Temas"), icon = "set_appearance" },
   { id = "ranking", label = L("Top Downloads"), icon = "generic" },
 }
 local function shortcuts() return SHORTCUTS end
@@ -58,34 +57,17 @@ function S:shortcut_info(id)
   if id == "favs" then local n = Favorites.count(); return n == 0 and "nenhum" or (n .. L(" marcado") .. (n == 1 and "" or "s")) end
   if id == "news" then local n = News.count(App.status); return n == 0 and L("nenhuma") or tostring(n) end
   if id == "ranking" then return L("Mais baixados") end
-  if id == "downloads" then
-    local a = Downloads.active()
-    if a then
-      local p = Downloads.percent(a)
-      return p and (L("baixando ") .. p .. "%") or L("em andamento")
-    end
-    local w = Downloads.waiting_count()
-    return w > 0 and (w .. L(" na fila")) or L("nada em andamento")
-  end
+  if id == "esthemes" then return "EmulationStation" end
   return ""
 end
 
---- resumo das BIOS para o cartao (estado real; sem verificar, diz isso)
-function S:bios_label()
-  local Bios = require("core.bios")
-  if not Bios.scan() then return L("NÃO VERIFICADO"), T.c.faint end
-  local n = Bios.summary()
-  local miss = (n.missing or 0)
-  if miss == 0 and (n.error or 0) == 0 and (n.incompatible or 0) == 0 then
-    return string.format(L("%d COM BIOS"), n.installed or 0), T.c.green
-  end
-  return string.format(L("%d OK  •  %d AUSENTES"), n.installed or 0, miss), T.c.yellow
-end
-
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").sections(self,cards(),shortcuts(),INFO,count,CentralIcons) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").sections(self,cards(),shortcuts(),INFO,count,CentralIcons) end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").sections(self,cards(),shortcuts(),INFO,count,CentralIcons) end
   G.header(L("Central de Conteúdo"))
-  G.text_fit(T.f.small, L("Ports de Jogos, BIOS, Ports Utilitários e Ferramentas"),
-    math.max(14, (T.W - T.f.small:getWidth(require("lib.i18n").tr(L("Ports de Jogos, BIOS, Ports Utilitários e Ferramentas")))) / 2), 47, T.W - 28, T.c.dim)
+  G.text_fit(T.f.small, L("Ports de Jogos, PortMaster e runtimes, Utilitários e Ferramentas"),
+    math.max(14, (T.W - T.f.small:getWidth(require("lib.i18n").tr(L("Ports de Jogos, PortMaster e runtimes, Utilitários e Ferramentas")))) / 2), 47, T.W - 28, T.c.dim)
   local list = cards()
   local gap = 12
   local w = math.floor((T.W - 28 - gap * (#list - 1)) / #list)
@@ -107,9 +89,8 @@ function S:draw()
     local df, dl, dlh = G.fit_lines(T.f.small, INFO[card.id].desc, cw - 20, cy + chh - 47 - dy, true)
     for k, l in ipairs(dl) do G.text(df, l, cx + 10, dy + (k - 1) * dlh, pal.dim, "center", cw - 20) end
     local label, lc
-    if card.id == "bios" then
-      label, lc = self:bios_label()
-      lc = G.ink(lc or c, pal)
+    if card.id == "pm" then
+      label, lc = L("GERENCIAR"), G.ink(c, pal)
     else
       local n = count(card.id)
       label = n == 0 and L("NENHUM PORT AINDA") or string.format(n == 1 and L("%d PORT") or L("%d PORTS"), n)
@@ -143,10 +124,24 @@ function S:draw()
       cx + 8 + math.max(0, (cw - 16 - T.f.small:getWidth(info)) / 2),
       cy + 64, cw - 16, pal.dim)
   end
-  G.hints({ { "dpad", L("Navegar") }, { "a", L("Entrar") }, { "b", L("Voltar") } })
+  G.hints({ { "dpad", L("Navegar") }, { "a", L("Entrar") }, { "b", L("Voltar") }, { "start", L("Downloads") } })
 end
 
 function S:action(act)
+  -- Frame desenha as três categorias verticalmente; os atalhos ficam abaixo.
+  if T.style and T.style.layout == "frame" and (act == "up" or act == "down") then
+    if act == "down" then
+      if self.row == 1 then
+        if self.sel < #cards() then self.sel = self.sel + 1 else self.row = 2 end
+      end
+    elseif self.row == 2 then
+      self.row = 1
+      self.sel = #cards()
+    else
+      self.sel = math.max(1, self.sel - 1)
+    end
+    return
+  end
   if act == "up" then self.row = 1
   elseif act == "down" then self.row = 2
   elseif act == "left" then
@@ -156,14 +151,14 @@ function S:action(act)
   elseif act == "a" then
     if self.row == 1 then
       local card = cards()[self.sel]
-      if card.id == "bios" then App.push("bios")
+      if card.id == "pm" then App.push("settings_cat", { id = "tools" })
       else App.push("store", { section = card.id, filter = "all" }) end
     else
       local id = shortcuts()[self.sc].id
       if id == "search" then App.push("search")
       elseif id == "favs" then App.push("store", { favs = true })
       elseif id == "news" then App.push("news")
-      elseif id == "downloads" then App.open_downloads(false)
+      elseif id == "esthemes" then App.push("esthemes", { from = "sections" })
       elseif id == "ranking" then App.push("ranking")
       end
     end

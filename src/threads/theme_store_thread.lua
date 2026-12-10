@@ -20,7 +20,7 @@ local function read(p)
   local f=io.open(p,"rb"); if not f then return nil end
   local s=f:read("*a"); f:close(); return s
 end
-local function fail(s) OUT:push({t="error",msg=s}); error("__stop__",0) end
+local function fail(s, detail) OUT:push({t="error",key=s,detail=detail or "",msg=s..(detail or "")}); error("__stop__",0) end
 local ROOT=job.save_dir .. "/theme_store_work"
 local ZIP=ROOT .. "/theme.zip"
 local STAGE=ROOT .. "/stage"
@@ -42,7 +42,7 @@ local function valid_manifest(path)
     local c=d.colors[k]
     if type(c)~="string" or not (c:match("^#%x%x%x%x%x%x$")
       or c:match("^#%x%x%x%x%x%x%x%x$")) then
-      fail("theme.json tem cor obrigatória inválida: " .. k)
+      fail("theme.json tem cor obrigatória inválida: ", k)
     end
   end
   if d.style and type(d.style) ~= "table" then fail("Estilo inválido") end
@@ -68,7 +68,7 @@ local function run()
     if f then
       local code=tonumber((f:read("*a") or ""):match("%d+")) or 1; f:close()
       if code==143 or code==137 then OUT:push({t="cancelled"}); error("__stop__",0) end
-      if code~=0 then fail("Erro de download (código "..code..")") end
+      if code~=0 then fail("Erro de download (código ", tostring(code)..")") end
       break
     end
     if IN:pop()=="cancel" then
@@ -95,7 +95,7 @@ local function run()
     end
     local first,rest=name:match("^([^/]+)/(.+)$")
     local file=rest or name
-    if not allowed[file] then fail("Arquivo não permitido no pacote: "..name) end
+    if not allowed[file] then fail("Arquivo não permitido no pacote: ", name) end
     if rest then
       if root and root~=first then fail("Pacote com mais de uma pasta raiz") end
       root=first
@@ -139,7 +139,7 @@ local function run()
   OUT:push({t="done"})
 end
 local ok,err=pcall(run)
-if not ok and err~="__stop__" then OUT:push({t="error",msg="Falha interna: "..tostring(err)}) end
+if not ok and err~="__stop__" then OUT:push({t="error",key="Falha interna: ",detail=tostring(err),msg="Falha interna: "..tostring(err)}) end
 if not ok then
   -- Em caso de falha depois de mover a pasta anterior, restaura o backup.
   if cmd("test -d "..shq(BACK)) and not cmd("test -d "..shq(DST)) then

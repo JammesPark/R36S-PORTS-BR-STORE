@@ -28,7 +28,9 @@ function S:update()
     local st = self.steps[self.i]
     if st then
       self.msg = st[1]
+      local start=love.timer.getTime()
       local ok, e = pcall(st[2])
+      print(string.format("[boot] step=%d elapsed_ms=%.1f success=%s",self.i,(love.timer.getTime()-start)*1000,tostring(ok)))
       if not ok then print("[r36sbr] etapa de inicializacao falhou: " .. tostring(st[1]) .. ": " .. tostring(e)) end
     else
       self.done = true
@@ -40,11 +42,14 @@ end
 
 function S:draw()
   self.drawn = true
+  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5") then return require("ui.console_views").splash(self) end
+  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") then return require("ui.signature_views").splash(self) end
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").splash(self) end
+  if T.style and T.style.layout=="prism" then return require("ui.modern_views").splash(self) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").splash(self) end
   -- logo centralizada
-  local img_w, img_h = 252, 170
-  local lx = (T.W - img_w) / 2
-  G.logo(lx, 70, "splash")
-  G.text(T.f.pix16, "R36SPORTSBR STORE", 0, 258, T.c.text, "center", T.W)
+  G.brand_in_box((T.W - 300) / 2, 70, 300, 170, "splash_hd")
+  G.text(T.f.pix16, "R36S PORTS BR STORE", 0, 258, T.c.text, "center", T.W)
   G.text(T.f.body, SLOGAN, 0, 284, T.c.accent2, "center", T.W)
   local tag = C.VERSION
   local tw = T.f.pix8:getWidth(tag) + 12

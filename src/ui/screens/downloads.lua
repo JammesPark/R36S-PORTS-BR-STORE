@@ -42,7 +42,10 @@ local function port_of(e) return e.port or (e.pid and Catalog.by_id[e.pid]) end
 
 --- linha de numeros reais da etapa atual / resultado final
 local function detail_line(e)
-  if e.state == "error" then return (e.error and (require("lib.i18n").tr(e.error):gsub("\n", " "))) or L("Erro desconhecido.") end
+  if e.state == "error" then
+    local message = require("core.installer").localized_error(e):gsub("\n", " ")
+    return (e.date and (e.date .. " • ") or "") .. message
+  end
   if e.state == "cancelled" then return L("Cancelado") .. (e.date and (L(" em ") .. e.date) or "") end
   if e.state == "waiting" then return L("Na fila: começa quando a operação atual terminar.") end
   if e.state == "done" then
@@ -97,6 +100,9 @@ local function draw_stages(e, x, y, w)
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").downloads(self,Downloads,Catalog,STATE,detail_line,draw_stages,port_of) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").downloads(self,Downloads,Catalog,STATE,detail_line,draw_stages,port_of) end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").downloads(self,Downloads,Catalog,STATE,detail_line,draw_stages,port_of) end
   local active = Downloads.active()
   local right = active and L("1 em andamento") or L("nada em andamento")
   local w = Downloads.waiting_count()
@@ -160,7 +166,10 @@ function S:draw()
   local sel = list[self.sel]
   local hints = { { "dpad", L("Navegar") } }
   if sel and sel.job then hints[#hints + 1] = { "a", L("Ver progresso") }
-  elseif sel and sel.state == "waiting" then hints[#hints + 1] = { "a", L("Tirar da fila") } end
+    if sel.ext and sel.cancel_fn and (not sel.can_cancel or sel.can_cancel()) then hints[#hints+1]={"y",L("Cancelar")} end
+  elseif sel and sel.state == "waiting" then hints[#hints + 1] = { "a", L("Tirar da fila") }
+  elseif Downloads.retry_port(sel, Catalog) then hints[#hints + 1] = { "a", L("Tentar novamente") } end
+  if sel and not sel.ext and sel.pid and Catalog.by_id[sel.pid] then hints[#hints+1]={"select",L("Detalhes")} end
   if Downloads.history_count() > 0 then hints[#hints + 1] = { "x", L("Limpar histórico") } end
   hints[#hints + 1] = { "b", L("Voltar") }
   G.hints(hints)
@@ -172,10 +181,14 @@ function S:action(act)
   local e = list[self.sel]
   if act == "up" and n > 0 then self.sel = math.max(1, self.sel - 1)
   elseif act == "down" and n > 0 then self.sel = math.min(n, self.sel + 1)
+  elseif act == "select" and e and not e.ext and e.pid and Catalog.by_id[e.pid] then App.push("details",{port=Catalog.by_id[e.pid]})
   elseif act == "b" then App.pop()
   elseif act == "a" and e and e.job and e.ext then
     -- operacao externa (Gerenciador do PortMaster ou BIOS): abre a tela dela
-    App.push(e.opts and e.opts.screen or "pmmanager")
+    if e.opts and e.opts.runtimes then
+      local j=require("core.runtimes").job
+      if j then j.background=false end
+    else App.push(e.opts and e.opts.screen or "pmmanager") end
   elseif act == "a" and e and e.job then
     -- traz a janela de progresso para a frente (B nela permite cancelar)
     e.job.background = false
@@ -187,6 +200,11 @@ function S:action(act)
       buttons = { { label = L("TIRAR DA FILA"), fn = function() Downloads.cancel(e) end }, { label = "VOLTAR" } },
       sel = 2,
     })
+  elseif act == "a" and Downloads.retry_port(e, Catalog) then
+    App.install(Downloads.retry_port(e, Catalog))
+  elseif act == "y" and e and e.ext and e.job and e.cancel_fn and (not e.can_cancel or e.can_cancel()) then
+    App.show_dialog({title=L("Cancelar?"),kind="warn",body=e.name,sel=2,
+      buttons={{label=L("CANCELAR"),fn=function() Downloads.cancel(e) end},{label=L("VOLTAR")}}})
   elseif act == "x" then
     local h = Downloads.history_count()
     if h == 0 then App.toast(L("O histórico já está vazio."), "info"); return end

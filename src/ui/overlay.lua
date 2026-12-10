@@ -101,6 +101,12 @@ local function buttons_list(buttons, sel, x, y, w, rh)
 end
 
 function O.draw_dialog(app, d)
+  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").dialog(d) end
+  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").dialog(d) end
+  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").dialog(d) end
+  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").dialog(d) end
+  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").dialog(d,KIND_COLOR) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").dialog(d,KIND_COLOR) end
   dim_screen(0.66)
   if d.list then
     local w = 520
@@ -187,6 +193,12 @@ function O.draw_toast(app, t)
   elseif pos == "bottom_right" then x = T.W - 12 - w end
   local a = math.min(1, t.t * 3)
   local kc = KIND_COLOR[t.kind] or T.c.accent2
+  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
+    local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+    R.slash(x,y,w,h,R.black,kc,9,2);R.poly(kc,x+8,y+3,x+19,y+3,x+3,y+h-3)
+    for i,l in ipairs(lines) do G.text(f,l,x+20,y+9+(i-1)*lh,R.white) end
+    return
+  end
   G.rect(x + 2, y + 3, w, h, T.c.shadow, 8, a)
   G.rect(x, y, w, h, T.c.bg2, 8, a)
   G.rect(x, y, 5, h, kc, 3, a)
@@ -219,8 +231,12 @@ function O.draw_install(app, j)
     if i < cur then c = T.c.green
     elseif i == cur then c = T.c.yellow
     else c = T.c.faint end
-    G.rect(sx, sy, sw - 8, 34, T.c.bg2, 6)
-    if i == cur then G.frame(sx, sy, sw - 8, 34, c, 6, 1, App.pulse(0.6, 0.4, 6)) end
+    if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
+      local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx");R.slash(sx,sy,sw-8,34,i==cur and R.red or R.dark,i==cur and R.white or c,7,1)
+    else
+      G.rect(sx, sy, sw - 8, 34, T.c.bg2, 6)
+      if i == cur then G.frame(sx, sy, sw - 8, 34, c, 6, 1, App.pulse(0.6, 0.4, 6)) end
+    end
     if i < cur then
       check_mark(sx + 10, sy + 11, c)
     else
@@ -524,7 +540,7 @@ function O.on_install_finished(app, j)
     app.show_dialog({
       title = L("Falha na instalação"),
       kind = "error",
-      body = (j.error or L("Erro desconhecido.")) .. (jo.local_file
+      body = require("core.installer").localized_error(j) .. (jo.local_file
         and L("\n\nNada foi alterado e o arquivo compactado foi mantido.") or L("\n\nNenhum arquivo do port foi alterado.")),
       buttons = {
         { label = "OK" },
@@ -532,7 +548,7 @@ function O.on_install_finished(app, j)
       },
     })
     if j.error_code == "install_failed" then
-      app.dialog.body = j.error .. L("\n\nA cópia foi interrompida; reinstale o port para corrigir.")
+      app.dialog.body = require("core.installer").localized_error(j) .. L("\n\nA cópia foi interrompida; reinstale o port para corrigir.")
     end
   elseif j.result == "cancelled" then
     app.toast(jo.local_file and L("Extração cancelada. O arquivo compactado foi mantido.")

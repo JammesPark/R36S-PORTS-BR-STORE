@@ -79,7 +79,61 @@ local function battery_shape(x, y, w, h, pct, col, charging)
   end
 end
 
+local function draw_rebel(self)
+  local R = require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+  local v, snap = self.v, self.snap
+  R.header(L("Análise da bateria"), L("Somente leitura"))
+  if not v then
+    R.slash(16,68,608,302,R.dark,R.white,20,2)
+    R.slash(42,92,556,48,R.red,nil,13)
+    R.text(L("BATERIA NÃO IDENTIFICADA"),58,103,524,24,R.white,"center",true)
+    R.line(R.gray,3,251,171,377,171,377,226,251,226,251,171)
+    R.poly(R.gray,377,186,388,186,388,211,377,211)
+    R.line(R.red,5,264,178,365,219)
+    R.paragraph(L("O sistema não informa a bateria em /sys/class/power_supply (sem um \"capacity\" legível). Nenhum valor é inventado."),58,252,524,76,R.white)
+    G.hints({{"b",L("Voltar")}})
+    return
+  end
+  local col = v.pct >= 40 and T.c.green or (v.pct >= 15 and T.c.yellow or T.c.red)
+  R.slash(12,53,230,222,R.dark,R.white,12,2)
+  R.slash(25,64,202,27,R.red,nil,8)
+  R.text(L("Nível atual"),36,69,179,15,R.white,"center",true)
+  R.slash(33,100,178,50,R.black,R.white,8,2)
+  R.poly(R.white,212,115,220,115,220,135,212,135)
+  local pct=math.max(0,math.min(100,v.pct))
+  for i=1,10 do
+    local bx=43+(i-1)*16
+    R.slash(bx,108,13,34,R.dim,nil,3)
+    local fill=math.max(0,math.min(1,pct/10-i+1))
+    if fill>0 then R.slash(bx,108,13*fill,34,col,nil,2) end
+  end
+  R.text(string.format("%d%%",v.pct),28,158,196,39,col,"center",true)
+  R.text(I18N.tr(STATUS[v.status] or STATUS.unknown),25,207,202,18,R.white,"center",true)
+  local ch=v.charger==true and L("Carregador conectado") or (v.charger==false and L("Carregador desconectado") or L("Carregador: não informado"))
+  R.text(ch,25,237,202,13,R.gray,"center")
+  R.slash(252,53,376,222,R.dark,R.white,12,2)
+  local y=65
+  local function row(k,val)
+    R.slash(261,y,358,24,R.black,nil,5)
+    R.text(k,272,y+4,158,13,R.gray)
+    R.text(val or L("não informado"),433,y+3,173,15,val and R.white or R.gray,"right",true)
+    y=y+27
+  end
+  row(L("Estado"),I18N.tr(STATUS[v.status] or STATUS.unknown))
+  row(L("Tensão atual"),v.voltage and ((string.format("%.2f V",v.voltage):gsub("%.",I18N.lang=="en" and "." or ","))) or nil)
+  row(L("Corrente"),v.current and string.format("%d mA",math.floor(v.current+0.5)) or nil)
+  local cap=v.charge_full and string.format("%d mAh",math.floor(v.charge_full+0.5)) or (v.energy_full and string.format("%d mWh",math.floor(v.energy_full+0.5)) or nil)
+  local design=v.charge_design and string.format("%d mAh",math.floor(v.charge_design+0.5)) or (v.energy_design and string.format("%d mWh",math.floor(v.energy_design+0.5)) or nil)
+  row(L("Capacidade identificada"),cap)
+  row(L("Capacidade nominal"),design)
+  row(L("Carregador"),v.charger==true and L("Conectado") or (v.charger==false and L("Desconectado") or nil))
+  R.text(L("Fonte: ")..tostring(snap.dir),269,237,338,12,R.gray)
+  T.with_base_fonts(self.draw_estimate,self)
+  G.hints({{"b",L("Voltar")}})
+end
+
 function S:draw()
+  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then return draw_rebel(self) end
   G.header(L("Análise da bateria"), L("Somente leitura"))
   local v, snap = self.v, self.snap
   if not v then
@@ -131,8 +185,14 @@ end
 function S:draw_estimate()
   local v, e = self.v, self.est or {}
   local x, y, w, h = 12, 290, T.W - 24, 146
-  G.panel(x, y, w, h, { bg = T.c.bg1 })
-  G.rect(x, y, w, 4, T.c.yellow, 2)
+  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
+    local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+    R.slash(x,y,w,h,R.dark,R.white,11,2)
+    R.slash(x+10,y+5,w-20,5,R.red,nil,3)
+  else
+    G.panel(x, y, w, h, { bg = T.c.bg1 })
+    G.rect(x, y, w, 4, T.c.yellow, 2)
+  end
   G.text(T.f.pix8, L("TEMPO ESTIMADO PARA CARGA COMPLETA"), x + 14, y + 14, T.c.yellow)
   local cy = y + 32
   local function line(s, c, font)

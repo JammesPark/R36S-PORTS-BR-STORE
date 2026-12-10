@@ -24,7 +24,7 @@ local S = {
 }
 
 -- scripts da raiz que nao sao jogos
-local NOT_GAMES = { ["portmaster.sh"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true }
+local NOT_GAMES = { ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true, ["portmaster.sh"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store experimental.sh"] = true, ["r36s ports br store experimental.sh"] = true }
 
 --- Normaliza nomes para comparar: sem acentos, minusculo, so letras e numeros
 function S.key(s)
@@ -233,6 +233,7 @@ function S.refresh(force, override_dir)
   end
   table.sort(S.ports, function(a, b) return a.title:lower() < b.title:lower() end)
   S.time = now
+  S.scan_dir = dir
   U.log(string.format("varredura de %s: %d ports (.sh) encontrados", dir, S.count))
 end
 
@@ -307,7 +308,7 @@ function S.find_in_dir(p, dir)
   -- temporaria e restauramos integralmente o estado (incluindo metadados).
   -- A UI do LOVE chama esta funcao sincronamente, sem concorrencia de scans.
   local fields = { "entries", "scripts", "dirs", "meta", "versions",
-    "ports", "by_script", "count", "time" }
+    "ports", "by_script", "count", "time", "scan_dir" }
   local old = { info = info }
   for _, k in ipairs(fields) do old[k] = S[k] end
   local success, found, version = pcall(function()
@@ -328,7 +329,16 @@ end
 -- preservando o estado usado pelas outras telas; consultas ao snapshot
 -- não executam shell nem alteram o inventário ativo.
 local SNAP_FIELDS = { "entries", "scripts", "dirs", "meta", "versions",
-  "ports", "by_script", "count", "time" }
+  "ports", "by_script", "count", "time", "scan_dir" }
+
+-- Reuse only the just-read inventory of this exact path. Tables are replaced
+-- by refresh, so keeping these references does not mutate previous snapshots.
+function S.current_snapshot(dir)
+  if type(dir)~="string" or S.scan_dir~=dir or S.time<0 then return nil end
+  local data={}
+  for _,k in ipairs(SNAP_FIELDS) do data[k]=S[k] end
+  return data
+end
 
 function S.snapshot(dir)
   if not U.is_dir(dir) then return nil end

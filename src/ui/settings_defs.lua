@@ -66,9 +66,6 @@ local appearance = {
   rows = {
     { kind = "value", label = L("Tema"), desc = L("Escolha a aparência do R36SPORTSBR STORE. A mudança vale na hora."),
       value = theme_name, on_a = function() App.push("themes") end },
-    { kind = "action", label = L("Temas do EmulationStation"), icon = "set_appearance",
-      desc = L("Abre a Loja de Temas do EmulationStation (Ferramentas de sistema): temas compatíveis com o sistema do console, com prévia, tamanho de tela e compatibilidade."),
-      on_a = function() App.push("esthemes", { from = "settings" }) end },
     { kind = "value", label = L("Tamanho do texto"), icon = "set_text",
       desc = L("Esquerda/direita aumenta ou diminui o texto de todo o aplicativo. Se um texto não couber no espaço da tela, ele diminui sozinho até o tamanho padrão e, se ainda assim não couber, é encurtado com reticências. A escolha fica salva."),
       value = function()
@@ -87,6 +84,10 @@ local appearance = {
         App.set_font_level(T.FONT_LEVELS[nxt].id)
       end,
       on_a = function(scr) end },
+    { kind = "action", label = L("Resolução da tela"),
+      desc = L("Escolha automática ou manual. Sem confirmação em 15 segundos, volta à resolução anterior."),
+      value = function() return require("core.resolution").saved() end,
+      on_a = function() App.push("resolution") end },
     { kind = "slider", label = L("Brilho da tela"),
       desc = function()
         if not Brightness.available then
@@ -117,10 +118,10 @@ local appearance = {
       get = function() return App.anim end,
       set = function(v) App.anim = v; Prefs.set("anim", v and "1" or "0") end },
     { kind = "action", label = L("Restaurar aparência original"),
-      desc = L("Volta ao Tema Padrão, ao tamanho de texto padrão e liga as animações. Brilho e idioma não mudam."),
+      desc = L("Volta ao Force Nexus — Light, ao tamanho de texto padrão e liga as animações. Brilho e idioma não mudam."),
       on_a = function()
         App.show_dialog({ title = L("Restaurar aparência?"), kind = "warn",
-          body = L("O hub volta ao tema Pastel Pop Edition, com o tamanho de texto padrão e as animações ligadas."),
+          body = L("A loja volta ao Force Nexus — Light, com o tamanho de texto padrão e as animações ligadas."),
           buttons = { { label = L("RESTAURAR"), fn = function()
             local first = Themes.by_id and Themes.by_id[Themes.FIRST] and Themes.FIRST or Themes.DEFAULT
             if Themes.current ~= first then Themes.apply(first, true) end
@@ -131,6 +132,20 @@ local appearance = {
       end },
   },
 }
+
+local base_appearance_rows=appearance.rows
+appearance.rows=function()
+  if T.style and T.style.layout=="ubuntu" then
+    local P=require("ui.ubuntu_palette")
+    local rows={base_appearance_rows[1],{kind="toggle",label=L("Estilo escuro"),desc=L("Alternar entre os estilos claro e escuro do Sunset Edition."),get=P.dark,set=P.set}}
+    for i=2,#base_appearance_rows do rows[#rows+1]=base_appearance_rows[i] end
+    return rows
+  end
+  if not T.style or T.style.layout~="windowsvista" then return base_appearance_rows end
+  local rows={};for _,r in ipairs(base_appearance_rows)do rows[#rows+1]=r end
+  for _,r in ipairs(require("ui.vista_gadgets").rows())do rows[#rows+1]=r end
+  return rows
+end
 
 -- ---------------------------------------------------------------------------
 -- AUDIO
@@ -176,8 +191,8 @@ local network = {
     if Rc and Rc.recording() then s = s .. "  •  REC" end
     return s
   end,
-  -- detalhes da conexao (nome da rede, gateway, DNS) vem do NetworkManager em
-  -- segundo plano, a cada 6 s, so enquanto esta categoria esta aberta
+  -- O gerenciador do firmware atualiza os detalhes da conexao em segundo plano
+  -- a cada 6 s enquanto esta categoria esta aberta.
   enter = function(scr) scr.wjob = require("core.wifijob").start("status"); scr.wt = 0 end,
   resume = function(scr) scr.wt = 99 end,
   update = function(dt, scr)
@@ -196,12 +211,12 @@ local network = {
       value = function(scr)
         local w = scr.wst
         if not w then return "" end
-        if not w.nmcli then return L("indisponível") end
+        if not w.available or w.running == false then return L("indisponível") end
         if w.radio == false then return L("Wi-Fi desativado") end
         return w.connected and (w.connection or "") or L("não conectado")
       end,
       on_a = function() App.push("wifi") end },
-    { kind = "info", label = L("Rede Wi-Fi"), desc = L("Nome da rede Wi-Fi conectada, informado pelo NetworkManager."),
+    { kind = "info", label = L("Rede Wi-Fi"), desc = L("Rede conectada agora."),
       value = function(scr)
         local w = scr.wst
         if not w then return L("Verificando...") end
@@ -503,7 +518,7 @@ local backup = {
     rows[#rows + 1] = { kind = "action", label = L("Exportar para o cartão"),
       desc = function()
         return L("Grava uma cópia dos itens marcados acima numa pasta nova, que dá para copiar pelo FTP ou guardar no PC:\n")
-          .. Backup.EXPORT_DIR .. L("\nA senha do FTP nunca é exportada. Jogos, BIOS e saves não entram.")
+          .. Backup.EXPORT_DIR .. L("\nA senha do FTP nunca é exportada. Jogos e saves não entram.")
       end,
       on_a = function()
         local ok, name, n = Backup.export(scr.bsel)
@@ -697,10 +712,12 @@ D.LIST = {
   network, X.ftp_category(),
   X.catalog_category(), downloads, X.myports_category(),
   X.storage_category(), battery, controls, console,
-  X.updates_category(), X.tools_category(runtimes_row), backup,
+  X.updates_category(), backup,
   X.diag_category(), X.about_category(),
 }
 D.BY_ID = {}
 for _, c in ipairs(D.LIST) do D.BY_ID[c.id] = c end
+-- Acesso exclusivo pela Central de Conteudo.
+D.BY_ID.tools = X.tools_category(runtimes_row)
 
 return D

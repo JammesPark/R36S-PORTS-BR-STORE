@@ -13,7 +13,7 @@ local Installer = require("core.installer")
 
 local D = { list = {}, seq = 0, loaded = false, background = false }
 local FILE = "downloads.json"
-local HISTORY_MAX = 30
+local HISTORY_MAX = 100
 
 -- estados exibidos
 D.LABEL = {
@@ -54,8 +54,10 @@ local function save()
     if e.state == "done" or e.state == "error" or e.state == "cancelled" then
       -- sem dados sensiveis: so nome, data, resultado e numeros do download
       hist[#hist + 1] = { id = e.pid, name = e.name, section = e.section, state = e.state,
-        error = e.error, date = e.date, size = e.dl_total, op = e.op, stages = stage_copy(e.stages),
-        avg = e.avg, elapsed = e.elapsed }
+        error = e.error, error_code = e.error_code, error_detail = e.error_detail,
+        error_wrong_password = e.error_wrong_password, date = e.date, size = e.dl_total, op = e.op, stages = stage_copy(e.stages),
+        avg = e.avg, elapsed = e.elapsed, card = e.card, retryable = e.retryable == true,
+        catalog_source = e.retryable and e.catalog_source or nil }
     end
   end
   while #hist > HISTORY_MAX do table.remove(hist) end
@@ -72,8 +74,12 @@ function D.load()
     if type(h) == "table" and h.name then
       D.seq = D.seq + 1
       D.list[#D.list + 1] = { key = D.seq, pid = h.id, name = h.name, section = h.section or "games",
-        state = h.state or "done", error = h.error, date = h.date, dl_total = h.size, from_history = true,
-        op = h.op, stages = stage_copy(h.stages), avg = h.avg, elapsed = h.elapsed }
+        state = h.state or "done", error = h.error, error_code = h.error_code,
+        error_detail = h.error_detail, error_wrong_password = h.error_wrong_password == true,
+        date = h.date, dl_total = h.size, from_history = true,
+        op = h.op, stages = stage_copy(h.stages), avg = h.avg, elapsed = h.elapsed,
+        card = h.card == "SD1" and "SD1" or (h.card == "SD2" and "SD2" or nil),
+        retryable = h.retryable == true, catalog_source = h.catalog_source }
     end
   end
 end
@@ -114,6 +120,11 @@ function D.enqueue(p, opts)
       .. ((opts and opts.dest_dir == "/roms2/ports") and " • SD2"
         or ((opts and opts.dest_dir == "/roms/ports") and " • SD1" or "")),
     stages = {} }
+  local card=opts and require("core.ports_paths").card(opts.dest_dir)
+  e.card=card and card:upper() or nil
+  e.op=D.op_label(opts,p.section)..(e.card and (" • "..e.card) or "")
+  -- Nunca persistir caminhos locais, URLs, senhas ou permissoes de sobrescrita.
+  e.retryable = not (opts and (opts.local_file or opts.download_only or opts.mode == "extract")) and not p.builtin and not p.is_local
   -- mais recentes primeiro (depois dos que ja estao na fila)
   local pos = 1
   for i, o in ipairs(D.list) do
@@ -123,6 +134,21 @@ function D.enqueue(p, opts)
   return true, nil
 end
 
+-- Operações externas entram na mesma fila FIFO; callbacks só em memória.
+function D.enqueue_external(info, start)
+  if not D.loaded then D.load() end
+  if D.pending(info.pid) then return false, L("Já está na Central de Downloads.") end
+  D.seq = D.seq + 1
+  local e = { key=D.seq, pid=info.pid, name=info.name, section=info.section or "tools",
+    state="waiting", date=os.date("%d/%m/%Y %H:%M"), op=info.op, stages={}, ext=true,
+    opts=info.opts or {}, cancel_fn=info.cancel, can_cancel=info.can_cancel, start_fn=start,
+    total=info.size, done=0 }
+  local pos=1
+  for i,o in ipairs(D.list) do if o.state=="waiting" or o.job then pos=i+1 end end
+  table.insert(D.list,pos,e)
+  return true,nil
+end
+
 --- Inicia o proximo da fila quando nada mais estiver ocupando o console.
 --- can_start(): checagem externa (runtimes/exclusao em andamento)
 function D.pump(can_start)
@@ -130,14 +156,24 @@ function D.pump(can_start)
   if can_start and not can_start() then return end
   for _, e in ipairs(D.list) do
     if e.state == "waiting" then
-      local ok, err = Installer.start(e.port, e.opts)
-      if ok then
+      if e.ext then
+        local start=e.start_fn
+        e.start_fn=nil
+        e.job={finished=false,ext=true}
+        e.state="downloading"
+        local called,ok,err=pcall(start,e)
+        if not called or not ok then D.ext_finish(e,"error",called and err or L("Erro interno.")) end
+        return e
+      end
+      local called,ok,err=pcall(Installer.start,e.port,e.opts)
+      if called and ok then
         e.job = Installer.job
         e.job.download_entry = e
         e.job.background = D.background
         e.state = "downloading"
       else
-        e.state, e.error = "error", err
+        e.state, e.error = "error", called and err or L("Erro interno.")
+        e.date = os.date("%d/%m/%Y %H:%M")
         save()
       end
       return e
@@ -202,6 +238,9 @@ function D.on_finished(j)
     local need = { download = not o.local_file, extract = true, install = o.mode ~= "extract" }
     -- operacao so de download (ex.: pacote de BIOS): extrair e instalar sao etapas a parte
     if o.download_only then need.extract, need.install = false, false end
+    if e.ext then
+      for _, k in ipairs(D.STAGES) do need[k] = e.stages[k] ~= nil end
+    end
     for _, k in ipairs(D.STAGES) do
       local st = e.stages[k] or {}
       e.stages[k] = st
@@ -217,6 +256,19 @@ function D.on_finished(j)
   else
     e.state = "error"
     e.error = j.error
+    -- Nunca registra senha. Detalhes estruturados apenas de mensagens conhecidas,
+    -- sem logs brutos do processo nem caminhos potencialmente sensiveis novos.
+    if not e.ext then
+      e.error_code = j.error_code
+      e.error_wrong_password = j.error_wrong_password == true
+      if j.error_code == "no_space" or j.error_code == "size_mismatch" then
+        e.error_detail = type(j.error_detail) == "string" and j.error_detail:match("^%d+|%d+$") or nil
+      elseif type(j.error_detail) == "string" and j.error_detail ~= "" and not e.error_wrong_password then
+        -- O texto historico ja contem o detalhe; manter compatibilidade sem
+        -- persistir uma segunda copia de diagnosticos arbitrarios.
+        e.error_code = nil
+      end
+    end
     pcall(function()
       require("core.netlog").add(L("Download: ") .. tostring(e.name), e.port and e.port.download_url, j.error)
     end)
@@ -247,10 +299,11 @@ end
 function D.cancel(e)
   if e.state == "waiting" then
     e.state = "cancelled"
+    e.start_fn = nil
     e.date = os.date("%d/%m/%Y %H:%M")
     save()
   elseif e.ext and e.job and not e.job.finished then
-    if e.cancel_fn then e.cancel_fn() end
+    if e.cancel_fn and (not e.can_cancel or e.can_cancel()) then e.cancel_fn() end
   elseif e.job and not e.job.finished then
     Installer.cancel()
   end
@@ -261,7 +314,7 @@ end
 -- mesma central, com as mesmas etapas, progresso real e historico. Enquanto uma
 -- estiver ativa, a fila espera (um download por vez, nada e interrompido).
 local EXT_STAGE = { download = "download", verify = "download", extract = "extract",
-  backup = "install", apply = "install", validate = "install" }
+  backup = "install", apply = "install", install = "install", validate = "install" }
 local EXT_STATE = { download = "downloading", extract = "extracting", install = "installing" }
 
 function D.ext_begin(info)
@@ -299,19 +352,41 @@ function D.ext_progress(e, phase, done, total, speed, eta)
   e.phase = (phase == "download" or phase == "verify" or phase == "extract") and phase or "install"
   e.done, e.total = done or 0, total
   if phase == "backup" or phase == "validate" or phase == "verify" then e.total = nil end
-  if (phase == "download" or phase == "apply") and total and total > 0 then
+  if (phase == "download" or phase == "apply" or phase == "extract" or phase == "install") and total and total > 0 then
     st.pct = math.floor(U.clamp((done or 0) / total, 0, 1) * 100)
   end
   if phase == "download" and total and total > 0 then e.dl_total = total end
   if not e.started then e.started = love.timer.getTime() end
   e.speed, e.eta = speed, eta
-  if speed and speed > 0 then e.last_speed = speed end
+  if phase=="download" and not speed and e.dl_t0 and e.done>0 then
+    local elapsed=love.timer.getTime()-e.dl_t0
+    if elapsed>0 then e.speed=e.done/elapsed;if total and total>e.done then e.eta=(total-e.done)/e.speed end end
+  end
+  if e.speed and e.speed > 0 then e.last_speed = e.speed end
+end
+
+function D.ext_sync(e, j, phase, result)
+  if not e or not e.job then return end
+  if j.finished then
+    D.ext_finish(e,result or "error",j.error)
+  else
+    D.ext_progress(e,phase or j.phase,j.done,j.total,j.speed,j.eta)
+  end
 end
 
 function D.ext_finish(e, result, err)
   if not e or not e.job then return end
   e.job.finished = true
   D.on_finished({ download_entry = e, result = result, error = err })
+end
+
+-- Repetir somente pelo catalogo atual; App.install exige nova escolha do SD
+-- e nova autorizacao de sobrescrita, sem reutilizar argumentos antigos.
+function D.retry_port(e, catalog)
+  if not e or not e.retryable or (e.state ~= "error" and e.state ~= "cancelled") or e.ext then return nil end
+  if not e.pid or not e.catalog_source or e.catalog_source ~= catalog.catalog_source() or D.pending(e.pid) then return nil end
+  local p = catalog.by_id[e.pid]
+  if p and not p.is_local and not p.builtin and p.section == e.section then return p end
 end
 
 --- quantos itens finalizados (historico) existem

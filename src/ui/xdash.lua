@@ -24,7 +24,7 @@ local XD = {}
 local function tiles()
   return {
     { id = "store", label = L("Central de Conteúdo"), icon = "set_store" },
-    { id = "library", label = L("Biblioteca"), icon = "games" },
+    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
     { id = "categories", label = L("Categorias"), icon = "set_grid" },
     { id = "settings", label = L("Configurações"), icon = "settings" },
     { id = "about", label = L("Sobre o Projeto"), icon = "set_about" },
@@ -32,7 +32,7 @@ local function tiles()
   }
 end
 local LINKS = {
-  { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+  { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
   { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
   { id = "downloads", label = L("Downloads"), icon = "download" },
 }

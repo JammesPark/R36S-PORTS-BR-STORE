@@ -40,8 +40,8 @@ local function write(path, data)
   local f = io.open(path, "wb")
   if not f then return false end
   local ok = f:write(data)
-  f:close()
-  return ok and true or false
+  local closed = f:close()
+  return ok and closed and true or false
 end
 M.write_file = write
 
@@ -51,7 +51,11 @@ function M.read_meta(app_dir, id)
 end
 
 function M.write_meta(app_dir, id, meta)
-  return write(M.dir(app_dir) .. "/" .. id .. "/meta.json", json.encode(meta))
+  local path = M.dir(app_dir) .. "/" .. id .. "/meta.json"
+  local tmp = path .. ".new"
+  if not write(tmp, json.encode(meta)) then os.remove(tmp); return false end
+  if not os.rename(tmp, path) then os.remove(tmp); return false end
+  return true
 end
 
 --- backups existentes (mais recentes primeiro)
@@ -110,13 +114,16 @@ function M.journal_write(app_dir, j)
   end
   local p = M.journal_path(app_dir)
   local ok = write(p .. ".new", table.concat(lines, "\n") .. "\n") and os.rename(p .. ".new", p)
-  os.execute("sync 2>/dev/null")
-  return ok
+  if not ok then return false end
+  local synced=os.execute("sync 2>/dev/null")
+  return synced==0 or synced==true
 end
 
 function M.journal_clear(app_dir)
-  os.remove(M.journal_path(app_dir))
-  os.execute("sync 2>/dev/null")
+  local path = M.journal_path(app_dir)
+  if not os.remove(path) and read(path) ~= nil then return false end
+  local synced=os.execute("sync 2>/dev/null")
+  return synced==0 or synced==true
 end
 
 return M

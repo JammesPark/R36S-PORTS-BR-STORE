@@ -83,6 +83,9 @@ local function slider(xr, y, v, minv, dim, c)
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").settings_cat(self,txt) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").settings_cat(self,txt) end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").settings_cat(self,txt) end
   local cat = self.cat
   G.header(cat.name, L("Configurações"))
   local ccol = color(cat.color)

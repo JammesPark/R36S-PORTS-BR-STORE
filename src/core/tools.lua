@@ -7,28 +7,25 @@ local L = require("lib.i18n").L
 local T = {}
 
 T.LIST = {
-  { id = "hub_tool_sd", name = L("Analisador do cartão SD"), screen = "sdanalyzer", icon = "manutencao",
-    short = L("Espaço total, usado e livre, tamanho de cada pasta e os maiores arquivos do cartão. Somente leitura.") },
-  { id = "hub_tool_sdcheck", name = L("Verificador do cartão SD"), screen = "sdcheck", icon = "manutencao",
-    short = L("Fabricante, modelo, capacidade informada e pistas de cartão falsificado, mais teste rápido de velocidade.") },
-  { id = "hub_tool_integrity", name = L("Verificador de integridade dos ports"), screen = "integrity", icon = "manutencao",
-    short = L("Confere script, pasta de dados, itens do PortMaster e runtimes de cada port instalado. Somente leitura.") },
-  { id = "hub_tool_net", name = L("Diagnóstico de rede"), screen = "netdiag", icon = "manutencao",
-    short = L("Wi-Fi, nome da rede, IP, gateway, DNS, sinal, testes de acesso à internet e ao GitHub e velocidade da internet.") },
-  { id = "hub_tool_esthemes", name = L("Loja de Temas"), screen = "esthemes", icon = "ferramentas_de_sistema",
-    category = L("Ferramentas de sistema"), category_id = "ferramentas_de_sistema",
-    short = L("Temas do EmulationStation compatíveis com o sistema do console: visualizar, baixar, instalar e desinstalar.") },
+  { id = "hub_tool_sd", name = "Analisador do cartão SD", screen = "sdanalyzer", icon = "manutencao",
+    short = "Espaço total, usado e livre, tamanho de cada pasta e os maiores arquivos do cartão. Somente leitura." },
+  { id = "hub_tool_sdcheck", name = "Verificador do cartão SD", screen = "sdcheck", icon = "manutencao",
+    short = "Fabricante, modelo, capacidade informada e pistas de cartão falsificado, mais teste rápido de velocidade." },
+  { id = "hub_tool_integrity", name = "Verificador de integridade dos ports", screen = "integrity", icon = "manutencao",
+    short = "Confere script, pasta de dados, itens do PortMaster e runtimes de cada port instalado. Somente leitura." },
+  { id = "hub_tool_net", name = "Diagnóstico de rede", screen = "netdiag", icon = "manutencao",
+    short = "Wi-Fi, nome da rede, IP, gateway, DNS, sinal, testes de acesso à internet e ao GitHub e velocidade da internet." },
   { id = "hub_tool_analog", name = "R36S Analog Tester", screen = "padtest", icon = "testes_de_controles",
-    category = L("Testes de controles"), category_id = "testes_de_controles", test_type = "completo",
-    short = L("Teste dos dois analógicos (alcance, zona morta, deriva) e de todos os botões, com relatório. Por LagdoLira.") },
+    category = "Testes de controles", category_id = "testes_de_controles", test_type = "completo",
+    short = "Teste dos dois analógicos (alcance, zona morta, deriva) e de todos os botões, com relatório. Por LagdoLira." },
 }
 
 for _, t in ipairs(T.LIST) do
   t.builtin = true
   t.section = "tools"
-  t.category = t.category or L("Manutenção")
+  t.category = t.category or "Manutenção"
   t.category_id = t.category_id or "manutencao"
-  t.size_label = L("Integrado ao hub")
+  t.size_label = "Integrado ao hub"
   t.version = t.version or ""
 end
 
@@ -42,5 +39,15 @@ function T.for_filter(section, filter)
   end
   return out
 end
+
+function T.relocalize()
+  for _, item in ipairs(T.LIST) do
+    if not item._i18n_source then
+      item._i18n_source = {name = item.name, short = item.short, category = item.category, size_label = item.size_label}
+    end
+    for field, key in pairs(item._i18n_source) do item[field] = L(key) end
+  end
+end
+T.relocalize()
 
 return T

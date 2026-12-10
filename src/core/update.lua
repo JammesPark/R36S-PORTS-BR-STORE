@@ -179,6 +179,7 @@ function M.select_package(info, current)
   current = current or C.VERSION_NUM
   if not info then return nil, L("Manifesto de atualização ausente") end
 
+
   -- Pacote incremental opcional para clientes novos, so na versao-base exata.
   if info.incremental_min_version and info.incremental_max_version
       and compatible(current, info.incremental_min_version, info.incremental_max_version)

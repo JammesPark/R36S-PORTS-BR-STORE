@@ -65,6 +65,8 @@ function S:follow()
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_pages").categories(self,Tools) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_pages").categories(self,Tools) end
   local total = 0
   for _, c in ipairs(Catalog.categories) do if c.count > 0 then total = total + 1 end end
   G.header(L("Categorias"), string.format(L("%d com ports"), total))

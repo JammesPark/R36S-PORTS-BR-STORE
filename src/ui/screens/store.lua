@@ -15,11 +15,14 @@ local Favorites = require("core.favorites")
 local Tools = require("core.tools")
 local Icons = require("ui.icons")
 local CV = require("ui.coverview")
+local View = require("core.port_view")
+local Prefs = require("core.prefs")
 
 local S = {}
 
 local ROW_H, LIST_Y, LIST_X, LIST_W = 50, 84, 12, 356
 local VISIBLE = 7
+local VIEW_NAMES = { list=L("Lista"), grid=L("Grade de capas"), showcase=L("Vitrine de capas"), coverflow=L("Carrossel 3D"), native=L("Visual original") }
 
 local BADGE = {
   installed = { L("INSTALADO"), T.c.green },
@@ -36,17 +39,22 @@ function S:enter(params)
   self.section = params.section or "games"
   self.filter = params.filter or (self.mine and "installed" or (self.favs and "favs" or "all"))
   self.sel, self.scroll, self.tab_scroll = 1, 0, 0
-  Manifest.rescan()
-  if self.mine then Manifest.refresh_locations() end
+  self.rebel_cat=false
+  if self.mine or not Manifest.storage_scans then Manifest.rescan() end
+  if self.mine then Manifest.refresh_locations(true) end
   self:build_tabs()
   self:refresh()
 end
 
 function S:build_tabs()
   local tabs = {}
-  if self.mine or self.favs then
+  if self.mine then
+    tabs={{id="mine_store",section="games",label=L("Port Store")},
+      {id="mine_external",section="games",label=L("Manual / PortMaster")},
+      {id="mine_tools",section="tools",label=L("Utilitários")}}
+  elseif self.favs then
     for _, sec in ipairs(Cats.SECTIONS) do
-      tabs[#tabs + 1] = { id = self.mine and "installed" or "favs", section = sec.id, label = sec.name }
+      tabs[#tabs + 1] = { id = "favs", section = sec.id, label = sec.name }
     end
   else
     tabs[1] = { id = "all", section = self.section, label = L("Todos") }
@@ -67,6 +75,7 @@ function S:build_tabs()
 end
 
 function S:refresh()
+  Covers.reset_pending()
   local cur = self.items and self.items[self.sel]
   self.items = {}
   -- ferramentas integradas (Manutencao) primeiro; depois os ports do catalogo
@@ -78,13 +87,21 @@ function S:refresh()
   if self.mine then
     status = function(p) return Manifest.location_label(p) and "installed" or "none" end
   end
-  local ports = Catalog.filter(self.filter, status, self.section)
+  local ports
+  if self.mine then
+    ports={}
+    for _,p in ipairs(Manifest.mine_ports(Catalog.ports)) do
+      if (self.filter=="mine_store" and p.mine_origin=="store" and p.section~="tools")
+        or (self.filter=="mine_external" and p.mine_origin=="external")
+        or (self.filter=="mine_tools" and p.mine_origin=="store" and p.section=="tools") then ports[#ports+1]=p end
+    end
+  else ports=Catalog.filter(self.filter, status, self.section) end
   if self.filter ~= "cat:testes_de_controles" then   -- esta categoria ja vem agrupada pelo tipo de teste
     ports = require("ui.settings_extra").sort_ports(ports, self.favs and "fav_sort" or "list_sort")
   end
   -- Pacotes compactados na raiz de ports aparecem em Meus Ports como atalho.
   -- O scanner verifica ambos os cartoes montados separadamente.
-  if self.mine and self.section == "games" then
+  if self.mine and self.filter == "mine_external" then
     local PP = require("core.pendports")
     PP.scan()
     local n = PP.count()
@@ -101,19 +118,19 @@ function S:refresh()
   for _, p in ipairs(ports) do self.items[#self.items + 1] = p end
   self.sel = 1
   if cur then
-    for i, p in ipairs(self.items) do if p.id == cur.id then self.sel = i end end
+    for i, p in ipairs(self.items) do if (p.mine_key or p.id) == (cur.mine_key or cur.id) then self.sel = i end end
   end
   self:clamp()
 end
 
 function S:on_catalog()
-  if self.mine then Manifest.refresh_locations() end
+  if self.mine then Manifest.refresh_locations(true) end
   self:build_tabs()
   self:refresh()
 end
 
 function S:resume()
-  if self.mine then Manifest.refresh_locations() end
+  if self.mine then Manifest.refresh_locations(true) end
   self:refresh()
 end
 
@@ -169,6 +186,10 @@ function S:draw_tabs()
   G.button_icon("r1", T.W - 44, y + 5)
 end
 
+function S:hide_category()
+  return self.filter and self.filter:sub(1,4) == "cat:"
+end
+
 function S:draw_list()
   local n = #self.items
   if n == 0 then
@@ -177,7 +198,7 @@ function S:draw_list()
     local area = Cats.SECTION_BY_ID[self.section].name
     if self.filter == "favs" then
       msg, sub = L("Lista vazia"), L("Nenhum favorito em ") .. area .. L(".\nNa loja, pressione SELECT sobre um port para marcar com a estrela.")
-    elseif self.filter == "installed" then
+    elseif self.mine or self.filter == "installed" then
       msg, sub = L("Nada instalado"), L("Nenhum port de ") .. area .. L(" instalado no console.")
     elseif self.filter:sub(1, 4) == "cat:" then
       msg, sub = L("Categoria vazia"), L("Não existem ports disponíveis nesta categoria.")
@@ -193,7 +214,7 @@ function S:draw_list()
     local p = self.items[i]
     local y = LIST_Y + 4 + (i - self.scroll - 1) * ROW_H
     PortRow.draw(p, LIST_X + 4, y, LIST_W - 8, ROW_H - 4, i == self.sel, T.c.accent,
-      self.mine and { location = Manifest.location_label(p) } or nil)
+      { location = self.mine and Manifest.location_label(p) or nil, hide_category = self:hide_category() })
   end
   -- barra de rolagem
   if n > VISIBLE then
@@ -213,7 +234,7 @@ function S:draw_preview()
   if p.builtin then
     G.rect(px + (pw - cw) / 2, py + 12, cw, ch, T.c.bg0, 10)
     G.frame(px + (pw - cw) / 2, py + 12, cw, ch, T.c.green, 10, 2)
-    Icons.draw(p.icon, px + pw / 2 - 36, py + 70, T.c.green, 3)
+    G.cover(nil,p,px+(pw-cw)/2,py+12,cw,ch,false,App.t)
     G.text(T.f.pix8, (p.badge and p.badge[1]) or L("INTEGRADO"), px, py + ch - 14,
       (p.badge and p.badge[2]) or T.c.green, "center", pw)
   else
@@ -222,14 +243,15 @@ function S:draw_preview()
   local y = py + ch + 22
   G.text_fit(T.f.h3, p.name, px + 14, y, pw - 28, T.c.text)
   y = y + 24
-  local tw = G.tag(U.upper(p.category), px + 14, y, T.c.accent2, T.c.bg0)
-  if p.version ~= "" then G.tag("v" .. p.version, px + 20 + tw, y, T.c.bg3, T.c.dim) end
-  y = y + 26
+  local tx = px + 14
+  if not self:hide_category() then tx = tx + G.tag(U.upper(p.category), tx, y, T.c.accent2, T.c.bg0) + 6 end
+  if p.version ~= "" then G.tag("v" .. p.version, tx, y, T.c.bg3, T.c.dim) end
+  if not self:hide_category() or p.version ~= "" then y = y + 26 end
   if self.mine then
     local loc = Manifest.location_label(p)
     if loc then G.tag(loc, px + 14, y - 2, T.c.green, T.c.bg0); y = y + 22 end
   end
-  local short = Catalog.text(p, "short")
+  local short = p.mine_source or Catalog.text(p, "short")
   local lines = G.wrap(T.f.small, short ~= "" and short or L("Sem descrição."), pw - 28)
   for i = 1, math.min(3, #lines) do
     G.text(T.f.small, lines[i] .. ((i == 3 and #lines > 3) and "…" or ""), px + 14, y, T.c.dim)
@@ -247,8 +269,24 @@ function S:draw_preview()
   end
 end
 
+function S:grid_columns()
+  return CG.columns(Prefs.get("port_grid_cols"),self:grid_details())
+end
+
+function S:grid_details()
+  local v=Prefs.get("port_grid_details")
+  if v=="1" or v=="full" then return "full" end
+  if v=="compact" then return "compact" end
+  return "none"
+end
+
+function S:view_mode()
+  return View.current(T.style, Prefs.get(View.key(T.style)))
+end
+
 function S:update(dt)
-  if CV.active() then CV.update(self, self.sel, dt) end
+  if self:view_mode()=="coverflow" then require("ui.aurora_views").update_flow(self,dt) end
+  if self:view_mode() == "showcase" then CV.update(self, self.sel, dt) end
 end
 
 -- Pastel Pop: vitrine de capas (ui/coverview.lua) no lugar da lista + previa
@@ -256,18 +294,13 @@ function S:draw_showcase()
   local items = self.items
   local function cover(i, x, y, w, h)
     local p = items[i]
-    if p.builtin then
-      G.rect(x, y, w, h, T.c.bg1, 10)
-      G.rect(x + 4, y + 4, w - 8, h - 8, T.c.green, 8, 0.10)
-      local isz = math.min(w, h) * 0.5
-      Icons.draw(p.icon, x + (w - isz) / 2, y + (h - isz) / 2, T.c.green, isz / 24)
-    else
-      G.cover(Covers.get(p), p, x, y, w, h, Covers.is_loading(p), App.t)
-    end
+    G.cover(Covers.get(p), p, x, y, w, h, not p.builtin and Covers.is_loading(p), App.t)
   end
   local p = items[self.sel]
   local pills, tags = {}, {}
+  if not self:hide_category() then
   pills[#pills + 1] = { PortRow.subtitle(p):match("^(.-)  •") or p.category, T.c.accent2 }
+  end
   if not p.builtin then
     if p.size_label and p.size_label ~= "?" then pills[#pills + 1] = { p.size_label, T.c.line } end
     if (p.version or "") ~= "" then pills[#pills + 1] = { "v" .. p.version, T.c.line } end
@@ -316,13 +349,7 @@ function S:draw_grid()
   local items = self.items
   local function cover(i, x, y, w, h)
     local p = items[i]
-    if p.builtin then
-      G.rect(x, y, w, h, T.c.bg2, 4)
-      local isz = math.min(w, h) * 0.5
-      Icons.draw(p.icon, x + (w - isz) / 2, y + (h - isz) / 2, T.c.green, isz / 24)
-    else
-      G.cover(Covers.get(p), p, x, y, w, h, Covers.is_loading(p), App.t)
-    end
+    G.cover(Covers.get(p), p, x, y, w, h, not p.builtin and Covers.is_loading(p), App.t)
     if self.mine then
       local loc = Manifest.location_label(p)
       if loc then
@@ -333,7 +360,9 @@ function S:draw_grid()
   end
   local p = items[self.sel]
   local pills, tags = {}, {}
+  if not self:hide_category() then
   pills[#pills + 1] = { PortRow.subtitle(p):match("^(.-)  •") or p.category, T.c.accent2 }
+  end
   if not p.builtin then
     if p.size_label and p.size_label ~= "?" then pills[#pills + 1] = { p.size_label, T.c.line } end
     if (p.version or "") ~= "" then pills[#pills + 1] = { "v" .. p.version, T.c.line } end
@@ -347,6 +376,7 @@ function S:draw_grid()
   local short = p.builtin and (p.short or "") or Catalog.text(p, "short")
   CG.draw(self, {
     top = 82, n = #items, sel = self.sel, draw_cover = cover,
+    cols = self:grid_columns(), detail_mode = self:grid_details(),
     name = p.name, pills = pills, tags = tags, desc = short ~= "" and short or I18N.tr(L("Sem descrição.")),
     is_new = function(i) return Catalog.is_new(items[i]) and App.status(items[i]) == "none" end,
     badge = function(i)
@@ -359,33 +389,60 @@ function S:draw_grid()
 end
 
 function S:draw()
+  local view=self:view_mode()
+  if view=="coverflow" then return require("ui.aurora_views").catalog(self) end
+  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_views").catalog(self) end
+  if T.style and T.style.layout=="windowsvista" then self.vista_grid=view=="grid";return require("ui.vista_views").catalog(self) end
+  if T.style and T.style.layout=="windows7" then self.win7_grid=view=="grid";return require("ui.win7_views").catalog(self) end
+  if view=="native" and T.style.layout=="xbox360metro" then return require("ui.console_views").catalog(self) end
+  if view=="list" then
+    if T.style.layout=="frame" then return require("ui.frame_views").catalog(self) end
+    if T.style.layout=="rebel" then return require("ui.rebel_views").catalog(self) end
+  end
+  local cols=self:grid_columns()
+  local page=self.sel
+  if view=="grid" then
+    local row=math.floor((self.sel-1)/cols)
+    local sc=self.cg_scroll or 0
+    if row<sc then sc=row elseif row>=sc+2 then sc=row-1 end
+    page=math.max(0,math.min(sc,math.max(0,math.ceil(#self.items/cols)-2)))
+  end
+  Covers.focus_view(self,tostring(self.filter)..":"..view..":"..cols..":"..tostring(self:grid_details())..":"..page,self.items[self.sel])
   local right = string.format(L("%d de %d"), #self.items > 0 and self.sel or 0, #self.items)
+  right = right .. " · " .. (view=="grid" and (L("Grade").." "..cols.."x2") or I18N.tr(VIEW_NAMES[view] or VIEW_NAMES.list))
   G.header(self:title(), right)
   self:draw_tabs()
-  if CG.active() and #self.items > 0 then
+  if self:view_mode() == "grid" and #self.items > 0 then
     self:draw_grid()
-  elseif CV.active() and #self.items > 0 then
+  elseif self:view_mode() == "showcase" and #self.items > 0 then
     self:draw_showcase()
   else
     self:draw_list()
     self:draw_preview()
   end
-  local tabword = (self.mine or self.favs) and L("Área") or L("Categoria")
-  if self.filter == "installed" then
-    local current = self.items[self.sel]
-    G.hints({ { "a", (current and current.builtin) and L("Abrir") or L("Detalhes") },
-      { "x", (current and current.builtin) and "" or L("Desinstalar") },
-      { "select", L("Favorito") }, { "b", L("Voltar") }, { "l1", "" }, { "r1", tabword } })
+  -- L1/R1 ficam junto das abas; o rodape mostra apenas comandos da lista.
+  local cur = self.items[self.sel]
+  local installed = self.mine or self.filter == "installed"
+  local hints = { { "a", (cur and cur.builtin) and L("Abrir") or L("Detalhes") } }
+  if installed then
+    if cur and not cur.builtin then hints[#hints+1] = { "x", L("Desinstalar") } end
   else
-    local cur = self.items[self.sel]
-    local hints = { { "a", (cur and cur.builtin) and L("Abrir") or L("Ver detalhes") },
-      { "select", L("Favorito") }, { "b", L("Voltar") }, { "l1", "" }, { "r1", tabword }, { "y", L("Atualizar") } }
-    if not self.favs then
-      hints[#hints + 1] = { "x", require("ui.settings_extra").sort_short(
-        require("core.prefs").get("list_sort") or "catalog") }
-    end
-    G.hints(hints)
+    hints[#hints+1] = { "x", L("Pesquisar") }
   end
+  if cur and not cur.builtin then
+    hints[#hints+1] = { "select", Favorites.is(cur) and L("Desfavoritar") or L("Favoritar") }
+  end
+  hints[#hints+1] = { "b", L("Voltar") }
+  if View.enabled(T.style) then hints[#hints+1] = { "l2/r2", L("Visual") } end
+  if not installed then hints[#hints+1] = { "y", L("Atualizar") } end
+  if view=="grid" then
+    local options={}
+    for _,c in ipairs(CG.allowed_columns(self:grid_details())) do options[#options+1]=c.."x2" end
+    local grid_hint="L3: "..L("Detalhes")
+    if #options>1 then grid_hint=grid_hint.."  |  R3: "..table.concat(options," / ") end
+    G.text_fit(T.f.pix8, grid_hint, 14, 438, T.W-28, T.c.dim)
+  end
+  G.hints(hints)
 end
 
 function S:switch_tab(d)
@@ -398,10 +455,38 @@ function S:switch_tab(d)
 end
 
 function S:action(act)
+  if (act=="l2" or act=="r2") and View.enabled(T.style) then
+    local mode=View.next(self:view_mode(),act=="r2" and 1 or -1,T.style)
+    Prefs.set(View.key(T.style),mode)
+    self.cv_pos,self.cg_scroll,self.aurora_pos,self.rebel_cat=self.sel,nil,self.sel,false
+    self:clamp();Covers.reset_pending();App.toast(VIEW_NAMES[mode],"info")
+    return
+  end
+  local view=self:view_mode()
+  if view=="coverflow" and require("ui.aurora_views").catalog_action(self,act) then return end
+  if view~="coverflow" then
+    if T.style.layout=="ubuntu" and require("ui.ubuntu_views").catalog_action(self,act) then return end
+    if T.style.layout=="windowsvista" then self.vista_grid=view=="grid";if require("ui.vista_views").catalog_action(self,act) then return end end
+    if T.style.layout=="windows7" then self.win7_grid=view=="grid";if require("ui.win7_views").catalog_action(self,act) then return end end
+  end
+  if view=="native" and T.style.layout=="xbox360metro" and require("ui.console_views").catalog_action(self,act) then return end
+  if view=="list" and T.style.layout=="rebel" and require("ui.rebel_views").catalog_action(self,act) then return end
+  if (act=="l3" or act=="r3") and self:view_mode()=="grid" then
+    if act=="l3" then
+      local next_mode={none="compact",compact="full",full="none"}
+      Prefs.set("port_grid_details",next_mode[self:grid_details()])
+    else
+      if #CG.allowed_columns(self:grid_details())==1 then return end
+      Prefs.set("port_grid_cols",tostring(CG.next_columns(self:grid_columns(),self:grid_details())))
+    end
+    self.cg_scroll=nil
+    Covers.reset_pending()
+    return
+  end
   local n = #self.items
-  if CG.active() and n > 0 and (act == "up" or act == "down" or act == "left" or act == "right") then
+  if self:view_mode() == "grid" and n > 0 and (act == "up" or act == "down" or act == "left" or act == "right") then
     -- grade de capas: esquerda/direita andam 1, cima/baixo uma fileira
-    local c = CG.COLS
+    local c = self:grid_columns()
     if act == "left" then self.sel = math.max(1, self.sel - 1)
     elseif act == "right" then self.sel = math.min(n, self.sel + 1)
     elseif act == "up" then if self.sel > c then self.sel = self.sel - c end
@@ -425,15 +510,12 @@ function S:action(act)
     local on = Favorites.toggle(p)
     App.toast(on and (p.name .. L(" adicionado aos favoritos")) or (p.name .. L(" removido dos favoritos")), "info")
     if self.favs then self:refresh() end
-  elseif act == "x" and self.filter == "installed" and n > 0 and not self.items[self.sel].builtin then
+  elseif act == "x" and (self.mine or self.filter == "installed") and n > 0 and not self.items[self.sel].builtin then
     App.ask_uninstall(self.items[self.sel])
-  elseif act == "x" and not self.favs and self.filter ~= "installed" then
-    local SX = require("ui.settings_extra")
-    local mode = SX.cycle_view_sort()
-    self:refresh()
-    self.sel, self.scroll = 1, 0
-    self:clamp()
-    App.toast(L("Ordem: ") .. SX.sort_label(mode), "info")
+  elseif act == "x" and not self.mine and self.filter ~= "installed" then
+    App.push("search", { scope = self.favs and "favs" or "all", section = self.section,
+      genre = self.filter:match("^cat:(.+)$"),
+      genre_label = self.filter:sub(1,4)=="cat:" and self.tabs[self.tab].label or nil })
   elseif act == "y" then
     App.toast(L("Atualizando catálogo..."), "info")
     App.refresh_catalog(true)

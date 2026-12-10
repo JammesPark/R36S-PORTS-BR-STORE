@@ -11,6 +11,9 @@ local U = require("lib.util")
 local lg = love.graphics
 
 local S = {}
+local function control()
+  return T.style and (T.style.layout=="ubuntu" and require("ui.ubuntu_control") or T.style.layout=="windowsvista" and require("ui.vista_control") or T.style.layout=="windows7" and require("ui.win7_control")) or nil
+end
 
 local COLS, ROWS = 3, 3
 local X0, Y0, CW, CH, GAP = 12, 48, 200, 124, 8
@@ -22,6 +25,7 @@ function S:enter(p)
     for i, c in ipairs(Defs.LIST) do if c.id == p.cat then self.sel = i end end
   end
   self:follow()
+  local ctl=control();if ctl then ctl.enter(self,Defs) end
 end
 
 --- mantem a linha do cartao escolhido dentro das 3 visiveis
@@ -31,11 +35,41 @@ function S:follow()
   if row > self.top + ROWS - 1 then self.top = row - ROWS + 1 end
 end
 
+function S:resume()
+  local ctl=control();if ctl then
+    if T.style.layout=="ubuntu" then if self.win7_child then require("ui.win7_control").leave(self) end else if self.ubuntu_child then require("ui.ubuntu_control").leave(self) end end
+    ctl.resume(self,Defs)
+  else
+    if self.win7_child then require("ui.win7_control").leave(self) end
+    if self.ubuntu_child then require("ui.ubuntu_control").leave(self) end
+  end
+end
+function S:update(dt)
+  local ctl=control();if ctl then ctl.update(self,dt) end
+end
+function S:on_language()
+  if self.ubuntu_child then require("ui.ubuntu_control").on_language(self) end
+  if self.win7_child then require("ui.win7_control").on_language(self) end
+end
+function S:leave()
+  if self.ubuntu_child then require("ui.ubuntu_control").leave(self) end
+  if self.win7_child then require("ui.win7_control").leave(self) end
+end
+
 local function total_rows() return math.ceil(#Defs.LIST / COLS) end
 
 local function color(name) return T.c[name] or T.c.accent end
 
 function S:draw()
+  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_views").settings(self,Defs) end
+  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_views").settings(self,Defs) end
+  if T.style and T.style.layout=="windows7" then return require("ui.win7_views").settings(self,Defs) end
+  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_views").settings(self,Defs) end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").settings(self,Defs) end
+  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") then return require("ui.console_views").settings(self,Defs) end
+  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") then return require("ui.signature_views").settings(self,Defs) end
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").settings(self,Defs) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").settings(self,Defs) end
   G.header(L("Configurações"))
   local first, last = self.top * COLS + 1, math.min(#Defs.LIST, (self.top + ROWS) * COLS)
   for i = first, last do
@@ -98,6 +132,14 @@ function S:draw()
 end
 
 function S:action(act)
+  if T.style and T.style.layout=="ubuntu" and require("ui.ubuntu_views").settings_action(self,act,Defs) then return end
+  if T.style and T.style.layout=="windowsvista" and require("ui.vista_views").settings_action(self,act,Defs) then return end
+  if T.style and T.style.layout=="windows7" and require("ui.win7_views").settings_action(self,act,Defs) then return end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") and require("ui.aurora_views").settings_action(self,act,Defs) then return end
+  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") and require("ui.console_views").settings_action(self,act,Defs) then return end
+  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") and require("ui.signature_views").settings_action(self,act,Defs) then return end
+  if T.style and T.style.layout=="frame" and require("ui.frame_views").settings_action(self,act,Defs) then return end
+  if T.style and T.style.layout=="rebel" and require("ui.rebel_views").settings_action(self,act,Defs) then return end
   local n = #Defs.LIST
   local tr = total_rows()
   local col, row = (self.sel - 1) % COLS, math.floor((self.sel - 1) / COLS)

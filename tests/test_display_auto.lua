@@ -24,7 +24,8 @@ local function sample(pw,ph,scale,ox,oy,canvas)
   assert(D.to_logical(-1,-1)==nil)
 end
 sample(640,480,1,0,0,false)
-sample(720,720,1.125,0,90,true)
+sample(720,720,1.125,0,0,true)
+assert(D.layout=="square" and D.logical_h==640 and D.to_logical(320,650)==nil)
 sample(1280,720,1.5,160,0,true)
 sample(800,480,1,80,0,true)
 sample(1024,600,1.25,112,0,true)
@@ -46,16 +47,16 @@ assert(D.label()=="720x720" and D.physical_source==dsi.."/modes")
 near(D.scale,1.125)
 near(D.scale_x,1)
 near(D.scale_y,0.75)
-near(D.x,0);near(D.y,60)
+near(D.x,0);near(D.y,0)
 assert(D.needs_canvas())
 local mx,my=D.to_logical(320,240)
-near(mx,320);near(my,240)
-assert(D.to_logical(320,25)==nil,"margem do painel nao e botao")
+near(mx,320);near(my,320)
+assert(D.to_logical(320,420)==nil,"native context is read-only")
 -- SDL volta ao framebuffer nativo: escala fisica agora e igual nos eixos.
 w,h=720,720
 D.detect(graphics,window,nil,nil,physical,modes({dsi}))
 near(D.scale_x,1.125);near(D.scale_y,1.125)
-near(D.y,90)
+near(D.y,0)
 
 -- Apenas fb0/mode, ou fb0/modes e virtual_size quando DRM inexiste.
 local fb=files({["/sys/class/graphics/fb0/mode"]="U:720x720p-60"})
@@ -105,3 +106,20 @@ assert(conf:find('pcall(require, "core.display")',1,true))
 assert(conf:find('t.window.width, t.window.height = w, h',1,true))
 assert(defs:find('return display.label()',1,true))
 print("Tela 720x720 real x SDL 640x480; fisico DRM, fb0, resize e 4 formatos: OK")
+
+-- Internal panel must win when an external HDMI is also connected.
+pw,ph,ps=D.probe_physical(files({[hdmi.."/status"]="connected",[hdmi.."/modes"]="1920x1080",
+ [dsi.."/status"]="connected",[dsi.."/modes"]="720x720"}),modes({hdmi,dsi}))
+assert(pw==720 and ph==720 and ps==dsi.."/modes")
+print("Internal panel preferred over connected HDMI: OK")
+
+-- Portrait DRM panel already rotated by SDL: keep the 4:3 layout, without double rotation.
+w,h=640,480
+local rotated=files({[dsi.."/status"]="connected",[dsi.."/modes"]="480x640"})
+D.detect(graphics,window,nil,nil,rotated,modes({dsi}))
+assert(D.rotated and D.native_w==480 and D.native_h==640 and D.label()=="640x480")
+near(D.scale_x,1);near(D.scale_y,1)
+-- A genuine square panel must not be interpreted as rotated.
+D.detect(graphics,window,nil,nil,physical,modes({dsi}))
+assert(not D.rotated and D.label()=="720x720")
+print("Rotated DRM and SDL coordinate mapping: OK")

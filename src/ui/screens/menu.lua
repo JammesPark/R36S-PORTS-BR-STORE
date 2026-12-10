@@ -16,7 +16,7 @@ local S = {}
 -- Layouts alternativos da tela inicial (carregados so quando o tema usa):
 --   "channels"  -> ui/channels.lua  (grade de canais: Wii Blue e Neon Grid)
 --   "dashboard" -> ui/neon_dash.lua (painel NEON GRID antigo)
-local LAYOUTS = { voltage = "ui.voltage_dash", channels = "ui.channels", dashboard = "ui.neon_dash", carousel = "ui.carousel", xdash = "ui.xdash", force = "ui.force_dash" }
+local LAYOUTS = { voltage = "ui.voltage_dash", ubuntu = "ui.ubuntu_menu", windowsvista = "ui.vista_menu", windows7 = "ui.win7_menu", windowsxp = "ui.xp_menu", channels = "ui.channels", dashboard = "ui.neon_dash", carousel = "ui.carousel", xdash = "ui.xdash", force = "ui.force_dash", rebel = "ui.rebel_menu", frame = "ui.modern_menu", prism = "ui.modern_menu", cinema = "ui.signature_menu", terminal = "ui.signature_menu", sakura = "ui.signature_menu", xbox360metro = "ui.console_menu", seriesx = "ui.console_menu", ps4 = "ui.console_menu", ps5 = "ui.console_menu", aurora = "ui.aurora_menu", metro360 = "ui.aurora_menu" }
 local function dash()
   local mod = LAYOUTS[T.style.layout or ""]
   if not mod then return nil end
@@ -25,12 +25,12 @@ end
 
 
 local ITEMS = {
-  { id = "store", label = L("Central de Conteúdo"), sub = L("Jogos, BIOS, utilitários e ferramentas"), icon = "store" },
-  { id = "library", label = L("Biblioteca de jogos"), sub = L("Jogos dos emuladores do console"), icon = "library" },
-  { id = "categories", label = L("Categorias"), sub = L("Navegue por gênero"), icon = "cats" },
+  { id = "store", label = L("Central de Conteúdo"), sub = L("Jogos, PortMaster e ferramentas"), icon = "store" },
   { id = "installed", label = L("Meus Ports"), sub = L("Ports instalados no console"), icon = "mine" },
+  { id = "categories", label = L("Categorias"), sub = L("Navegue por gênero"), icon = "cats" },
+  { id = "esthemes", label = L("Loja de Temas").." ES", sub = "EmulationStation", icon = "themes" },
   { id = "downloads", label = L("Downloads em segundo plano"), sub = L("Progresso e histórico (atalho: START)"), icon = "download" },
-  { id = "settings", label = L("Configurações"), sub = L("Música, catálogo e runtimes"), icon = "settings" },
+  { id = "settings", label = L("Configurações"), sub = L("Música, catálogo e preferências"), icon = "settings" },
   { id = "about", label = L("Sobre o Projeto"), sub = L("Informações e créditos"), icon = "about" },
   { id = "exit", label = L("Sair"), sub = L("Fechar o R36SPORTSBR STORE"), icon = "exit" },
 }
@@ -38,7 +38,7 @@ if C.OS_MODE then
   ITEMS[#ITEMS] = { id = "exit", label = L("Energia"), sub = L("Desligar, reiniciar ou reabrir a interface"), icon = "exit" }
 end
 
-S.items = ITEMS
+S.items = ITEMS -- mesmos oito destinos para os layouts modernos
 
 -- Vitrine EM DESTAQUE: so itens marcados no catalogo ("featured": true),
 -- jogos e utilitarios na mesma sequencia, na ordem do catalogo (ou pela
@@ -64,17 +64,21 @@ end
 
 function S:on_catalog()
   local cur = self.featured and self.featured[self.feat_i]
-  local f = {}
-  for i, p in ipairs(Catalog.ports) do
-    if p.featured then f[#f + 1] = { p = p, i = i } end
-  end
-  table.sort(f, function(a, b)
-    local oa, ob = a.p.featured_order or math.huge, b.p.featured_order or math.huge
-    if oa ~= ob then return oa < ob end
-    return a.i < b.i
-  end)
   local list = {}
-  for k, e in ipairs(f) do list[k] = e.p end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then
+    list = require("ui.aurora_menu").recent_ports()
+  else
+    local f = {}
+    for i, p in ipairs(Catalog.ports) do
+      if p.featured then f[#f + 1] = { p = p, i = i } end
+    end
+    table.sort(f, function(a, b)
+      local oa, ob = a.p.featured_order or math.huge, b.p.featured_order or math.huge
+      if oa ~= ob then return oa < ob end
+      return a.i < b.i
+    end)
+    for k, e in ipairs(f) do list[k] = e.p end
+  end
   self.featured = list
   -- continua no mesmo item depois de atualizar o catalogo, se ele ainda estiver em destaque
   self.feat_i = 1
@@ -145,6 +149,9 @@ local function icon(kind, x, y, c)
     lg.rectangle("line", x + 1, y + 6, 18, 10, 4, 4)
     lg.line(x + 5, y + 11, x + 9, y + 11); lg.line(x + 7, y + 9, x + 7, y + 13)
     lg.circle("fill", x + 13, y + 10, 1.2); lg.circle("fill", x + 15, y + 12, 1.2)
+  elseif kind == "themes" then
+    lg.polygon("line", x+3,y+3,x+17,y+3,x+17,y+17,x+3,y+17)
+    lg.circle("fill",x+7,y+7,2); lg.line(x+4,y+15,x+9,y+10,x+12,y+13,x+16,y+8)
   elseif kind == "cats" then
     for i = 0, 1 do for j = 0, 1 do lg.rectangle("fill", x + 2 + i * 9, y + 2 + j * 9, 7, 7, 1, 1) end end
   elseif kind == "mine" then
@@ -535,7 +542,7 @@ end
 --- abre uma area do menu (usado tambem pelo dashboard NEON GRID)
 function S.open(id)
   if id == "store" then App.push("sections")
-  elseif id == "library" then App.push("library")
+  elseif id == "esthemes" or id == "theme_store" then App.push("esthemes", { from = "menu" })
   elseif id == "categories" then App.push("categories")
   elseif id == "installed" then App.push("store", { mine = true })
   elseif id == "favorites" then App.push("store", { favs = true })

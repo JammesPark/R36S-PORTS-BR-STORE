@@ -48,9 +48,12 @@ local function flag(id, x, y, w, h)
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").language(self,I18N,flag) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").language(self,I18N,flag) end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").language(self,I18N,flag) end
   if not self.first then G.header(L("Idioma")) end
   local top = self.first and 60 or 70
-  G.text(T.f.pix16, "SELECT LANGUAGE", 0, top, T.c.accent, "center", T.W)
+  G.text(T.f.pix16, self.first and "SELECT LANGUAGE" or L("SELECT LANGUAGE"), 0, top, T.c.accent, "center", T.W)
   if not self.first then
     G.text(T.f.small, L("Escolha o idioma do R36SPORTSBR STORE. A mudança vale na hora."), 0, top + 28, T.c.dim, "center", T.W)
   end

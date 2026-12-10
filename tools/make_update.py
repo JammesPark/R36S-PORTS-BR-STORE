@@ -31,7 +31,7 @@ import hashlib, json, os, re, sys, zipfile, datetime, argparse, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCHER = "R36S PORTS BR STORE.sh"
 APP = "r36sportsbrstore"
-PROTECTED = {"conf", "tmp", "logs", "gravacoes", "update", "backups", "bios", "bios_url.txt", "catalog.json",
+PROTECTED = {"conf", "tmp", "logs", "gravacoes", "update", "backups", "bios", "bios_url.txt", "senhas.txt", "catalog.json",
              "catalog_url.txt", "update_url.txt", "stats_url.txt", "log.txt", "themes_url.txt", "es_themes_url.txt", "runtimes_url.txt"}
 
 
@@ -59,11 +59,11 @@ def hub_files(ports):
     for d, dirs, files in os.walk(base):
         rel_d = os.path.relpath(d, ports).replace(os.sep, "/")
         if rel_d == APP:
-            dirs[:] = [x for x in dirs if x not in PROTECTED and not x.startswith("libs.")]
+            dirs[:] = [x for x in dirs if x.lower() not in PROTECTED and not x.lower().startswith("libs.")]
         for f in files:
             rel = rel_d + "/" + f
             top = rel.split("/")[1]
-            if top in PROTECTED:
+            if top.lower() in PROTECTED or top.lower().startswith("libs."):
                 continue
             if os.path.islink(os.path.join(d, f)):
                 sys.exit("link simbolico nao permitido: " + rel)
@@ -75,7 +75,7 @@ def manifest(ports, files, kind, vmin=None, vmax=None, desc="", changes=None, fi
     num, lab = version()
     m = {
         "format": 1,
-        "name": "R36SPORTSBR STORE",
+        "name": "R36S PORTS BR STORE",
         "type": kind,
         "version": num,
         "version_label": lab,

@@ -1,5 +1,5 @@
 -- =============================================================================
---  Wi-Fi pelo gerenciador de rede do proprio firmware: NetworkManager (nmcli).
+--  Wi-Fi pelo gerenciador nativo: IWD no ArchR; NetworkManager nos demais.
 --  O dArkOSRE usa NetworkManager + wpa_supplicant (o "Wifi Toggle" do sistema
 --  instala os pacotes network-manager e wpasupplicant e usa nmcli/rfkill).
 --  Este modulo NAO e um segundo gerenciador: so pede ao NetworkManager.
@@ -16,6 +16,7 @@
 local U = require("lib.util")
 
 local W = {}
+local ArchR = require("core.wifi_archr")
 
 W.SUDO = false          -- passa a usar "sudo -n" se o NetworkManager negar permissao
 
@@ -82,7 +83,7 @@ function W.status()
   end
   st.nmcli = true
   local out, code = nmrun("-t -f RUNNING general status")
-  st.nm_running = code == 0 and U.trim(out):lower():find("running", 1, true) ~= nil
+  st.nm_running = code == 0 and U.trim(out):lower() == "running"
   out = nmrun("radio wifi")
   local r = U.trim(out):lower()
   if r == "enabled" then st.radio = true elseif r == "disabled" then st.radio = false end
@@ -267,9 +268,25 @@ function W.forget(uuid)
   return code == 0, U.trim(out)
 end
 
-function W.radio(on)
-  local out, code = nmrun("radio wifi " .. (on and "on" or "off"))
-  return code == 0, U.trim(out)
+-- Preserve the existing NetworkManager implementation and API.
+local nm_impl={}
+for _,name in ipairs({"status","scan","saved","connect","reconnect","disconnect","forget"}) do nm_impl[name]=W[name] end
+function W.backend()
+  if ArchR.available() then return "archr" end
+  if U.exec_ok("command -v nmcli >/dev/null 2>&1") then return "nmcli" end
+  return nil
 end
-
+function W.status()
+  local backend=W.backend()
+  if backend=="archr" then return ArchR.status() end
+  local st=nm_impl.status()
+  st.backend=backend;st.available=st.nmcli==true;st.running=st.nm_running
+  return st
+end
+for _,name in ipairs({"scan","saved","connect","reconnect","disconnect","forget"}) do
+  W[name]=function(...)
+    if W.backend()=="archr" then return ArchR[name](...) end
+    return nm_impl[name](...)
+  end
+end
 return W

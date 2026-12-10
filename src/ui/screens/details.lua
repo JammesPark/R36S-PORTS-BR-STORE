@@ -10,6 +10,7 @@ local Covers = require("core.covers")
 local Manifest = require("core.manifest")
 local Catalog = require("core.catalog")
 local Favorites = require("core.favorites")
+local Ratings = require("core.ratings")
 local Downloads = require("core.downloads")
 local Cats = require("core.categories")
 local Icons = require("ui.icons")
@@ -25,6 +26,8 @@ function S:enter(params)
   Manifest.rescan()
   self.port = params.port
   self.btn = 1
+  self.nbtn = 1
+  self.rating_focus = nil
   self.scroll = 0
   self:layout()
 end
@@ -32,7 +35,7 @@ end
 function S:on_catalog()
   -- o catalogo pode ter sido atualizado: pega a versao nova do mesmo port
   local p = Catalog.by_id[self.port.id]
-  if p then self.port = p end
+  if p and not self.port.mine_card then self.port = p end
   self:layout()
 end
 
@@ -98,14 +101,17 @@ function S:layout()
   else
     item(L("Espaço ocupado"), L("não instalado (calculado após a instalação)"))
   end
-  if (p.origin or "") ~= "" then
-    item(L("Origem"), p.origin .. (((p.archive_id or "") ~= "") and (" (" .. p.archive_id .. ")") or ""))
+  if st ~= "none" and not p.builtin then
+    item(L("Pasta de ports"), Manifest.installed_dir(p))
+    local rec = Manifest.record_at(p.mine_record_id or p.id,Manifest.installed_dir(p))
+    local _, by = Manifest.found(p)
+    if by == "hub" and rec and rec.date and rec.ports_dir == Manifest.installed_dir(p) then item(L("Data de instalação"), rec.date) end
   end
   if (p.file_type or "") ~= "" then item(L("Formato do arquivo"), p.file_type) end
   if p.notes ~= "" then
     LN[#LN + 1] = { t = "" }
     head(L("OBSERVAÇÕES"))
-    para(p.notes)
+    para(Catalog.text(p, "notes"))
   end
   self.lines = LN
   -- NEON GRID: descricao e observacoes (as informacoes ficam na grade ao lado)
@@ -121,14 +127,26 @@ function S:layout()
   if p.notes ~= "" then
     NL[#NL + 1] = { t = "" }
     NL[#NL + 1] = { t = L("OBSERVAÇÕES"), h = true }
-    npara(p.notes)
+    npara(Catalog.text(p, "notes"))
   end
-  if neon() then
+  if st ~= "none" and not p.builtin then
+    NL[#NL + 1] = { t = "" }
+    NL[#NL + 1] = { t = L("INFORMAÇÕES"), h = true }
+    npara(L("Pasta de ports") .. ": " .. Manifest.installed_dir(p))
+    local card = Manifest.location_label(p)
+    if card then npara(card) end
+    if self.disk then npara(L("Espaço ocupado") .. ": " .. U.format_bytes(self.disk.bytes) .. " (" .. self.disk.files .. L(" arquivos)")) end
+    local rec = Manifest.record_at(p.mine_record_id or p.id,Manifest.installed_dir(p))
+    local _, by = Manifest.found(p)
+    if by == "hub" and rec and rec.date and rec.ports_dir == Manifest.installed_dir(p) then npara(L("Data de instalação") .. ": " .. rec.date) end
+  end
+  if neon() and not (T.style and (T.style.layout=="aurora" or T.style.layout=="metro360" or T.style.layout=="rebel" or T.style.layout=="frame")) then
     LN = NL
     self.lines = NL
   end
   self.lh = T.f.body:getHeight() * T.f.body:getLineHeight()
   self.max_lines = math.floor(((neon() and NH or DH) - 20) / self.lh)
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360" or T.style.layout=="rebel" or T.style.layout=="frame") then self.max_lines=math.max(1,math.floor(192/self.lh)) end
   self.scroll = U.clamp(self.scroll, 0, math.max(0, #self.lines - self.max_lines))
 end
 
@@ -137,6 +155,7 @@ function S:classic_buttons()
   local label, enabled = self:primary()
   local list = { { id = "primary", label = label, enabled = enabled } }
   if App.port_script(self.port) then list[#list + 1] = { id = "start", label = L("INICIAR"), enabled = true } end
+  if self.port.mine_card and App.status(self.port)~="none" then list[#list+1]={id="remove",label=L("REMOVER"),enabled=true} end
   list[#list + 1] = { id = "back", label = "VOLTAR", enabled = true }
   return list
 end
@@ -153,7 +172,71 @@ function S:primary()
   return L("INSTALAR"), true
 end
 
+-- Avaliacao local integrada: o foco fica a esquerda dos botoes de acao.
+function S:can_rate()
+  return self.port and not self.port.builtin and not self.port.is_local
+end
+
+function S:draw_rating(x,y,w)
+  if not self:can_rate() then return 0 end
+  local source=Catalog.catalog_source()
+  local vote=Ratings.get(self.port,source)
+  local counts=Ratings.counts(self.port,source)
+  G.text_fit(T.f.small,L("Avaliação local"),x,y,w,T.c.dim)
+  local bw=math.floor((w-6)/2)
+  for i=1,2 do
+    local key=i==1 and "up" or "down"
+    local col=i==1 and T.c.green or T.c.red
+    local bx=x+(i-1)*(bw+6)
+    local by=y+17
+    local focused=self.rating_focus==i
+    if vote==key then G.rect(bx,by,bw,30,col,5,.18) end
+    G.frame(bx,by,bw,30,focused and T.c.accent or (vote==key and col or T.c.line),5,focused and 2 or 1)
+    G.color(col)
+    local ax,ay=bx+10,by+8
+    local lg=love.graphics
+    lg.setLineWidth(2)
+    if i==1 then lg.line(ax,ay+13,ax+7,ay,ax+14,ay+13,ax,ay+13)
+    else lg.line(ax,ay,ax+14,ay,ax+7,ay+13,ax,ay) end
+    lg.setLineWidth(1)
+    G.text_fit(T.f.bodyb,tostring(counts[key]),bx+30,by+5,bw-34,col)
+  end
+  return 51
+end
+
+function S:rating_action(act)
+  if not self:can_rate() then self.rating_focus=nil;return false end
+  if self.rating_focus then
+    if act=="left" then self.rating_focus=1;return true end
+    if act=="right" then
+      if self.rating_focus==1 then self.rating_focus=2
+      else self.rating_focus=nil end
+      return true
+    end
+    if act=="a" then
+      local key=self.rating_focus==1 and "up" or "down"
+      local ok,now=Ratings.set(self.port,key,Catalog.catalog_source())
+      App.toast(not ok and L("Falha ao salvar avaliação.") or
+        (now and L("Avaliação salva neste console.") or L("Avaliação removida.")),ok and "info" or "warn")
+      return true
+    end
+    if act=="up" or act=="down" or act=="l1" or act=="r1" then
+      self.rating_focus=nil -- mantem rolagem de descricao
+      return false
+    end
+    if act=="b" then self.rating_focus=nil;return true end
+    return false
+  end
+  local index=neon() and (self.nbtn or 1) or (self.btn or 1)
+  if act=="left" and index==1 then self.rating_focus=2;return true end
+  return false
+end
+
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").details(self) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").details(self) end
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").details(self) end
+  Covers.focus_view(self,tostring(self.port and self.port.id or "details"),self.port)
   if neon() then return self:draw_neon() end
   local p = self.port
   G.header(L("Detalhes do port"))
@@ -228,24 +311,26 @@ function S:draw()
 
   -- aviso de arquivos do jogo
   local by = DY + DH + 12
-  local ry = 334
+  local rating_h=self:draw_rating(20,328,200)
+  local ry = rating_h>0 and 386 or 334
   if self.compat then
     local r = self.compat
     local col = T.c[Compat.COLOR[r.status]] or T.c.dim
     local label = Compat.LABEL[r.status]
     local tw = T.f.pix8:getWidth(I18N.tr(label)) + 12
-    G.tag(label, 20 + (200 - tw) / 2, 330, col, T.c.bg0)
-    ry = 356
+    G.tag(label, 20 + (200 - tw) / 2, rating_h>0 and 382 or 330, col, T.c.bg0)
+    ry = rating_h>0 and 410 or 356
   end
   if p.requires_files then
-    G.rect(20, ry, 200, 46, T.c.yellow, 6, 0.14)
-    G.frame(20, ry, 200, 46, T.c.yellow, 6)
-    G.text(T.f.small, L("Requer arquivos do\njogo original"), 30, ry + 6, T.c.yellow)
+    local rh=rating_h>0 and 32 or 46
+    G.rect(20, ry, 200, rh, T.c.yellow, 6, 0.14)
+    G.frame(20, ry, 200, rh, T.c.yellow, 6)
+    G.text(T.f.small, L("Requer arquivos do\njogo original"), 30, ry + 2, T.c.yellow)
   end
 
   -- botoes
   local buttons = self:classic_buttons()
-  local widths = #buttons == 3 and { 150, 128, 88 } or { 230, 146 }
+  local widths = #buttons == 4 and { 92, 92, 92, 80 } or (#buttons == 3 and { 150, 128, 88 } or { 230, 146 })
   -- texto: fonte grande quando todos cabem; senao a pixelada menor em todos
   local f = T.f.pix16
   for i, b in ipairs(buttons) do
@@ -254,7 +339,7 @@ function S:draw()
   local bx = DX
   for i, b in ipairs(buttons) do
     local w = widths[i]
-    local on = i == self.btn
+    local on = not self.rating_focus and i == self.btn
     local c = (not b.enabled) and T.c.faint or (b.id == "back" and T.c.accent2 or T.c.accent)
     local ty = by + math.floor((40 - f:getHeight()) / 2)
     if on then
@@ -273,12 +358,14 @@ function S:draw()
     or (App.status(p) ~= "none" and (L("Instalado em: ") .. (detected or Manifest.installed_dir(p))))
     or (p.download_url:match("^https?://") and L("Destino: escolher SD1 ou SD2 ao baixar")
     or L("O link de download deste port ainda não foi cadastrado."))
+  if p.mine_source then info=p.mine_source.." • "..(detected or "") end
   G.text_fit(T.f.small, info, DX, by + 48, DW, T.c.faint)
 
   if Favorites.is(p) then
     Icons.draw("generic", 20 + 200 - 30, 62, T.c.yellow, 1)
   end
-  local hs = { { "a", L("Confirmar") }, { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") }, { "x", L("Avaliar") } }
+  local hs = { { "a", self.rating_focus and L("Votar") or L("Confirmar") }, { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") } }
+  if p.mine_card then hs[#hs+1]={"x",L("Desinstalar")} end
   if self.compat then hs[#hs + 1] = { "y", L("Compatibilidade") } end
   hs[#hs + 1] = { "b", L("Voltar") }
   hs[#hs + 1] = { "dpad", L("Rolar / escolher") }
@@ -371,9 +458,11 @@ function S:draw_neon()
   end
   -- coluna da capa: origem e aviso de arquivos do jogo
   local ly = cy + ch + 12
+  local rating_h=self:draw_rating(cx,ly,cw)
+  ly=ly+rating_h+(rating_h>0 and 4 or 0)
   local found, by = Manifest.found(p)
   if found then
-    G.text_fit(T.f.small, by == "hub" and L("Instalado pelo hub") or L("Encontrado no console"), cx, ly, cw, T.c.green)
+    G.text_fit(T.f.small, p.mine_source or (by == "hub" and L("Instalado pelo hub") or L("Encontrado no console")), cx, ly, cw, T.c.green)
     ly = ly + 16
   end
   if p.requires_files then
@@ -388,7 +477,7 @@ function S:draw_neon()
   local gap = 8
   local bw = (T.W - 32 - gap * (#btns - 1)) / #btns
   for i, b in ipairs(btns) do
-    local on = i == self.nbtn
+    local on = not self.rating_focus and i == self.nbtn
     local c = (not b.enabled) and T.c.faint or (b.danger and T.c.red or T.c.accent)
     if on then
       G.rect(bx - 2, by2 - 2, bw + 4, 42, c, 9, App.animations() and App.pulse(0.35, 0.15, 4) or 0.4)
@@ -401,10 +490,10 @@ function S:draw_neon()
     end
     bx = bx + bw + gap
   end
-  local hs = { { "dpad", L("Escolher / rolar") }, { "a", L("Confirmar") } }
+  local hs = { { "dpad", L("Escolher / rolar") }, { "a", self.rating_focus and L("Votar") or L("Confirmar") } }
   if self.compat then hs[#hs + 1] = { "y", L("Compatibilidade") } end
   hs[#hs + 1] = { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") }
-  hs[#hs + 1] = { "x", L("Avaliar") }
+  if p.mine_card then hs[#hs + 1] = { "x", L("Desinstalar") } end
   hs[#hs + 1] = { "b", L("Voltar") }
   G.hints(hs)
 end
@@ -436,8 +525,10 @@ end
 
 function S:action(act)
   if act == "x" and self.port and not self.port.builtin then
-    App.push("rating", { port = self.port }); return
+    if self.port.mine_card and App.status(self.port)~="none" then App.ask_uninstall(self.port);return end
+    return
   end
+  if self:rating_action(act) then return end
   if neon() and self:neon_action(act) then return end
   if neon() and act == "a" then self.btn = 1 end
   if act == "select" then
@@ -459,6 +550,7 @@ function S:action(act)
     local cur = cb[self.btn]
     if cur and cur.id == "back" then App.pop(); return end
     if cur and cur.id == "start" then App.launch_port(self.port); return end
+    if cur and cur.id == "remove" then App.ask_uninstall(self.port);return end
     local _, enabled = self:primary()
     if not enabled and Downloads.pending(self.port.id) then
       App.toast(self.port.name .. L(" já está na Central de Downloads."), "info")

@@ -1,5 +1,5 @@
--- Top 5 de downloads do catalogo selecionado.
--- Lira e R36SPORTSBR tem consultas e caches separados; nunca usa catalog=all.
+-- Ranking ampliado, Top 5 reservado para a tela inicial.
+-- Somente catalogo proprio.
 local L = require("lib.i18n").L
 local T = require("ui.theme")
 local G = require("ui.gfx")
@@ -7,6 +7,7 @@ local Catalog = require("core.catalog")
 local Stats = require("core.download_stats")
 
 local S = {}
+local Page = require("core.ranking_page")
 local ROW_Y, ROW_H, ROW_GAP = 73, 66, 6
 
 local function source()
@@ -34,16 +35,19 @@ end
 function S:draw()
   local catalog = self.source or source()
   local list = Stats.get_top(catalog) or {}
+  self.sel=Page.clamp(self.sel,#list)
+  if T.style and T.style.layout=="frame" then return require("ui.frame_pages").ranking(self,list,catalog,Catalog,Page) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_pages").ranking(self,list,catalog,Catalog,Page) end
   -- Force tem cabeçalho próprio em ui.force_ranking. Não sobrepor dois
   -- títulos ("Top Downloads" e "Central de Conteúdo") no mesmo lugar.
   if T.style.layout == "force" and #list > 0 then
     require("ui.force_ranking").draw(self, list, catalog)
-    G.hints({ { "dpad", L("Navegar") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
+    G.hints({ { "dpad", L("Navegar") }, { "l1", "" }, { "r1", L("Página") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
     return
   end
 
-  G.header(L("Top Downloads"), Catalog.catalog_source_label())
-  G.text_fit(T.f.small, L("Ranking exclusivo do catalogo selecionado"),
+  G.header(L("Top Downloads"))
+  G.text_fit(T.f.small, L("Ranking de downloads") .. "  •  " .. tostring(self.sel) .. "/" .. tostring(#list),
     18, 48, T.W - 36, T.c.dim)
 
   if #list == 0 then
@@ -56,12 +60,13 @@ function S:draw()
     return
   end
 
-  for i = 1, math.min(5, #list) do
+  local first=Page.first(self.sel,#list)
+  for i = first, math.min(first+Page.VISIBLE-1, #list) do
     local item = list[i]
     -- O servidor e o cache ja validam a fonte; protege tambem contra dados antigos.
     if item.catalog == catalog then
       local p = Catalog.by_id[item.port_id]
-      local y = ROW_Y + (i - 1) * (ROW_H + ROW_GAP)
+      local y = ROW_Y + (i - first) * (ROW_H + ROW_GAP)
       local on = (i == self.sel)
       local accent = i == 1 and T.c.yellow or T.c.accent
       G.panel(14, y, T.W - 28, ROW_H, {
@@ -84,16 +89,19 @@ function S:draw()
         T.W - 108, y + 39, T.c.dim, "right", 74)
     end
   end
-  G.hints({ { "dpad", L("Navegar") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
+  G.hints({ { "dpad", L("Navegar") }, { "l1", "" }, { "r1", L("Página") }, { "a", L("Detalhes") }, { "b", L("Voltar") } })
 end
 
 function S:action(act)
   local list = Stats.get_top(self.source or source()) or {}
-  local n = math.min(5, #list)
+  local n = #list
+  self.sel=Page.clamp(self.sel,n)
   if act == "up" then
     self.sel = math.max(1, self.sel - 1)
   elseif act == "down" then
     self.sel = math.min(math.max(1, n), self.sel + 1)
+  elseif act == "l1" then self.sel=Page.clamp(self.sel-Page.VISIBLE,n)
+  elseif act == "r1" then self.sel=Page.clamp(self.sel+Page.VISIBLE,n)
   elseif act == "a" and n > 0 then
     local item = list[self.sel]
     local p = item and item.catalog == (self.source or source())

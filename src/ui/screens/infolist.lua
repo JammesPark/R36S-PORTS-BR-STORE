@@ -31,6 +31,8 @@ local function row_h() return math.max(42, G.step(T.f.body, 22) + G.step(T.f.sma
 function S:visible() return math.max(1, math.floor((BOTTOM - TOP) / row_h())) end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").infolist(self,row_h()) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").infolist(self,row_h()) end
   G.header(self.p.title or "", self.p.sub and (type(self.p.sub) == "function" and self.p.sub(self) or self.p.sub) or nil)
   local rh = row_h()
   if self.loading then

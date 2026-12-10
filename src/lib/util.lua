@@ -46,9 +46,9 @@ end
 function U.write_file(path, data)
   local f = io.open(path, "wb")
   if not f then return false end
-  f:write(data)
-  f:close()
-  return true
+  local written = f:write(data)
+  local closed = f:close()
+  return written ~= nil and written ~= false and closed ~= nil and closed ~= false
 end
 
 function U.file_size(path)

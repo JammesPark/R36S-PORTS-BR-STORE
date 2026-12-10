@@ -258,7 +258,7 @@ function Stats.update(_dt)
       Stats.top_requested[source] = false
       Stats.top_inflight = source
       Stats.busy = true
-      Stats.requests:push({ kind = "top", url = base .. "/v1/top?catalog=" .. source })
+      Stats.requests:push({ kind = "top", url = source == "r36sbr" and "https://r36sportsbr-experimental-ranking.james-spanico.workers.dev/v1/top" or base .. "/v1/top?catalog=" .. source })
     end
   end
 end

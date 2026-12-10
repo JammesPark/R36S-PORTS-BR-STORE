@@ -4,7 +4,8 @@
 -- SEM vitrine "Em destaque": a tela possui somente carrossel vertical real,
 -- Top 5 real, 6 atalhos e rodape. Nao altera nenhum outro layout.
 -- =============================================================================
-local L=require("lib.i18n").L
+local I18N=require("lib.i18n")
+local L=I18N.L
 local T=require("ui.theme")
 local G=require("ui.gfx")
 local C=require("config")
@@ -18,6 +19,9 @@ local lg=love.graphics
 local M={}
 local TEMPLATE={id=nil,image=nil,tiles=nil,quads=nil,stamp=nil}
 local function draw_template()
+  -- Os PNGs aprovados contem legendas em portugues. Para outros idiomas,
+  -- desenha o mesmo layout dinamicamente; nenhum texto fica preso ao PNG.
+  if I18N.lang ~= "pt-BR" then return false end
   local Themes=require("core.themes")
   local id=Themes.current
   local theme=Themes.by_id and Themes.by_id[id]
@@ -57,23 +61,23 @@ local function draw_template()
   return false
 end
 local LINK={
-  {id="installed",label=L("Meus Ports"),icon="set_myports"},
-  {id="favorites",label=L("Favoritos"),icon="force_star"},
-  {id="downloads",label=L("Downloads"),icon="download"},
+  {id="esthemes",label="Loja de Temas",icon="set_appearance"},
+  {id="favorites",label="Favoritos",icon="force_star"},
+  {id="downloads",label="Downloads",icon="download"},
 }
 local TILE={
-  {id="store",label=L("Central de Conteúdo"),icon="set_store"},
-  {id="library",label=L("Biblioteca"),icon="games"},
-  {id="categories",label=L("Categorias"),icon="set_grid"},
-  {id="settings",label=L("Configurações"),icon="settings"},
-  {id="about",label=L("Sobre o Projeto"),icon="set_about"},
-  {id="exit",label=C.OS_MODE and L("Energia") or L("Sair"),icon="set_exit"},
+  {id="store",label="Central de Conteúdo",icon="set_store"},
+  {id="installed",label="Meus Ports",icon="set_myports"},
+  {id="categories",label="Categorias",icon="set_grid"},
+  {id="settings",label="Configurações",icon="settings"},
+  {id="about",label="Sobre o Projeto",icon="set_about"},
+  {id="exit",label=C.OS_MODE and "Energia" or "Sair",icon="set_exit"},
 }
 local function hex(s) return T.parse_hex(s) end
 local function skin()
   if require("core.themes").current=="forcesith" then
     return {
-      name="SITH", bg=hex("#090609"), header=hex("#0F090E"), side1=hex("#42101E"),
+      name="DARK", bg=hex("#090609"), header=hex("#0F090E"), side1=hex("#42101E"),
       side2=hex("#180810"), side3=hex("#340A1B"), sideedge=hex("#9F2841"),
       rank1=hex("#40101F"), rank2=hex("#160811"), rankedge=hex("#92263D"),
       tile1=hex("#3B1020"), tile2=hex("#1E0A13"), tileedge=hex("#8C2B41"),
@@ -86,7 +90,7 @@ local function skin()
     }
   end
   return {
-    name="JEDI", bg=hex("#081522"), header=hex("#071827"), side1=hex("#1D3B55"),
+    name="LIGHT", bg=hex("#081522"), header=hex("#071827"), side1=hex("#1D3B55"),
     side2=hex("#0D1B2C"), side3=hex("#133049"), sideedge=hex("#386688"),
     rank1=hex("#1B3951"), rank2=hex("#0C1E30"), rankedge=hex("#376D92"),
     tile1=hex("#1C3951"), tile2=hex("#112439"), tileedge=hex("#365E7A"),
@@ -142,6 +146,7 @@ local function panel(x,y,w,h,a,b,edge,selected,P,rad)
 end
 local function txt(s,x,y,px,c,bold,maxw)
   local f=font(px,bold)
+  s=I18N.tr(s)
   if maxw then G.text_fit(f,s,x,y,maxw,c)
   else G.text(f,s,x,y,c) end
 end
@@ -213,11 +218,9 @@ local function head(S,self,P,templ)
   -- A marca horizontal 3,36:1 e desenhada inteira, incluindo BR/bandeira.
   -- O texto inicia somente apos o comprimento REAL calculado da imagem.
   local tx=math.max(196,14+(lw or 0)+32)
-  txt("R36S PORTS BR STORE HUB",tx,11,10,P.text,true,263)
-  local Themes=require("core.themes")
-  local def=Themes.by_id and Themes.by_id[Themes.current]
-  local version=def and def.version or ""
-  txt(P.name.." EDITION · v"..version,tx,27,9,P.label,true,225)
+  txt("R36S PORTS BR STORE",tx,11,10,P.text,true,263)
+  -- Exibe a versao da STORE, nao a revisao do tema.
+  txt(P.name.." EDITION · v"..C.VERSION_NUM,tx,27,9,P.label,true,math.min(275,508-tx))
   local clock=Clock.time()
   txt(clock,519,16,11,P.text,true,50)
   local _,c,off=S.wifi_state()
@@ -261,14 +264,14 @@ local function recent_slide(self,P)
   else
     gradient(x,y,w,h,P.side1,P.poster)
     if self.fn_tab=="breve" then
-      txt("SEM ANÚNCIOS",x+12,y+83,14,P.text,true,139)
+      txt(L("SEM ANÚNCIOS"),x+12,y+83,14,P.text,true,139)
       txt("EM BREVE",x+12,y+102,14,P.text,true,139)
       txt("Quando houver ports",x+12,y+159,10,P.subtle,false,139)
-      txt("anunciados, aparecerão aqui",x+12,y+173,9,P.subtle,false,139)
+      txt(L("anunciados, aparecerão aqui"),x+12,y+173,9,P.subtle,false,139)
     else
-      txt("SEM NOVOS",x+12,y+89,14,P.text,true,139)
+      txt(L("SEM NOVOS"),x+12,y+89,14,P.text,true,139)
       txt("Novos ports datados",x+12,y+159,10,P.subtle,false,139)
-      txt("aparecerão aqui",x+12,y+173,10,P.subtle,false,139)
+      txt(L("aparecerão aqui"),x+12,y+173,10,P.subtle,false,139)
     end
   end
   G.unclip()
@@ -291,7 +294,7 @@ local function force_star(x,y,c)
 end
 local function shortcuts(self,P,templ)
   -- V6: 9 px acima, espaçamento equilibrado; Downloads termina acima da borda.
-  if not templ then txt(L("ATALHOS"),26,325,11,P.text,true) end
+  if not templ then txt(L("ATALHOS"),26,325,11,P.text,true,160) end
   for i,it in ipairs(LINK) do
     local x,y,w,h=26,346+(i-1)*27,160,23
     local on=self.fn_zone=="links" and self.fn_link==i
@@ -299,7 +302,7 @@ local function shortcuts(self,P,templ)
     if on or not templ then
       if it.id=="favorites" then force_star(x+6,y+4,P.accent)
       else Icons.draw(it.icon,x+6,y+4,P.accent,15/24) end
-      txt(it.label,x+32,y+5,10,on and P.text or P.subtle,true,123)
+      txt(L(it.label),x+32,y+5,10,on and P.text or P.subtle,true,123)
     end
   end
 end
@@ -337,23 +340,14 @@ local function cover(p,x,y,w,h,P)
     txt("—",x+27,y+28,20,P.faint,true)
     return
   end
-  local image=Covers.get(p)
-  if image then
-    local iw,ih=image:getDimensions()
-    local scale=math.max(w/iw,h/ih)
-    G.clip(x,y,w,h)
-    color(hex("#FFFFFF"))
-    lg.draw(image,x+(w-iw*scale)/2,y+(h-ih*scale)/2,0,scale,scale)
-    G.unclip()
-  else
-    gradient(x,y,w,h,P.side1,P.poster)
-    Icons.draw("games",x+18,y+24,P.label,40/24)
-  end
+  require("ui.aurora_case").draw(p,x+w/2,y+h,w,h,-0.45,function(_,xx,yy,ww,hh)
+    Icons.draw("games",xx+ww/2-12,yy+hh/2-12,P.label,1)
+  end,false,false)
 end
 local function top(self,P,templ)
   if not templ then
     panel(208,242,418,188,P.rank1,P.rank2,P.rankedge,false,P,11)
-    txt("TOP 5 DOWNLOADS",221,253,11,P.text,true)
+    txt(L("TOP 5 DOWNLOADS"),221,253,11,P.text,true,302)
     txt(L("5 CAPAS · 1 LINHA"),534,253,9,P.subtle,false,85)
   end
   local ranked=Stats.get_top(Catalog.catalog_source()) or {}
@@ -400,7 +394,7 @@ local function tiles(self,P,templ)
         P.tileedge,selected,P,8)
       Icons.draw(item.icon,x+11,y+12,selected and P.text or P.label,24/24)
       txt("↗",x+112,y+7,13,selected and P.label or P.faint,true,20)
-      local upper=string.upper(tostring(item.label))
+      local upper=I18N.upper(L(item.label))
       local f=font(11,true)
       local rows=wrap_text(upper,f,108,2)
       for k=1,#rows do
@@ -410,21 +404,19 @@ local function tiles(self,P,templ)
   end
 end
 local function footer(P,templ)
-  if templ then return end
+  -- Sobrescreve tambem os botoes incorporados ao PNG dos temas.
   G.rect(0,446,640,34,P.footer)
   G.rect(0,446,640,1,P.sideedge)
   local segments={
-    {x=18,w=18,key="A",text=L("Selecionar")},
-    {x=107,w=32,key="← →",text=L("Carrossel")},
-    {x=204,w=34,key="L1/R1",text=L("Navegar")},
+    {x=18,key="a",text=L("Selecionar")},
+    {x=118,key="dpad",text=L("Carrossel")},
+    {x=218,key="l1/r1",text=L("Navegar")},
   }
   for _,b in ipairs(segments) do
-    G.rect(b.x,457,b.w,17,P.accent,3)
-    G.frame(b.x,457,b.w,17,P.label,3,1)
-    txt(b.key,b.x+3,459,9,P.text,true,b.w-4)
-    txt(b.text,b.x+b.w+6,460,10,P.subtle,false)
+    local w=G.button_icon(b.key,b.x,457)
+    txt(b.text,b.x+w+6,460,10,P.subtle,false,95)
   end
-  txt(P.name.." · R36S PORTS BR STORE HUB",474,460,9,P.faint,false,160)
+  txt(P.name.." · R36S PORTS BR STORE",474,460,9,P.faint,false,160)
 end
 function M.draw(S,self)
   M.update(S,self,0)
@@ -445,8 +437,8 @@ local function show_recent(self)
     App.push("details",{port=item.port})
   else
     App.toast(self.fn_tab=="breve" and
-      "Ainda não existem ports anunciados." or
-      "Nenhum port novo com data cadastrada.", "info")
+      L("Ainda não existem ports anunciados.") or
+      L("Nenhum port novo com data cadastrada."), "info")
   end
 end
 local function show_top(self)

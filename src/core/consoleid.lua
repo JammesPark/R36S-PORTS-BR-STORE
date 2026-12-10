@@ -136,7 +136,7 @@ function M.classify(info)
 
   -- quantos dados basicos foram lidos (qualidade da coleta)
   local got = 0
-  for _, v in ipairs({ info.soc, info.cores, info.mem_kb, res, info.panel_sha1, info.model }) do if v then got = got + 1 end end
+  for _, v in pairs({ info.soc, info.cores, info.mem_kb, res, info.panel_sha1, info.model }) do if v then got = got + 1 end end
   r.data_quality = got
 
   if not info.dt and not info.cores then
@@ -211,17 +211,21 @@ end
 --- placa na Device Tree / "Hardware" do /proc/cpuinfo com a base de placas.
 --- Devolve { name, board, kind, known } ou nil se nada foi lido. Igual ao
 --- Analisador: depende do DTB escolhido na instalacao do sistema.
-function M.quick_detect(model, hardware)
+function M.quick_detect(model, hardware, compatible)
   model = model and U.trim(model) or nil
   hardware = hardware and U.trim(hardware) or nil
-  if (not model or model == "") and (not hardware or hardware == "") then return nil end
+  if (not model or model == "") and (not hardware or hardware == "") and (not compatible or compatible == "") then return nil end
   for _, b in ipairs(M.load_db().boards or {}) do
     local m = b.match or {}
     if m.model and (m.model == model or m.model == hardware) then
       return { name = b.name, board = b.board, kind = b.kind, known = true }
     end
   end
-  return { name = (model ~= "" and model) or hardware, kind = "unknown", known = false }
+  local models = require("core.console_models")
+  local compat = type(compatible) == "table" and table.concat(compatible, "\0") or compatible
+  local candidate = models.identify(model, compat) or models.identify(hardware, compat)
+  if candidate then return candidate end
+  return { name = (model and model ~= "" and model) or hardware or compat, kind = "unknown", known = false }
 end
 
 -- ---------------------------------------------------------------------------
@@ -259,6 +263,11 @@ function M.sections(info)
     { L("Núcleos"), info.cores and tostring(info.cores) or NA() },
     { L("Memória RAM"), M.ram_label(info.mem_kb) or NA() },
     { L("GPU"), v(info.gpu) },
+    { L("Memória RAM disponível"), info.mem_available_kb and U.format_bytes(info.mem_available_kb * 1024) or NA() },
+    { L("Swap total"), info.swap_total_kb and U.format_bytes(info.swap_total_kb * 1024) or NA() },
+    { L("Swap livre"), info.swap_free_kb and U.format_bytes(info.swap_free_kb * 1024) or NA() },
+    { L("Frequência atual (CPU 0)"), info.cpu_mhz and (info.cpu_mhz .. " MHz") or NA() },
+    { L("Frequência máxima (CPU 0)"), info.cpu_max_mhz and (info.cpu_max_mhz .. " MHz") or NA() },
   } }
   s[#s + 1] = { title = L("PLACA E COMPONENTES"), rows = {
     { L("Compatible (Device Tree)"), (info.compatible and #info.compatible > 0) and table.concat(info.compatible, ", ") or NA() },
@@ -281,6 +290,11 @@ function M.sections(info)
     { L("Espaço utilizado"), info.sd and U.format_bytes(info.sd.used) or NA() },
     { L("Espaço livre"), info.sd and U.format_bytes(info.sd.free) or NA() },
   } }
+  local temperatures = {}
+  for _, sensor in ipairs(info.temperatures or {}) do
+    if type(sensor.c) == "number" then temperatures[#temperatures+1] = { tostring(sensor.name or "?"), string.format("%.1f °C", sensor.c) } end
+  end
+  if #temperatures > 0 then s[#s+1] = { title = L("TEMPERATURAS"), rows = temperatures } end
   return s
 end
 

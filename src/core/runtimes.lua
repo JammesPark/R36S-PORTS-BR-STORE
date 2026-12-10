@@ -24,6 +24,7 @@ local ERRORS = {
   nothing_in_zip = L("O pacote não contém os runtimes que precisam ser atualizados."),
   checksum = L("Arquivo corrompido no pacote (md5 não confere): %s"),
   install_failed = L("Falha ao instalar %s. O backup foi restaurado; os runtimes antigos continuam funcionando."),
+  restore_pending = L("Falha ao restaurar os runtimes. O backup foi preservado para recuperação."),
   internal = L("Erro interno na atualização dos runtimes."),
 }
 
@@ -56,7 +57,7 @@ local function urls()
   return zip, index
 end
 
-function R.start()
+local function start(entry)
   if R.busy() then return false, L("A atualização dos runtimes já está em andamento.") end
   R.seq = R.seq + 1
   local zip, index = urls()
@@ -77,9 +78,17 @@ function R.start()
     auto_latest = C.RUNTIMES_AUTO_LATEST, api_url = C.RUNTIMES_API_URL or "",
     pm_dirs = dirs, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN,
   })
+  j.dl=entry
+  j.background=true
   R.job = j
   U.log("atualizacao de runtimes iniciada:", zip)
   return true
+end
+
+function R.start()
+  local D=require("core.downloads")
+  return D.enqueue_external({pid="portmaster-runtimes",name="PortMaster / Runtimes",section="runtimes",op=L("Atualizar runtimes"),
+    opts={screen="pmmanager",runtimes=true},cancel=R.cancel,can_cancel=function() return R.busy() and R.job.phase~="install" end},start)
 end
 
 local function speed(j, now)
@@ -92,7 +101,7 @@ local function speed(j, now)
   end
 end
 
-function R.update()
+local function update_job()
   local j = R.job
   if not j or j.finished then return end
   local err = j.thread:getError()
@@ -125,7 +134,18 @@ function R.update()
     elseif m.t == "cancelled" then
       j.finished, j.result = true, "cancelled"
     end
+    if j.dl and (m.t=="phase" or m.t=="progress") then
+      require("core.downloads").ext_progress(j.dl,j.phase=="validate" and "verify" or j.phase,j.done,j.total,j.phase=="download" and j.speed or nil,j.phase=="download" and j.eta or nil)
+    end
     m = j.out_ch:pop()
+  end
+end
+
+function R.update()
+  update_job()
+  local j=R.job
+  if j and j.dl and j.finished then
+    require("core.downloads").ext_sync(j.dl,j,j.phase=="validate" and "verify" or j.phase,j.result)
   end
 end
 
@@ -162,14 +182,11 @@ end
 --- Na abertura: conclui com seguranca uma atualizacao interrompida (ex.: bateria)
 --- Arquivo que ficou so no backup volta para libs; temporarios sao apagados.
 function R.recover()
-  local pm = R.detect_pm()
+  local pm=R.detect_pm()
   if not pm then return end
-  local libs = U.shq(pm .. "/libs")
-  os.execute("cd " .. libs .. " 2>/dev/null && { rm -rf .r36sbr_staging .porthub_staging; "
-    .. "for b in .r36sbr_backup_*; do [ -d \"$b\" ] || continue; "
-    .. "for f in \"$b\"/*; do [ -e \"$f\" ] || continue; n=$(basename \"$f\"); "
-    .. "[ -e \"$n\" ] || mv -f \"$f\" \"$n\"; done; rm -rf \"$b\"; "
-    .. "echo \"[runtimes] backup restaurado: $b\"; done; }")
+  local ok=require("core.runtime_recovery").recover(pm.."/libs",U)
+  if not ok then U.log("runtimes: recuperacao pendente; backups preservados") end
+  return ok
 end
 
 return R

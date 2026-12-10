@@ -21,7 +21,7 @@ local E = {}
 local SCRIPT = "R36S PORTS BR STORE.sh"
 local LEGACY_SCRIPT = "R36SPORTSBR STORE.sh"
 local function matches_launcher(p, script)
-  return p == "./" .. script or p == script or p:sub(-#script - 1) == "/" .. script
+  return p == "./" .. script or p == script or p == (C.PORTS_DIR or ""):gsub("/+$","") .. "/" .. script
 end
 local TAGS = {
   { "image", "./r36sportsbrstore/cover.png" },
@@ -38,11 +38,23 @@ local function esc(s)
   return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
+-- Do not replace existing metadata unless its initial backup is durable.
+local function ensure_backup(path, original)
+  local bak = path .. ".r36sbr-official.bak"
+  if (U.file_size(bak) or 0) > 0 then return true end
+  local tmp = bak .. ".tmp"
+  if not U.write_file(tmp, original) or U.read_file(tmp) ~= original then
+    os.remove(tmp); return false
+  end
+  if not os.rename(tmp, bak) then os.remove(tmp); return false end
+  return true
+end
+
 local function entry(nl)
   local t = {
     "\t<game>",
     "\t\t<path>./" .. esc(SCRIPT) .. "</path>",
-    "\t\t<name>R36SPORTSBR STORE</name>",
+    "\t\t<name>R36S PORTS BR STORE</name>",
     "\t\t<desc>" .. esc(DESC) .. "</desc>",
   }
   for _, tg in ipairs(TAGS) do t[#t + 1] = "\t\t<" .. tg[1] .. ">" .. tg[2] .. "</" .. tg[1] .. ">" end
@@ -65,6 +77,18 @@ function E.ensure()
     what = "added"
   else
     local nl = text:find("\r\n", 1, true) and "\r\n" or "\n"
+    -- Remove only byte-identical duplicate entries of our own launcher.
+    -- Distinct metadata may contain user customizations and must survive.
+    local seen, duplicate = {}, false
+    local original = text
+    text = text:gsub("<game[%s>].-</game>", function(blk)
+      local p = blk:match("<path>%s*(.-)%s*</path>")
+      if p and (matches_launcher(p, SCRIPT) or matches_launcher(p, LEGACY_SCRIPT)) then
+        if seen[blk] then duplicate = true; return "" end
+        seen[blk] = true
+      end
+      return blk
+    end)
     -- localiza o bloco <game> cujo <path> e o lancador do hub
     local s, e, block
     local pos = 1
@@ -86,11 +110,19 @@ function E.ensure()
       local gind = before:match("\n([ \t]*)$") or "\t"
       local add = {}
       for _, tg in ipairs(TAGS) do
-        if not block:find("<" .. tg[1] .. "[%s>]") and not block:find("<" .. tg[1] .. "/>") then
+        if not block:find("<" .. tg[1] .. "[%s>]") and not block:find("<" .. tg[1] .. "%s*/>") then
           add[#add + 1] = child .. "<" .. tg[1] .. ">" .. tg[2] .. "</" .. tg[1] .. ">" .. nl
         end
       end
       local nblock = block
+      -- Repair only empty image fields in our own launcher entry.
+      -- Preserve custom images and all other games.
+      for _, tg in ipairs(TAGS) do
+        local tag, value = tg[1], tg[2]
+        local replacement = "<" .. tag .. ">" .. value .. "</" .. tag .. ">"
+        nblock = nblock:gsub("<" .. tag .. ">%s*</" .. tag .. ">", replacement)
+        nblock = nblock:gsub("<" .. tag .. "%s*/>", replacement)
+      end
       local current = nblock:match("<path>%s*(.-)%s*</path>")
       if current and matches_launcher(current, LEGACY_SCRIPT) then
         nblock = nblock:gsub("<path>%s*.-%s*</path>", "<path>./" .. SCRIPT .. "</path>", 1)
@@ -98,7 +130,7 @@ function E.ensure()
       local od = "<desc>" .. esc(OLD_DESC) .. "</desc>"
       local i = nblock:find(od, 1, true)
       if i then nblock = nblock:sub(1, i - 1) .. "<desc>" .. esc(DESC) .. "</desc>" .. nblock:sub(i + #od) end
-      if #add == 0 and nblock == block then return nil end
+      if #add == 0 and nblock == block and not duplicate then return nil end
       block = nblock
       local close = block:find("</game>%s*$")
       local indent_fix = block:sub(1, close - 1):gsub("[ \t]*$", "")
@@ -118,10 +150,9 @@ function E.ensure()
       what = "added"
     end
     -- copia de seguranca (so uma vez)
-    local bak = path .. ".r36sbr.bak"
-    if not U.file_size(bak) then U.write_file(bak, text) end
+    if not ensure_backup(path, original) then return nil, "sem permissão de escrita em " .. dir end
   end
-  local tmp = path .. ".r36sbr.tmp"
+  local tmp = path .. ".r36sbr-official.tmp"
   if not U.write_file(tmp, out) then return nil, "sem permissão de escrita em " .. dir end
   local ok, err = os.rename(tmp, path)
   if not ok then os.remove(tmp); return nil, tostring(err) end
@@ -149,10 +180,9 @@ local function gamelist_path(dir) return (dir or C.PORTS_DIR) .. "/gamelist.xml"
 local function save_list(old_text, out, dir)
   local path = gamelist_path(dir)
   if old_text then
-    local bak = path .. ".r36sbr.bak"
-    if not U.file_size(bak) then U.write_file(bak, old_text) end
+    if not ensure_backup(path, old_text) then return nil, "sem permissão de escrita em " .. (dir or C.PORTS_DIR) end
   end
-  local tmp = path .. ".r36sbr.tmp"
+  local tmp = path .. ".r36sbr-official.tmp"
   if not U.write_file(tmp, out) then return nil, "sem permissão de escrita em " .. (dir or C.PORTS_DIR) end
   local ok, err = os.rename(tmp, path)
   if not ok then os.remove(tmp); return nil, tostring(err) end
@@ -214,7 +244,7 @@ local function write_entry(p, script, rel_img, dir)
     t[#t + 1] = "\t</game>"
     return table.concat(t, nl) .. nl
   end
-  local out, mode
+  local out, mode, owned_tags
   if not text or not text:find("%S") then
     out = '<?xml version="1.0"?>\n<gameList>\n' .. new_entry("\n") .. "</gameList>\n"
     mode = "added"
@@ -225,6 +255,7 @@ local function write_entry(p, script, rel_img, dir)
       local add_tags = {}
       for _, tg in ipairs(IMG_TAGS) do if not has_tag(block, tg) then add_tags[#add_tags + 1] = tg end end
       if #add_tags == 0 then return { mode = "kept", script = script } end
+      owned_tags = add_tags
       local child = block:match("\n([ \t]*)<") or "\t\t"
       local gind = text:sub(1, s - 1):match("\n([ \t]*)$") or "\t"
       local close = block:find("</game>%s*$")
@@ -247,7 +278,7 @@ local function write_entry(p, script, rel_img, dir)
   end
   local ok, err = save_list(text, out, dir)
   if not ok then return nil, err end
-  return { mode = mode, script = script, image = rel_img }
+  return { mode = mode, script = script, image = rel_img, owned_tags = owned_tags }
 end
 
 --- Coloca a capa de um port recem-instalado no gamelist.xml.
@@ -263,13 +294,16 @@ function E.add_port(p, entries, cover_file, ports_dir)
   if #scripts == 0 then return nil, "port sem script .sh" end
   local slug = U.slug(p.id or p.name or scripts[1])
   -- 1) capa do catalogo, copiada para junto do port
-  local rel, abs_img
+  local rel, abs_img, image_owned
   local ext = cover_file and img_ext(cover_file)
   if ext then
     local sub = (#folders == 1) and folders[1] or "images"
     if sub == "images" then U.exec_ok("mkdir -p " .. U.shq(dir .. "/images")) end
     abs_img = dir .. "/" .. sub .. "/" .. slug .. "-cover." .. ext
-    if not copy_file(cover_file, abs_img) then return nil, "não foi possível copiar a capa" end
+    if not U.file_size(abs_img) then
+      if not copy_file(cover_file, abs_img) then return nil, "não foi possível copiar a capa" end
+      image_owned = true
+    end
     rel = "./" .. sub .. "/" .. slug .. "-cover." .. ext
   else
     -- 2) imagem que o proprio port trouxe
@@ -286,7 +320,7 @@ function E.add_port(p, entries, cover_file, ports_dir)
     if not info then return nil, err end
     if info.mode ~= "kept" then done[#done + 1] = info end
   end
-  return { entries = done, image_file = abs_img, ports_dir = dir }
+  return { entries = done, image_file = abs_img, image_owned = image_owned, ports_dir = dir }
 end
 
 --- Desfaz o que add_port fez (na desinstalacao): remove a entrada criada pelo
@@ -309,7 +343,7 @@ function E.remove_port(info)
           changed = true
         elseif it.mode == "updated" and it.image then
           nblock = block
-          for _, tg in ipairs(IMG_TAGS) do
+          for _, tg in ipairs(it.owned_tags or {}) do
             local pat = "\n[ \t]*<" .. tg .. ">" .. esc(it.image):gsub("%p", "%%%0") .. "</" .. tg .. ">"
             nblock = nblock:gsub(pat, "")
           end
@@ -320,9 +354,26 @@ function E.remove_port(info)
         end
       end
     end
-    if changed then save_list(nil, text, info.ports_dir) end
+    if changed then
+      local ok, err = save_list(nil, text, info.ports_dir)
+      if not ok then return nil, err end
+    end
   end
-  if info.image_file and U.file_size(info.image_file) then os.remove(info.image_file) end
+  -- Conservative cleanup: only a newly created store cover, with no remaining
+  -- reference in the readable gamelist. Keep legacy and uncertain ownership.
+  if info.image_owned == true and type(info.image_file) == "string" and text then
+    local dir = info.ports_dir or C.PORTS_DIR
+    local prefix = dir .. "/"
+    local rel = info.image_file:sub(#prefix + 1)
+    if info.image_file:sub(1, #prefix) == prefix
+        and rel:match("^[^/]+/[^/]+%-cover%.%a+$")
+        and not rel:find("..", 1, true)
+        and not text:find(esc(rel), 1, true)
+        and not text:find(esc(rel:match("[^/]+$")), 1, true)
+        and not U.file_size(dir .. "/gameinfo.xml") then
+      os.remove(info.image_file)
+    end
+  end
   return changed
 end
 

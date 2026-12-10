@@ -1,8 +1,8 @@
 -- Ajusta a STORE ao painel real, mesmo quando SDL2/KMSDRM apresenta
 -- framebuffer 640x480 que o firmware estica para um painel 720x720.
--- Renderiza sempre o layout logico 640x480, sem alterar o modo do sistema.
+-- Preserva os renderizadores 640x480 e usa uma extensao nativa em paineis quadrados.
 local M = {
-  logical_w = 640, logical_h = 480,
+  logical_w = 640, logical_h = 480, base_h = 480, layout = "classic",
   width = 640, height = 480, -- superficie SDL em coordenadas LÖVE
   physical_w = 640, physical_h = 480, -- painel (Linux framebuffer/DRM)
   scale = 1, scale_x = 1, scale_y = 1,
@@ -59,7 +59,16 @@ function M.probe_physical(read, list)
   local dw,dh,dp
   local ok, connectors = pcall(list)
   if ok and type(connectors)=="table" then
-    table.sort(connectors)
+    local function priority(base)
+      if type(base)~="string" then return 3 end
+      if base:match("%-DSI%-") or base:match("%-eDP%-") or base:match("%-LVDS%-") or base:match("%-DPI%-") then return 0 end
+      return 1
+    end
+    table.sort(connectors,function(a,b)
+      local pa,pb=priority(a),priority(b)
+      if pa~=pb then return pa<pb end
+      return tostring(a)<tostring(b)
+    end)
     for _,base in ipairs(connectors) do
       if type(base)=="string" and base:match("^/sys/class/drm/card[%w%-]+$") then
         local status=(read(base.."/status") or ""):match("^%s*(%S+)")
@@ -117,12 +126,37 @@ function M.detect(graphics,window,resize_w,resize_h,read,list)
   end
   local pw,ph,p_source=M.probe_physical(read,list)
   if not pw then pw,ph,p_source=w,h,source end
-  local changed=(w~=M.width or h~=M.height or pw~=M.physical_w
+  local native_w,native_h=pw,ph
+  -- DRM often reports the native portrait panel while SDL already rotates it.
+  -- Use the surface orientation when the reciprocal aspect matches. Also
+  -- accept the desktop mode as corroboration for a lower-resolution surface.
+  -- Do not infer rotation from a mere difference in aspect (e.g. RGB30).
+  local rotated=false
+  if source~="fallback" and ((pw<ph and w>h) or (pw>ph and w<h)) then
+    local function same_aspect(a,b)
+      return math.abs(a/b - 1) <= 0.02
+    end
+    local dw,dh=pair(window and window.getDesktopDimensions)
+    local desktop_matches=dw and ((dw>dh and w>h) or (dw<dh and w<h))
+      and same_aspect(dw/dh,ph/pw)
+    if same_aspect(w/h,ph/pw) or desktop_matches then
+      pw,ph=ph,pw
+      rotated=true
+    end
+  end
+  -- The extra native region is display-only; the classic theme and recorder
+  -- retain their original 640x480 geometry.
+  local square=math.abs(pw/ph-1)<=0.04
+  local lh=square and math.floor(640*ph/pw+0.5) or 480
+  local layout=square and "square" or "classic"
+  local changed=(lh~=M.logical_h or layout~=M.layout or native_w~=M.native_w or native_h~=M.native_h or rotated~=M.rotated or w~=M.width or h~=M.height or pw~=M.physical_w
     or ph~=M.physical_h or source~=M.source or p_source~=M.physical_source)
+  M.native_w,M.native_h,M.rotated=native_w,native_h,rotated
   M.width,M.height,M.source=w,h,source
   M.physical_w,M.physical_h,M.physical_source=pw,ph,p_source
   M.detected = source~="fallback" or p_source~="fallback"
-  M.scale,M.physical_x,M.physical_y=M.fit(pw,ph)
+  M.logical_h,M.layout=lh,layout
+  M.scale,M.physical_x,M.physical_y=M.fit(pw,ph,640,lh)
   M.scale_x=M.scale*w/pw
   M.scale_y=M.scale*h/ph
   M.x=M.physical_x*w/pw
@@ -131,7 +165,7 @@ function M.detect(graphics,window,resize_w,resize_h,read,list)
 end
 
 function M.needs_canvas()
-  return math.abs(M.scale_x-1)>0.0001 or math.abs(M.scale_y-1)>0.0001
+  return M.layout=="square" or math.abs(M.scale_x-1)>0.0001 or math.abs(M.scale_y-1)>0.0001
     or math.abs(M.x)>0.0001 or math.abs(M.y)>0.0001
 end
 function M.dimensions() return M.physical_w,M.physical_h end
@@ -140,7 +174,7 @@ function M.to_logical(px,py)
   if type(px)~="number" or type(py)~="number"
       or M.scale_x<=0 or M.scale_y<=0 then return nil end
   local x,y=(px-M.x)/M.scale_x,(py-M.y)/M.scale_y
-  if x<0 or y<0 or x>=M.logical_w or y>=M.logical_h then return nil end
+  if x<0 or y<0 or x>=M.logical_w or y>=M.base_h then return nil end
   return x,y
 end
 return M

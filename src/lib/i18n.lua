@@ -7,7 +7,7 @@
 --  Nenhuma tela precisa saber qual idioma esta ativo.
 -- =============================================================================
 local utf8 = require("utf8")
-local I = { lang = "pt-BR", dicts = {}, rev = {}, rev_up = {}, keys = {}, built = false }
+local I = { lang = "pt-BR", dicts = {}, rev = {}, rev_up = {}, keys = {}, values = {}, values_up = {}, built = false }
 
 I.LANGS = {
   { id = "pt-BR", name = "Português (Brasil)", short = "PORTUGUÊS (BRASIL)", label = "Português", flag = "br" },
@@ -43,7 +43,7 @@ end
 -- maiusculas com acentos e cirilico (sem depender de ui/gfx)
 local UP = {}
 do
-  local pairs_ = { "áÁ", "àÀ", "âÂ", "ãÃ", "éÉ", "êÊ", "íÍ", "óÓ", "ôÔ", "õÕ", "úÚ", "çÇ", "üÜ", "ёЁ" }
+  local pairs_ = { "áÁ", "àÀ", "âÂ", "ãÃ", "éÉ", "êÊ", "íÍ", "óÓ", "ôÔ", "õÕ", "úÚ", "çÇ", "üÜ", "ñÑ", "ёЁ" }
   for _, p in ipairs(pairs_) do
     local lo, hi = p:match("^([%z\1-\127\194-\244][\128-\191]*)(.*)$")
     UP[lo] = hi
@@ -61,8 +61,16 @@ local function build()
   I.built = true
   for _, l in ipairs(I.LANGS) do
     if l.id ~= "pt-BR" then
-      for k, v in pairs(load_dict(l.id)) do
+      local dict = load_dict(l.id)
+      local keys, values, values_up = {}, {}, {}
+      I.values[l.id], I.values_up[l.id] = values, values_up
+      for k in pairs(dict) do keys[#keys + 1] = k end
+      table.sort(keys)
+      for _, k in ipairs(keys) do
+        local v = dict[k]
         I.keys[k] = true
+        values[v] = true
+        values_up[I.upper(v)] = true
         I.rev[v] = I.rev[v] or k
         I.rev_up[I.upper(v)] = I.rev_up[I.upper(v)] or k
       end
@@ -70,7 +78,10 @@ local function build()
   end
   for _, l in ipairs(I.LANGS) do
     if l.id ~= "pt-BR" then
-      for k in pairs(I.dicts[l.id]) do I.rev_up[I.upper(k)] = I.rev_up[I.upper(k)] or k end
+      local keys = {}
+      for k in pairs(I.dicts[l.id]) do keys[#keys + 1] = k end
+      table.sort(keys)
+      for _, k in ipairs(keys) do I.rev_up[I.upper(k)] = I.rev_up[I.upper(k)] or k end
     end
   end
 end
@@ -89,6 +100,10 @@ function I.tr(s)
   -- em portugues, um texto que ja e chave fica como esta (ex.: "Download" nao
   -- pode virar "Baixar" so porque as duas tem a mesma traducao em ingles)
   if I.lang == "pt-BR" and I.keys[s] then return s end
+  -- Um texto ja traduzido no idioma ativo nao deve ser interpretado como
+  -- traducao de outro idioma (es: "Red" = rede; en: "Red" = vermelho).
+  local values, values_up = I.values[I.lang], I.values_up[I.lang]
+  if (values and values[s]) or (values_up and values_up[s]) then return s end
   local k = I.rev[s]                           -- ja traduzido (outro idioma)
   if k then return I.lang == "pt-BR" and k or (d[k] or (I.lang == "es" and load_dict("en")[k]) or k) end
   k = I.rev_up[s]                              -- versao em MAIUSCULAS

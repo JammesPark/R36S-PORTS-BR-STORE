@@ -4,6 +4,7 @@ local T=require("ui.theme")
 local G=require("ui.gfx")
 local U=require("lib.util")
 local Themes=require("core.themes")
+local Store=require("core.theme_store")
 local lg=love.graphics
 local S={}
 local RH, GAP, TOP, VISIBLE=58,6,50,5
@@ -17,7 +18,7 @@ function S:enter()
   -- Ao abrir ou voltar da loja, o atalho permanece visivel e selecionado.
   self.sel=1
   self.scroll=0
-  self.preview,self.preview_for=nil,nil
+  self:release_preview()
 end
 function S:resume() self:enter() end
 function S:leave() self:release_preview() end
@@ -40,6 +41,9 @@ local function clamp_scroll(self)
   if self.sel>self.scroll+VISIBLE then self.scroll=self.sel-VISIBLE end
 end
 function S:draw()
+  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").themes(self,Themes,Store) end
+  if T.style and T.style.layout=="frame" then return require("ui.frame_views").themes(self,Themes,Store) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").themes(self,Themes,Store) end
   clamp_scroll(self)
   local cur=Themes.by_id and Themes.by_id[Themes.current]
   G.header(L("Temas"),L("Atual: ")..(cur and L(cur.name) or L("Tema Padrão")))
@@ -63,9 +67,11 @@ function S:draw()
       -- O selo EM USO ocupa a direita da segunda linha. Reservar a largura
       -- antes de escrever "Incluso/Instalado • versão" para impedir sobreposicao.
       local active=th.id==Themes.current
-      local sub_w=active and lw-134 or lw-66
-      G.text_fit(T.f.small,sub,lx+56,y+31,sub_w,T.c.faint)
-      if active then G.tag(L("EM USO"),lx+lw-70,y+32,T.c.green,T.c.bg0,T.f.pix8) end
+      local tag=L("EM USO")
+      local tagw=active and (T.f.pix8:getWidth(tag)+12) or 0
+      local sub_w=math.max(0,lw-66-(active and tagw+6 or 0))
+      if sub_w>12 then G.text_fit(T.f.small,sub,lx+56,y+31,sub_w,T.c.faint) end
+      if active then G.tag(tag,lx+lw-10-tagw,y+32,T.c.green,T.c.bg0,T.f.pix8) end
     else
       G.text_fit(T.f.bodyb,L("BAIXAR NOVOS TEMAS"),lx+16,y+10,lw-28,on and T.c.text or T.c.dim)
       G.text_fit(T.f.small,L("Catálogo online e atualização"),lx+16,y+32,lw-28,T.c.faint)
@@ -117,13 +123,32 @@ function S:draw()
   local hints={{"dpad",L("Escolher")}}
   if it and it.download then hints[#hints+1]={"a",L("Ver catálogo")}
   elseif it and it.theme and it.theme.id~=Themes.current then hints[#hints+1]={"a",L("Aplicar tema")} end
+  if it and it.theme and not it.theme.builtin and Store.can_remove(it.theme.id) then hints[#hints+1]={"x",L("Excluir")} end
   hints[#hints+1]={"b",L("Voltar")};G.hints(hints)
 end
 function S:action(act)
+  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
+    if act=="left" then act="up" elseif act=="right" then act="down" end
+  end
   local n=#self.items
   if act=="up" then self.sel=(self.sel-2)%n+1
   elseif act=="down" then self.sel=self.sel%n+1
   elseif act=="b" then App.pop()
+  elseif act=="x" then
+    local it=self.items[self.sel]
+    if not it or not it.theme then return end
+    local th=it.theme
+    local allowed,why=Store.can_remove(th.id)
+    if not allowed then App.toast(why,"warn");return end
+    local body=L("Excluir o tema ")..th.name.."?\n"..L("Você poderá baixá-lo novamente.")
+    if th.id==Themes.current then body=body.."\n"..L("O tema Light será aplicado automaticamente.") end
+    App.show_dialog({title=L("Excluir tema?"),kind="warn",body=body,sel=2,buttons={
+      {label=L("EXCLUIR"),danger=true,fn=function()
+        self:release_preview()
+        local ok,err=Store.remove(th.id)
+        if ok then self:enter() end
+        App.toast(ok and L("Tema excluído.") or tostring(err),ok and "ok" or "error")
+      end},{label=L("CANCELAR")}}})
   elseif act=="a" then
     local it=self.items[self.sel]
     if it.download then App.push("theme_store"); return end

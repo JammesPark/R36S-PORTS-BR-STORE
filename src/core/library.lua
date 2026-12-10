@@ -16,7 +16,11 @@ local Lib = { systems = {}, by_name = {}, state = "idle", error = nil, scanned =
 
 -- arquivo de sistemas (o caminho pode ser trocado para testes)
 Lib.CFG_PATHS = { os.getenv("R36SBR_ES_SYSTEMS") or "", "/etc/emulationstation/es_systems.cfg",
-  (os.getenv("HOME") or "/home/ark") .. "/.emulationstation/es_systems.cfg" }
+  (os.getenv("HOME") or "/home/ark") .. "/.emulationstation/es_systems.cfg",
+  "/storage/.config/emulationstation/es_systems.cfg",
+  "/storage/.emulationstation/es_systems.cfg",
+  "/userdata/system/configs/emulationstation/es_systems.cfg",
+  "/usr/share/emulationstation/es_systems.cfg" }
 local CHOICES = "library_choices.json"   -- emulador/core escolhidos (sistema e jogo)
 local FAVS = "library_favorites.json"
 local RECENT = "library_recent.json"
@@ -35,6 +39,53 @@ local function tag(block, name)
   return v and xml_unescape(v) or nil
 end
 
+-- Accept XML attributes in any order, with either quote style.
+local function attr(attrs, key)
+  for name,quote,value in attrs:gmatch("([%w_:%-]+)%s*=%s*(['\"])(.-)%2") do
+    if name==key then return xml_unescape(value) end
+  end
+end
+
+local function marked_default(attrs)
+  local v=attr(attrs,"default")
+  return v=="true" or v=="1"
+end
+
+local function parse_emulators(s,emus)
+  local pos=1
+  local first_core_default,first_emu_default
+  while true do
+    local a,b,attrs=emus:find("<emulator(%s[^>]*)>",pos)
+    if not a then break end
+    local name=attr(attrs,"name")
+    local body=""
+    pos=b+1
+    if not attrs:match("/%s*$") then
+      local ca,cb=emus:find("</emulator%s*>",pos)
+      if not ca then break end
+      body=emus:sub(pos,ca-1)
+      pos=cb+1
+    end
+    if name and name~="" then
+      local e={name=name,cores={}}
+      for cattrs,core in body:gmatch("<core%f[%s>]([^>]*)>%s*(.-)%s*</core%s*>") do
+        if cattrs=="" or cattrs:match("^%s") then
+          core=xml_unescape(core)
+          if core~="" then
+            e.cores[#e.cores+1]=core
+            if marked_default(cattrs) and not e.default_core then e.default_core=core end
+          end
+        end
+      end
+      s.emulators[#s.emulators+1]=e
+      if e.default_core and not first_core_default then first_core_default=e end
+      if marked_default(attrs) and not first_emu_default then first_emu_default=e end
+    end
+  end
+  local default=first_emu_default or first_core_default
+  if default then s.default_emulator=default.name end
+end
+
 local function load_json(name, default)
   local ok, text = pcall(love.filesystem.read, name)
   local d = ok and text and json.decode(text)
@@ -48,7 +99,13 @@ end
 --- caminho do es_systems.cfg usado (o primeiro que existir)
 function Lib.cfg_path()
   for _, p in ipairs(Lib.CFG_PATHS) do
-    if p ~= "" and U.exists(p) then return p end
+    if p ~= "" and U.exists(p) then
+      local text=U.read_file(p)
+      -- An empty, unreadable or malformed config must not mask a usable one.
+      if type(text)=="string" and text:find("<systemList[%s>]") and text:find("</systemList%s*>") and text:find("<system%s*>") then
+        return p,text
+      end
+    end
   end
   return nil
 end
@@ -56,12 +113,11 @@ end
 --- le o es_systems.cfg. Devolve true ou false, motivo
 function Lib.load_systems()
   Lib.systems, Lib.by_name = {}, {}
-  local path = Lib.cfg_path()
+  local path, text = Lib.cfg_path()
   if not path then
     Lib.error = L("Este sistema não tem o arquivo de sistemas do EmulationStation (es_systems.cfg).")
     return false, Lib.error
   end
-  local text = U.read_file(path) or ""
   text = text:gsub("<!%-%-.-%-%->", "")    -- comentarios
   for block in text:gmatch("<system>(.-)</system>") do
     local s = {
@@ -72,18 +128,10 @@ function Lib.load_systems()
     }
     for e in (tag(block, "extension") or ""):gmatch("%S+") do s.exts[e:lower()] = true end
     local emus = block:match("<emulators>(.-)</emulators>")
-    if emus then
-      for ename, eb in emus:gmatch("<emulator%s+name=\"([^\"]+)\"%s*>(.-)</emulator>") do
-        local cores = {}
-        for core in eb:gmatch("<core>%s*(.-)%s*</core>") do cores[#cores + 1] = xml_unescape(core) end
-        s.emulators[#s.emulators + 1] = { name = xml_unescape(ename), cores = cores }
-      end
-      -- emulador sem lista de cores (<emulator name="x"/>)
-      for ename in emus:gmatch("<emulator%s+name=\"([^\"]+)\"%s*/>") do
-        s.emulators[#s.emulators + 1] = { name = xml_unescape(ename), cores = {} }
-      end
-    end
+    if emus then parse_emulators(s,emus) end
     if s.name and s.path and s.command then
+      local home=os.getenv("HOME")
+      if home and home:sub(1,1)=="/" then s.path=s.path:gsub("^~/",function()return home.."/"end) end
       s.path = s.path:gsub("/+$", "")
       s.fullname = s.fullname or s.name
       -- ports ficam em Meus Ports (o hub ja cuida deles)
@@ -221,13 +269,25 @@ end
 --- emulador e core em uso para o jogo (escolha do jogo > do sistema > primeiro da lista)
 function Lib.choice(sys, game)
   local c = get_choices()
-  local pick = (game and c.games[game.file]) or c.systems[sys.key] or {}
-  local emu = sys.emulators[1]
-  for _, e in ipairs(sys.emulators) do if e.name == pick.emulator then emu = e end end
-  if not emu then return nil, nil end
-  local core = emu.cores[1]
-  for _, k in ipairs(emu.cores) do if k == pick.core then core = k end end
-  return emu.name, core
+  local function find(name)
+    for _,e in ipairs(sys.emulators) do if e.name==name then return e end end
+  end
+  local function chosen(pick)
+    if not pick then return nil end
+    local e=find(pick.emulator)
+    if not e then return nil end
+    local core=e.default_core or e.cores[1]
+    for _,k in ipairs(e.cores) do if k==pick.core then core=k;break end end
+    return e,core
+  end
+  local emu,core=chosen(game and c.games[game.file])
+  if not emu then emu,core=chosen(c.systems[sys.key]) end
+  if not emu then
+    emu=find(sys.default_emulator) or sys.emulators[1]
+    if emu then core=emu.default_core or emu.cores[1] end
+  end
+  if not emu then return nil,nil end
+  return emu.name,core
 end
 
 --- grava a escolha (game = nil para o sistema; emulator = nil volta ao padrao)
@@ -294,6 +354,9 @@ function Lib.command(sys, game)
   rep("EMULATOR", emu or "")
   rep("CORE", core or "")
   rep("GOVERNOR", "")       -- o EmulationStation passa vazio quando nao ha escolha
+  local system=sys.name or ""
+  rep("SYSTEM",system:match("^[%w_.%-]*$") and system or U.shq(system))
+  rep("CONTROLLERSCONFIG","") -- Arch R accepts an empty ES pad list.
   return cmd, emu, core
 end
 

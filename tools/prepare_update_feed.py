@@ -12,7 +12,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-DEFAULT_REPO = "JammesPark/R36SPORTSBR-STORE-UPDATES"
+DEFAULT_REPO = "JammesPark/R36S-PORTS-BR-STORE-UPDATES"
 VERSION = re.compile(r"^\d+\.\d+\.\d+(?:-beta)?$")
 PACKAGE_PREFIX = "R36SPORTSBR_STORE_"
 
@@ -51,7 +51,7 @@ def create_feed(package: Path, source: Path, version: str,
             if "update_manifest.json" not in names:
                 raise ValueError("Manifesto de instalação ausente")
             manifest = json.loads(z.read("update_manifest.json"))
-            if manifest.get("name") != "R36SPORTSBR STORE" or manifest.get("type") != "full":
+            if manifest.get("name") not in {"R36SPORTSBR STORE", "R36S PORTS BR STORE"} or manifest.get("type") != "full":
                 raise ValueError("Identidade ou tipo de manifesto inválido")
             if manifest.get("version") != version:
                 raise ValueError("Versão do manifesto não corresponde à publicação")
@@ -101,7 +101,7 @@ def create_feed(package: Path, source: Path, version: str,
                     raise ValueError(f"UPDATE danificado: {bad}")
                 update_names = set(z.namelist())
                 updated_manifest = json.loads(z.read("update_manifest.json"))
-                if updated_manifest.get("name") != "R36SPORTSBR STORE":
+                if updated_manifest.get("name") not in {"R36SPORTSBR STORE", "R36S PORTS BR STORE"}:
                     raise ValueError("UPDATE de identidade incorreta")
                 if updated_manifest.get("type") not in ("full", "incremental"):
                     raise ValueError("Tipo de UPDATE desconhecido")
@@ -153,7 +153,7 @@ def create_feed(package: Path, source: Path, version: str,
                 raise ValueError("UPDATE_FULL corrompido: " + bad)
             manifest_full = json.loads(z.read("update_manifest.json"))
             if (manifest_full.get("type") != "full" or
-                manifest_full.get("name") != "R36SPORTSBR STORE" or
+                manifest_full.get("name") not in {"R36SPORTSBR STORE", "R36S PORTS BR STORE"} or
                 manifest_full.get("version") != version.split("-")[0] or
                 manifest_full.get("version_label") != version or
                 "min_version" in manifest_full or "max_version" in manifest_full):

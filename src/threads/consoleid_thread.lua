@@ -78,6 +78,23 @@ step(3)
 local mi = rd("/proc/meminfo") or ""
 local mt = tonumber(mi:match("MemTotal:%s*(%d+)"))
 info.mem_kb = mt
+info.mem_available_kb = tonumber(mi:match("MemAvailable:%s*(%d+)"))
+info.swap_total_kb = tonumber(mi:match("SwapTotal:%s*(%d+)"))
+info.swap_free_kb = tonumber(mi:match("SwapFree:%s*(%d+)"))
+local freq = tonumber(line1(rd("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq")))
+if freq and freq > 0 then info.cpu_mhz = math.floor(freq / 1000) end
+local maxfreq = tonumber(line1(rd("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq")))
+if maxfreq and maxfreq > 0 then info.cpu_max_mhz = math.floor(maxfreq / 1000) end
+info.temperatures = {}
+for _, zone in ipairs(ls("/sys/class/thermal")) do
+  if zone:match("^thermal_zone%d+$") then
+    local root = "/sys/class/thermal/" .. zone
+    local raw = tonumber(line1(rd(root .. "/temp")))
+    if raw and raw >= -40000 and raw <= 150000 then
+      info.temperatures[#info.temperatures+1] = { name = nz(line1(rd(root .. "/type"))) or zone, c = raw / 1000 }
+    end
+  end
+end
 
 -- 4) Device Tree carregada pelo sistema (escolhida na instalacao do firmware)
 step(4)

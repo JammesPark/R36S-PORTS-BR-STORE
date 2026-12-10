@@ -64,6 +64,7 @@ function G.parse_repos(text, user)
         url = type(r.html_url) == "string" and r.html_url or ("https://github.com/" .. user .. "/" .. r.name),
         branch = type(r.default_branch) == "string" and r.default_branch:match("^[%w%._%-/]+$") and r.default_branch or nil,
         description = type(r.description) == "string" and r.description or nil,
+        popularity = tonumber(r.stargazers_count),
         updated = type(r.pushed_at) == "string" and r.pushed_at:sub(1, 10) or nil }
     end
   end
@@ -78,7 +79,8 @@ function G.collections(tm)
   if arr then
     for name in arr:gmatch('"?([%w%._%-]+)"?') do list[#list + 1] = name end
   end
-  if #list == 0 then for _, n in ipairs(G.DEFAULT_COLLECTIONS) do list[#list + 1] = n end end
+  local seen={};for _,n in ipairs(list) do seen[n:lower()]=true end
+  for _,n in ipairs(G.DEFAULT_COLLECTIONS) do if not seen[n:lower()] then list[#list+1]=n end end
   return list
 end
 
@@ -86,6 +88,23 @@ function G.load_cache()
   local ok, text = pcall(love.filesystem.read, CACHE)
   local d = ok and text and json.decode(text) or nil
   if type(d) == "table" and type(d.gallery) == "table" then G.data = d end
+  do
+    local okb, bundled=pcall(love.filesystem.read,"catalog/es_gallery_snapshot.json")
+    local snapshot=okb and bundled and json.decode(bundled) or nil
+    if type(snapshot)=="table" and type(snapshot.gallery)=="table" then
+      if not G.data then G.data=snapshot else
+        local seen={};for _,g in ipairs(G.data.gallery) do seen[(g.owner.."/"..g.repo):lower()]=true end
+        for _,g in ipairs(snapshot.gallery) do if not seen[(g.owner.."/"..g.repo):lower()] then G.data.gallery[#G.data.gallery+1]=g end end
+        G.data.collections=G.data.collections or {}
+        for user,rows in pairs(snapshot.collections or {}) do
+          local list=G.data.collections[user] or {};local keys={}
+          for _,x in ipairs(list) do keys[(x.owner.."/"..x.repo):lower()]=true end
+          for _,x in ipairs(rows) do if not keys[(x.owner.."/"..x.repo):lower()] then list[#list+1]=x end end
+          G.data.collections[user]=list
+        end
+      end
+    end
+  end
   return G.data
 end
 
@@ -123,7 +142,7 @@ function G.refresh(tm, force, on_done)
     if not u then return finish() end
     local out = dir .. "/es_coll_" .. u .. ".dl"
     Fetcher.get("catalog", G.API_USER:format(u), out, function(ok, path)
-      local list = ok and G.parse_repos(U.read_file(path)) or nil
+      local list = ok and G.parse_repos(U.read_file(path),u) or nil
       if path then os.remove(path) end
       if list then new.collections[u] = list else failures = failures + 1 end
       next_user()

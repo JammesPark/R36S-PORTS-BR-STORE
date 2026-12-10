@@ -1,0 +1,532 @@
+[
+  {
+    "name": "Albedo",
+    "author": "mluizvitor",
+    "category": "fcamod",
+    "size_label": "17.9MB",
+    "project_url": "https://github.com/mluizvitor/es-theme-albedo",
+    "download_url": "https://github.com/mluizvitor/es-theme-albedo/archive/refs/heads/main.zip",
+    "folder": "es-theme-albedo",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/albedo/1.jpg"
+  },
+  {
+    "name": "Alekfull-NX",
+    "author": "fagnerpc",
+    "category": "batocera",
+    "size_label": "188MB",
+    "project_url": "https://github.com/fagnerpc/Alekfull-NX",
+    "download_url": "https://github.com/fagnerpc/Alekfull-NX/archive/refs/heads/master.zip",
+    "folder": "Alekfull-NX",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/alekfull-nx/1.jpg"
+  },
+  {
+    "name": "Alekfull-SOLO-ArkOS",
+    "author": "AeolusUX",
+    "category": "fcamod",
+    "size_label": "102MB",
+    "project_url": "https://github.com/AeolusUX/Alekfull-SOLO-ArkOS",
+    "download_url": "https://github.com/AeolusUX/Alekfull-SOLO-ArkOS/archive/refs/heads/master.zip",
+    "folder": "Alekfull-SOLO-ArkOS",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/alekfull-solo-arkos/1.jpg"
+  },
+  {
+    "name": "Animetaverse",
+    "author": "riofriz",
+    "category": "batocera",
+    "size_label": "49.2MB",
+    "project_url": "https://github.com/riofriz/es-theme-animetaverse",
+    "download_url": "https://github.com/riofriz/es-theme-animetaverse/archive/refs/heads/master.zip",
+    "folder": "es-theme-animetaverse",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/animetiverse/1.jpg"
+  },
+  {
+    "name": "Arcadeplanet",
+    "author": "EvilDindon",
+    "category": "batocera",
+    "size_label": "171MB",
+    "project_url": "https://github.com/EvilDindon/ES-THEME-ARCADEPLANET",
+    "download_url": "https://github.com/EvilDindon/ES-THEME-ARCADEPLANET/archive/refs/heads/master.zip",
+    "folder": "ES-THEME-ARCADEPLANET",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/arcadeplanet/1.jpg"
+  },
+  {
+    "name": "ARC-S-Theme Remix",
+    "author": "Nacurutu",
+    "category": "fcamod",
+    "size_label": "14.4MB",
+    "project_url": "https://github.com/Nacurutu/es-theme-ARC-S-Theme-Remix---The-RA-CFW",
+    "download_url": "https://github.com/Nacurutu/es-theme-ARC-S-Theme-Remix---The-RA-CFW/archive/refs/heads/main.zip",
+    "folder": "es-theme-ARC-S-Theme-Remix---The-RA-CFW",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/arc-s-theme-remix/1.jpg"
+  },
+  {
+    "name": "Art Book Next ES Demake",
+    "author": "Kegg1701",
+    "category": "batocera",
+    "size_label": "166MB",
+    "project_url": "https://github.com/djparentx/Art-Book-Next-ES-Demake",
+    "download_url": "https://github.com/djparentx/Art-Book-Next-ES-Demake/archive/refs/heads/main.zip",
+    "folder": "Art-Book-Next-ES-Demake",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/art-book-next-demake/1.jpg"
+  },
+  {
+    "name": "Artflix",
+    "author": "fagnerpc",
+    "category": "batocera",
+    "size_label": "389MB",
+    "project_url": "https://github.com/fagnerpc/Alekfull-ARTFLIX",
+    "download_url": "https://github.com/fagnerpc/Alekfull-ARTFLIX/archive/refs/heads/master.zip",
+    "folder": "Alekfull-ARTFLIX",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/artflix/1.jpg"
+  },
+  {
+    "name": "Artflix-Cobalto",
+    "author": "galisteogames",
+    "category": "batocera",
+    "size_label": "578MB",
+    "project_url": "https://github.com/galisteogames/ARTFLIX-Cobalto",
+    "download_url": "https://github.com/galisteogames/ARTFLIX-Cobalto/archive/refs/heads/main.zip",
+    "folder": "ARTFLIX-Cobalto",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/artflix-cobalto/1.jpg"
+  },
+  {
+    "name": "Atlas-ES",
+    "author": "mirko93s",
+    "category": "batocera",
+    "size_label": "83.8MB",
+    "project_url": "https://github.com/mirko93s/atlas-es",
+    "download_url": "https://github.com/mirko93s/atlas-es/archive/refs/heads/master.zip",
+    "folder": "atlas-es",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/atlas-es/1.jpg"
+  },
+  {
+    "name": "Base Text",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "76.1KB",
+    "project_url": "https://github.com/Jetup13/es-theme-base-text",
+    "download_url": "https://github.com/Jetup13/es-theme-base-text/archive/refs/heads/main.zip",
+    "folder": "es-theme-base-text",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/base-text/1.jpg"
+  },
+  {
+    "name": "Canvas-ES",
+    "author": "Siddy212",
+    "category": "batocera",
+    "size_label": "170MB",
+    "project_url": "https://github.com/Siddy212/canvas-es",
+    "download_url": "https://github.com/Siddy212/canvas-es/archive/refs/heads/main.zip",
+    "folder": "canvas-es",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/canvas-es/1.jpg"
+  },
+  {
+    "name": "ChicueloAP",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "19.9MB",
+    "project_url": "https://github.com/Jetup13/es-theme-ChicueloAP",
+    "download_url": "https://github.com/Jetup13/es-theme-ChicueloAP/archive/refs/heads/master.zip",
+    "folder": "es-theme-ChicueloAP",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/chicueloap/1.jpg"
+  },
+  {
+    "name": "Cody-Darkteck",
+    "author": "CodyV59",
+    "category": "fcamod",
+    "size_label": "4.89MB",
+    "project_url": "https://github.com/CodyV59/es-theme-CODY-DARKTECK",
+    "download_url": "https://github.com/CodyV59/es-theme-CODY-DARKTECK/archive/refs/heads/main.zip",
+    "folder": "es-theme-CODY-DARKTECK",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/cody-darkteck/1.jpg"
+  },
+  {
+    "name": "Cody-Destroy The RG351V",
+    "author": "CodyV59",
+    "category": "fcamod",
+    "size_label": "193MB",
+    "project_url": "https://github.com/CodyV59/es-theme-CODY-DESTROY-THE-RG351V",
+    "download_url": "https://github.com/CodyV59/es-theme-CODY-DESTROY-THE-RG351V/archive/refs/heads/main.zip",
+    "folder": "es-theme-CODY-DESTROY-THE-RG351V",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/cody-destroy/1.jpg"
+  },
+  {
+    "name": "Cody-Flux",
+    "author": "CodyV59",
+    "category": "fcamod",
+    "size_label": "17.2MB",
+    "project_url": "https://github.com/CodyV59/es-theme-CODY-FLUX",
+    "download_url": "https://github.com/CodyV59/es-theme-CODY-FLUX/archive/refs/heads/main.zip",
+    "folder": "es-theme-CODY-FLUX",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/cody-flux/1.jpg"
+  },
+  {
+    "name": "Cody-FuckyPlastics",
+    "author": "CodyV59",
+    "category": "fcamod",
+    "size_label": "186MB",
+    "project_url": "https://github.com/CodyV59/es-theme-CODY-FUCKYPLASTICS",
+    "download_url": "https://github.com/CodyV59/es-theme-CODY-FUCKYPLASTICS/archive/refs/heads/main.zip",
+    "folder": "es-theme-CODY-FUCKYPLASTICS",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/cody-fuckyplastics/1.jpg"
+  },
+  {
+    "name": "Colorful v2",
+    "author": "mistertomlinson",
+    "category": "batocera",
+    "size_label": "776MB",
+    "project_url": "https://github.com/mistertomlinson/es-theme-colorful-v2",
+    "download_url": "https://github.com/mistertomlinson/es-theme-colorful-v2/archive/refs/heads/main.zip",
+    "folder": "es-theme-colorful-v2",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/colorful-v2/1.jpg"
+  },
+  {
+    "name": "CrazyBoy",
+    "author": "SzalikDesigns",
+    "category": "batocera",
+    "size_label": "24MB",
+    "project_url": "https://github.com/SzalikDesigns/amberelec-crazyboy",
+    "download_url": "https://github.com/SzalikDesigns/amberelec-crazyboy/archive/refs/heads/main.zip",
+    "folder": "amberelec-crazyboy",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/crazyboy/1.jpg"
+  },
+  {
+    "name": "Cyber2077",
+    "author": "AeolusUX",
+    "category": "fcamod",
+    "size_label": "29.2MB",
+    "project_url": "https://github.com/AeolusUX/es-theme-Cyber2077",
+    "download_url": "https://github.com/AeolusUX/es-theme-Cyber2077/archive/refs/heads/main.zip",
+    "folder": "es-theme-Cyber2077",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/cyber2077/1.jpg"
+  },
+  {
+    "name": "Elementerial",
+    "author": "mluizvitor",
+    "category": "fcamod",
+    "size_label": "11.7MB",
+    "project_url": "https://github.com/mluizvitor/es-theme-elementerial",
+    "download_url": "https://github.com/mluizvitor/es-theme-elementerial/archive/refs/heads/main.zip",
+    "folder": "es-theme-elementerial",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/elementerial/1.jpg"
+  },
+  {
+    "name": "EpicAeolus",
+    "author": "AeolusUX",
+    "category": "fcamod",
+    "size_label": "47.8MB",
+    "project_url": "https://github.com/AeolusUX/es-theme-EpicAeolus",
+    "download_url": "https://github.com/AeolusUX/es-theme-EpicAeolus/archive/refs/heads/main.zip",
+    "folder": "es-theme-EpicAeolus",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/epicaeolus/1.jpg"
+  },
+  {
+    "name": "Epic Cody V2",
+    "author": "creeperxyz86",
+    "category": "fcamod",
+    "size_label": "47.8MB",
+    "project_url": "https://github.com/creeperxyz86/Epic-Cody-V2",
+    "download_url": "https://github.com/creeperxyz86/Epic-Cody-V2/archive/refs/heads/main.zip",
+    "folder": "Epic-Cody-V2",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/epic-cody-v2/1.jpg"
+  },
+  {
+    "name": "EpicNoir",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "23.2MB",
+    "project_url": "https://github.com/Jetup13/es-theme-epicnoir",
+    "download_url": "https://github.com/Jetup13/es-theme-epicnoir/archive/refs/heads/master.zip",
+    "folder": "es-theme-epicnoir",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/epicnoir/1.jpg"
+  },
+  {
+    "name": "Farfenkugell Crystal",
+    "author": "farfenkugell",
+    "category": "fcamod",
+    "size_label": "123MB",
+    "project_url": "https://github.com/farfenkugell/es-theme-farfenkugell_crystal",
+    "download_url": "https://github.com/farfenkugell/es-theme-farfenkugell_crystal/archive/refs/heads/master.zip",
+    "folder": "es-theme-farfenkugell_crystal",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/farfenkugell-crystal/1.jpg"
+  },
+  {
+    "name": "Farfenkugell Lazy",
+    "author": "farfenkugell",
+    "category": "fcamod",
+    "size_label": "5.85MB",
+    "project_url": "https://github.com/farfenkugell/es-theme-farfenkugell_lazy",
+    "download_url": "https://github.com/farfenkugell/es-theme-farfenkugell_lazy/archive/refs/heads/main.zip",
+    "folder": "es-theme-farfenkugell_lazy",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/farfenkugell-lazy/1.jpg"
+  },
+  {
+    "name": "FreePlay",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "6.38MB",
+    "project_url": "https://github.com/Jetup13/es-theme-freeplay",
+    "download_url": "https://github.com/Jetup13/es-theme-freeplay/archive/refs/heads/master.zip",
+    "folder": "es-theme-freeplay",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/freeplay/1.jpg"
+  },
+  {
+    "name": "GBZ35_mod",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "7.62MB",
+    "project_url": "https://github.com/Jetup13/es-theme-gbz35_mod",
+    "download_url": "https://github.com/Jetup13/es-theme-gbz35_mod/archive/refs/heads/master.zip",
+    "folder": "es-theme-gbz35_mod",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/gbz35_mod/1.jpg"
+  },
+  {
+    "name": "Iconic-ES",
+    "author": "Delgan",
+    "category": "batocera",
+    "size_label": "91.3MB",
+    "project_url": "https://github.com/Delgan/iconic-es",
+    "download_url": "https://github.com/Delgan/iconic-es/archive/refs/heads/main.zip",
+    "folder": "iconic-es",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/iconic-es/1.jpg"
+  },
+  {
+    "name": "LCARS-p42",
+    "author": "prefect421",
+    "category": "widescreen",
+    "size_label": "38.7MB",
+    "project_url": "https://github.com/prefect421/es-theme-lcars-p42",
+    "download_url": "https://github.com/prefect421/es-theme-lcars-p42/archive/refs/heads/main.zip",
+    "folder": "es-theme-lcars-p42",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/lcars-p42/1.jpg"
+  },
+  {
+    "name": "Lethal",
+    "author": "LucasAlexandrou",
+    "category": "batocera",
+    "size_label": "93.3MB",
+    "project_url": "https://github.com/LucasAlexandrou/LethalTheme-ES",
+    "download_url": "https://github.com/LucasAlexandrou/LethalTheme-ES/archive/refs/heads/main.zip",
+    "folder": "LethalTheme-ES",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/lethal/1.jpg"
+  },
+  {
+    "name": "Magical Pixel",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "46.1MB",
+    "project_url": "https://github.com/Jetup13/es-theme-magical-pixel",
+    "download_url": "https://github.com/Jetup13/es-theme-magical-pixel/archive/refs/heads/main.zip",
+    "folder": "es-theme-magical-pixel",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/magical-pixel/1.jpg"
+  },
+  {
+    "name": "Minimal",
+    "author": "crcerror",
+    "category": "batocera",
+    "size_label": "6.89MB",
+    "project_url": "https://github.com/crcerror/es-theme-minimal",
+    "download_url": "https://github.com/crcerror/es-theme-minimal/archive/refs/heads/master.zip",
+    "folder": "es-theme-minimal",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/minimal/1.jpg"
+  },
+  {
+    "name": "Minimal-ArkOS",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "6.28MB",
+    "project_url": "https://github.com/Jetup13/es-theme-minimal-arkos",
+    "download_url": "https://github.com/Jetup13/es-theme-minimal-arkos/archive/refs/heads/master.zip",
+    "folder": "es-theme-minimal-arkos",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/minimal-arkos/1.jpg"
+  },
+  {
+    "name": "NES-Box",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "46MB",
+    "project_url": "https://github.com/Jetup13/es-theme-nes-box",
+    "download_url": "https://github.com/Jetup13/es-theme-nes-box/archive/refs/heads/master.zip",
+    "folder": "es-theme-nes-box",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/nes-box/1.jpg"
+  },
+  {
+    "name": "Pixel",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "4.88MB",
+    "project_url": "https://github.com/Jetup13/es-theme-pixel",
+    "download_url": "https://github.com/Jetup13/es-theme-pixel/archive/refs/heads/master.zip",
+    "folder": "es-theme-pixel",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/pixel/1.jpg"
+  },
+  {
+    "name": "Replica",
+    "author": "dani7959",
+    "category": "fcamod",
+    "size_label": "7.87MB",
+    "project_url": "https://github.com/dani7959/es-theme-replica",
+    "download_url": "https://github.com/dani7959/es-theme-replica/archive/refs/heads/main.zip",
+    "folder": "es-theme-replica",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/replica/1.jpg"
+  },
+  {
+    "name": "RetroDark",
+    "author": "djparent",
+    "category": "fcamod",
+    "size_label": "18.9MB",
+    "project_url": "https://github.com/djparentx/es-theme-retrodark",
+    "download_url": "https://github.com/djparentx/es-theme-retrodark/archive/refs/heads/main.zip",
+    "folder": "es-theme-retrodark",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/retrodark/1.jpg"
+  },
+  {
+    "name": "Retrofix-Mini",
+    "author": "20GotoTen",
+    "category": "batocera",
+    "size_label": "81.4MB",
+    "project_url": "https://github.com/20GotoTen/es-theme-retrofix-mini",
+    "download_url": "https://github.com/20GotoTen/es-theme-retrofix-mini/archive/refs/heads/main.zip",
+    "folder": "es-theme-retrofix-mini",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/retrofix-mini/1.jpg"
+  },
+  {
+    "name": "RetroNeon",
+    "author": "Akira-N28",
+    "category": "fcamod",
+    "size_label": "29.9MB",
+    "project_url": "https://github.com/Akira-N28/es-theme-RetroNeon",
+    "download_url": "https://github.com/Akira-N28/es-theme-RetroNeon/archive/refs/heads/main.zip",
+    "folder": "es-theme-RetroNeon",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/retroneon/1.jpg"
+  },
+  {
+    "name": "RetroVerse",
+    "author": "GylanSalih",
+    "category": "batocera",
+    "size_label": "81MB",
+    "project_url": "https://github.com/GylanSalih/RetroVerse-Batocera-Theme",
+    "download_url": "https://github.com/GylanSalih/RetroVerse-Batocera-Theme/archive/refs/heads/main.zip",
+    "folder": "RetroVerse-Batocera-Theme",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/retroverse/1.jpg"
+  },
+  {
+    "name": "SagaArtBook",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "32.6MB",
+    "project_url": "https://github.com/Jetup13/es-theme-sagaartbook",
+    "download_url": "https://github.com/Jetup13/es-theme-sagaartbook/archive/refs/heads/main.zip",
+    "folder": "es-theme-sagaartbook",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/sagaartbook/1.jpg"
+  },
+  {
+    "name": "SagaBox",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "43MB",
+    "project_url": "https://github.com/Jetup13/es-theme-sagabox",
+    "download_url": "https://github.com/Jetup13/es-theme-sagabox/archive/refs/heads/main.zip",
+    "folder": "es-theme-sagabox",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/sagabox/1.jpg"
+  },
+  {
+    "name": "SagaModern",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "52.6MB",
+    "project_url": "https://github.com/Jetup13/es-theme-sagamodern",
+    "download_url": "https://github.com/Jetup13/es-theme-sagamodern/archive/refs/heads/main.zip",
+    "folder": "es-theme-sagamodern",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/sagamodern/1.jpg"
+  },
+  {
+    "name": "SagaNX",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "14.2MB",
+    "project_url": "https://github.com/Jetup13/es-theme-saganx",
+    "download_url": "https://github.com/Jetup13/es-theme-saganx/archive/refs/heads/main.zip",
+    "folder": "es-theme-saganx",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/saganx/1.jpg"
+  },
+  {
+    "name": "Steamdeck",
+    "author": "jovemlcxx",
+    "category": "fcamod",
+    "size_label": "36.5MB",
+    "project_url": "https://github.com/jovemlcxx/es-theme-steamdeck",
+    "download_url": "https://github.com/jovemlcxx/es-theme-steamdeck/archive/refs/heads/main.zip",
+    "folder": "es-theme-steamdeck",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/steamdeck/1.jpg"
+  },
+  {
+    "name": "Switch",
+    "author": "Jetup13",
+    "category": "fcamod",
+    "size_label": "26.2MB",
+    "project_url": "https://github.com/Jetup13/es-theme-switch",
+    "download_url": "https://github.com/Jetup13/es-theme-switch/archive/refs/heads/master.zip",
+    "folder": "es-theme-switch",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/switch/1.jpg"
+  },
+  {
+    "name": "TechDweeb",
+    "author": "anthonycaccese",
+    "category": "batocera",
+    "size_label": "721KB",
+    "project_url": "https://github.com/anthonycaccese/techdweeb-es",
+    "download_url": "https://github.com/anthonycaccese/techdweeb-es/archive/refs/heads/master.zip",
+    "folder": "techdweeb-es",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/techdweeb/1.jpg"
+  },
+  {
+    "name": "Theme-basic",
+    "author": "lehcimcramtrebor",
+    "category": "batocera",
+    "size_label": "507MB",
+    "project_url": "https://github.com/lehcimcramtrebor/es-theme-basic",
+    "download_url": "https://github.com/lehcimcramtrebor/es-theme-basic/archive/refs/heads/master.zip",
+    "folder": "es-theme-basic",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/theme-basic/1.jpg"
+  },
+  {
+    "name": "XMB dArkOSen",
+    "author": "RayW1986",
+    "category": "batocera",
+    "size_label": "12.6MB",
+    "project_url": "https://github.com/RayW1986/es-theme-xmb-darkosen",
+    "download_url": "https://github.com/RayW1986/es-theme-xmb-darkosen/archive/refs/heads/main.zip",
+    "folder": "es-theme-xmb-darkosen",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/xmb-darkosen/1.jpg"
+  },
+  {
+    "name": "XMB fcamod",
+    "author": "jovemlcxx",
+    "category": "fcamod",
+    "size_label": "22.4MB",
+    "project_url": "https://github.com/jovemlcxx/es-theme-xmb-fcamod",
+    "download_url": "https://github.com/jovemlcxx/es-theme-xmb-fcamod/archive/refs/heads/main.zip",
+    "folder": "es-theme-xmb-fcamod",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/xmb-fcamod/1.jpg"
+  },
+  {
+    "name": "351noir",
+    "author": "SzalikDesigns",
+    "category": "batocera",
+    "size_label": "25.6MB",
+    "project_url": "https://github.com/SzalikDesigns/amberelec-351noir",
+    "download_url": "https://github.com/SzalikDesigns/amberelec-351noir/archive/refs/heads/main.zip",
+    "folder": "amberelec-351noir",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/351noir/1.jpg"
+  },
+  {
+    "name": "8bit",
+    "author": "SzalikDesigns",
+    "category": "batocera",
+    "size_label": "1.73MB",
+    "project_url": "https://github.com/SzalikDesigns/amberelec-8bit",
+    "download_url": "https://github.com/SzalikDesigns/amberelec-8bit/archive/refs/heads/master.zip",
+    "folder": "amberelec-8bit",
+    "preview": "https://raw.githubusercontent.com/JammesPark/R36S-ROM-STORE/a4ef9dabbd7c58123db9b396678af64fb744c439/src/assets/themegallery/8bit/1.jpg"
+  }
+]

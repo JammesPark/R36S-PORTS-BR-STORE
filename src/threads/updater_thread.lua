@@ -96,6 +96,12 @@ local function inspect(arch, full_version)
     end
   end
   local r = { format = fmt, tool = tool.name, mode = mode or "unknown", problems = {}, files = {}, sizes = {}, total = 0 }
+  local seen_paths={}
+  for _,e in ipairs(entries) do
+    local key=e.path:lower()
+    if seen_paths[key] then fail("manifest","duplicate archive path") end
+    seen_paths[key]=true
+  end
   local function problem(code, path) r.problems[#r.problems + 1] = { code = code, path = path } end
   if not base then problem("structure"); return r end
   r.base = base
@@ -232,7 +238,8 @@ local function restore_from(id, meta)
   local B = Backup.dir(APP) .. "/" .. id .. "/files/"
   local ok = true
   for _, rel in ipairs(meta.added or {}) do
-    if Rules.check_path(rel) then os.remove(dest(rel)) end
+    if not Rules.check_path(rel) then ok=false
+    elseif exists(dest(rel)) and not os.remove(dest(rel)) then ok=false end
   end
   for _, rel in ipairs(meta.files or {}) do
     if Rules.check_path(rel) then
@@ -240,8 +247,7 @@ local function restore_from(id, meta)
       chmod_exec(rel)
     end
   end
-  sh("sync")
-  return ok
+  return sh("sync") and ok
 end
 
 --- backup dos arquivos que vao mudar. Devolve o meta
@@ -250,7 +256,7 @@ local function make_backup(id, replace, added, info)
   if not sh("mkdir -p " .. shq(B .. "/files")) then fail("backup") end
   local meta = { id = id, created = os.time(), from = job.current_version, from_label = job.current_label,
     to = info.to, package = info.package, origin = info.origin, files = replace, added = added, state = "incomplete", size = 0 }
-  Backup.write_meta(APP, id, meta)
+  if not Backup.write_meta(APP, id, meta) then fail("backup") end
   phase("backup", #replace)
   for i, rel in ipairs(replace) do
     local dst = B .. "/files/" .. rel
@@ -260,10 +266,10 @@ local function make_backup(id, replace, added, info)
     meta.size = meta.size + fsize(dst)
     if i % 5 == 0 then progress(i, #replace) end
   end
-  local f = io.open(B .. "/added.txt", "wb")
-  if f then for _, rel in ipairs(added) do f:write(rel, "\n") end f:close() end
-  Backup.write_meta(APP, id, meta)
-  sh("sync")
+  local added_text = #added > 0 and (table.concat(added, "\n") .. "\n") or ""
+  if not Backup.write_file(B .. "/added.txt", added_text) then fail("backup") end
+  if not Backup.write_meta(APP, id, meta) then fail("backup") end
+  if not sh("sync") then fail("backup") end
   return meta
 end
 
@@ -322,11 +328,19 @@ function ops.install()
   local arch = job.archive
   -- 1) conteudo, caminhos e compatibilidade
   phase("verify")
+  local ota
+  if job.origin=="rede" and job.ota_feed then
+    ota=job.ota_feed
+    if type(ota)~="table" or type(ota.version)~="string" or type(ota.size)~="number" or ota.size<=0 or type(ota.sha256)~="string" or #ota.sha256~=64 or not ota.sha256:match("^%x+$") then fail("download_hash") end
+    if not ota or Rules.compare(ota.version,job.current_version)<=0 or fsize(arch)~=ota.size then fail("download_size") end
+    if not sh("test -f "..shq(arch).." && test ! -L "..shq(arch)) or Integrity.sha256_file(arch)~=ota.sha256:lower() then fail("download_hash") end
+  end
   local r = inspect(arch, true)
   if r.base then plan_targets(r) end
   compat(r)
   if #r.problems > 0 then OUT:push({ t = "error", code = "invalid", report = public(r) }); error("__stop__", 0) end
   if r.mode == "unknown" then fail("structure") end
+  if ota and (not r.manifest or r.version~=ota.version or not r.manifest.by_path[Rules.APP.."/game.love"]) then fail("download_hash") end
   local tool = job.tools[r.format]
 
   -- 2) integridade do arquivo compactado
@@ -370,8 +384,8 @@ function ops.install()
   local to = r.version or "?"
   local id = Backup.new_id(job.current_version)
   local meta = make_backup(id, r.replace, r.new, { to = to, package = job.package, origin = job.origin })
-  Backup.journal_write(APP, { state = "applying", backup = id, from = job.current_version, to = to,
-    origin = job.origin, package = job.package })
+  if not Backup.journal_write(APP, { state = "applying", backup = id, from = job.current_version, to = to,
+    origin = job.origin, package = job.package }) then fail("backup") end
 
   -- 7) instalacao (troca por renomeacao; desfaz tudo se algo falhar)
   phase("install", #r.files)
@@ -383,8 +397,7 @@ function ops.install()
       phase("restore")
       local rok = restore_from(id, meta)
       if rok then
-        Backup.journal_clear(APP)
-        Backup.delete(APP, id)
+        if Backup.journal_clear(APP) then Backup.delete(APP, id) else rok=false end
       end
       sh("rm -rf " .. shq(W))
       fail(rok and "install_restored" or "install_restore_failed", rel)
@@ -398,9 +411,13 @@ function ops.install()
   phase("finalize")
   sh("sync")
   meta.state = "complete"
-  Backup.write_meta(APP, id, meta)
-  Backup.journal_write(APP, { state = "pending", backup = id, from = job.current_version, to = to,
-    origin = job.origin, package = job.package })
+  if not sh("sync") or not Backup.write_meta(APP, id, meta) or not Backup.journal_write(APP, { state = "pending", backup = id, from = job.current_version, to = to,
+    origin = job.origin, package = job.package }) then
+    local rok=restore_from(id, meta)
+    if rok then rok=Backup.journal_clear(APP) end
+    if rok then Backup.delete(APP,id) end
+    fail(rok and "install_restored" or "install_restore_failed")
+  end
   Backup.prune(APP, Backup.KEEP, id)
   sh("rm -rf " .. shq(W))
   OUT:push({ t = "done", to = to, to_label = r.version_label or (r.manifest and r.manifest.version_label), from_label = job.current_label,
@@ -433,58 +450,92 @@ function ops.restore()
   space_check(r.backup_bytes + 8 * 1024 * 1024)
   local id2 = Backup.new_id(job.current_version)
   local meta2 = make_backup(id2, r.replace, r.new, { to = meta.from, package = "backup " .. id, origin = "backup" })
-  Backup.journal_write(APP, { state = "applying", backup = id2, from = job.current_version, to = meta.from, origin = "backup", package = id })
+  if not Backup.journal_write(APP, { state = "applying", backup = id2, from = job.current_version, to = meta.from, origin = "backup", package = id }) then fail("backup") end
   phase("install", #all)
   local ok = restore_from(id, meta)
   if not ok then
     phase("restore")
     local rok = restore_from(id2, meta2)
-    if rok then Backup.journal_clear(APP); Backup.delete(APP, id2) end
+    if rok then rok=Backup.journal_clear(APP); if rok then Backup.delete(APP, id2) end end
     fail(rok and "install_restored" or "install_restore_failed")
   end
   phase("finalize")
   meta2.state = "complete"
-  Backup.write_meta(APP, id2, meta2)
-  Backup.journal_write(APP, { state = "pending", backup = id2, from = job.current_version, to = meta.from, origin = "backup", package = id })
+  if not Backup.write_meta(APP, id2, meta2) or not Backup.journal_write(APP, { state = "pending", backup = id2, from = job.current_version, to = meta.from, origin = "backup", package = id }) then
+    local rok=restore_from(id2, meta2)
+    if rok then rok=Backup.journal_clear(APP) end
+    if rok then Backup.delete(APP,id2) end
+    fail(rok and "install_restored" or "install_restore_failed")
+  end
   Backup.prune(APP, Backup.KEEP, id2)
   OUT:push({ t = "done", to = meta.from, to_label = meta.from_label, backup = id2 })
 end
 
 function ops.download()
-  sh("rm -rf " .. shq(W) .. " && mkdir -p " .. shq(W))
   local part = job.dest .. ".part"
-  os.remove(part)
-  phase("download", job.size > 0 and job.size or nil)
-  local rcf, pidf = W .. "/dl.rc", W .. "/dl.pid"
-  sh("( sh " .. shq(job.fetch_sh) .. " get " .. shq(job.url) .. " " .. shq(part) .. " " .. shq(pidf) .. " "
-    .. shq(rcf) .. " 0 >/dev/null 2>&1 & )")
-  local total = job.size > 0 and job.size or nil
-  if not total then
-    total = tonumber(capture("sh " .. shq(job.fetch_sh) .. " head " .. shq(job.url) .. " 2>/dev/null"):match("%d+") or "")
+  local rcf, pidf, supf = W .. "/dl.rc", W .. "/dl.pid", W .. "/dl.supervisor"
+  local function read_all(path)
+    local f=io.open(path,"rb")
+    if not f then return nil end
+    local data=f:read("*a");f:close();return data
   end
+  local function matching_pid(file, arg)
+    local pid=(read_all(file) or ""):match("^%s*(%d+)%s*$")
+    if not pid or tonumber(pid)<=1 then return nil end
+    for item in (read_all("/proc/"..pid.."/cmdline") or ""):gmatch("[^%z]+") do
+      if item==arg then return pid end
+    end
+  end
+  local function active()
+    return matching_pid(supf,rcf) or matching_pid(pidf,part)
+  end
+  local function stop_fetch()
+    local pid=active()
+    if pid then sh("kill -TERM "..pid.." 2>/dev/null") end
+    for _=1,50 do
+      if not active() then return true end
+      love.timer.sleep(0.1)
+    end
+    return not active()
+  end
+  local function abort_download(code,detail,cancelled)
+    if not stop_fetch() then fail("download","process still active") end
+    os.remove(part)
+    sh("rm -rf "..shq(W))
+    if cancelled then OUT:push({t="cancelled"});error("__stop__",0) end
+    fail(code,detail)
+  end
+  if active() then fail("download","workspace busy") end
+  if not sh("rm -rf "..shq(W).." && mkdir -p "..shq(W)) then fail("download_save") end
+  os.remove(part)
+  local total=job.size>0 and job.size or nil
+  phase("download",total)
+  if not sh("sh "..shq(job.fetch_sh).." get "..shq(job.url).." "..shq(part).." "
+    ..shq(pidf).." "..shq(rcf).." 0 >/dev/null 2>&1 & echo $! > "..shq(supf)) then
+    abort_download("download","could not launch download")
+  end
+  local last_size, last_change, started = -1,love.timer.getTime(),love.timer.getTime()
   while true do
-    local rc = io.open(rcf, "r")
+    love.timer.sleep(0.25)
+    local rc=read_all(rcf)
     if rc then
-      local code = tonumber((rc:read("*a") or ""):match("%d+") or "1")
-      rc:close()
-      if code == 143 or code == 137 then os.remove(part); OUT:push({ t = "cancelled" }); error("__stop__", 0) end
-      if code ~= 0 then os.remove(part); fail("download", tostring(code)) end
+      local code=tonumber(rc:match("^%s*(%d+)%s*$")) or 1
+      if code==143 or code==137 then abort_download("download",nil,true) end
+      if code~=0 then abort_download("download",tostring(code)) end
       break
     end
-    if IN:pop() == "cancel" then
-      local p = io.open(pidf, "r")
-      local pid = p and (p:read("*a") or ""):match("%d+")
-      if p then p:close() end
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      love.timer.sleep(0.3)
-      os.remove(part)
-      sh("rm -rf " .. shq(W))
-      OUT:push({ t = "cancelled" })
-      error("__stop__", 0)
-    end
-    progress(fsize(part), total)
-    love.timer.sleep(0.25)
+    if IN:pop()=="cancel" then abort_download("download",nil,true) end
+    local size, now=fsize(part),love.timer.getTime()
+    if size~=last_size then last_size,last_change=size,now;progress(size,total) end
+    if now-started>=5 and not active() then abort_download("download","worker ended without completion") end
+    if now-last_change>=360 then abort_download("download","timeout") end
   end
+  if IN:pop()=="cancel" then abort_download("download",nil,true) end
+  for _=1,20 do
+    if not active() then break end
+    love.timer.sleep(0.1)
+  end
+  if active() then abort_download("download","process still active") end
   local got = fsize(part)
   progress(got, total)
   phase("integrity")

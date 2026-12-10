@@ -334,11 +334,12 @@ local function run()
   local moved, placed = {}, {}
   local function restore()
     log("restaurando backup...")
-    for _, n in ipairs(placed) do os.remove(LIBS .. "/" .. n) end
-    for _, n in ipairs(moved) do
-      sh("mv -f " .. shq(backup .. "/" .. n) .. " " .. shq(LIBS .. "/" .. n))
-    end
-    sh("rm -rf " .. shq(backup))
+    return require("core.runtime_recovery").rollback(moved,placed,{
+      remove=function(n) return sh("rm -f -- "..shq(LIBS.."/"..n)) end,
+      restore=function(n) return sh("cp -p -- "..shq(backup.."/"..n).." "..shq(LIBS.."/"..n)) end,
+      sync=function() return sh("sync") end,
+      discard=function() return sh("rm -rf -- "..shq(backup)) end,
+    })
   end
   for i, t in ipairs(final) do
     local cur = LIBS .. "/" .. t.name
@@ -346,15 +347,13 @@ local function run()
     for _, n in ipairs({ t.name, t.name .. ".md5" }) do
       if sh("test -e " .. shq(LIBS .. "/" .. n)) then
         if not sh("mv -f " .. shq(LIBS .. "/" .. n) .. " " .. shq(backup .. "/" .. n)) then
-          restore()
-          return fail("install_failed", n)
+          return fail(restore() and "install_failed" or "restore_pending", n)
         end
         moved[#moved + 1] = n
       end
     end
     if not sh("mv -f " .. shq(staging .. "/" .. t.name) .. " " .. shq(cur)) then
-      restore()
-      return fail("install_failed", t.name)
+      return fail(restore() and "install_failed" or "restore_pending", t.name)
     end
     placed[#placed + 1] = t.name
     sh("chmod 644 " .. shq(cur) .. " 2>/dev/null")
@@ -367,7 +366,9 @@ local function run()
     end
     send({ t = "progress", phase = "install", done = i, total = #final, label = t.name })
   end
-  sh("sync")
+  if not sh("sync") then
+    return fail(restore() and "install_failed" or "restore_pending", LIBS)
+  end
 
   -- 10) limpeza
   sh("rm -rf " .. shq(backup))

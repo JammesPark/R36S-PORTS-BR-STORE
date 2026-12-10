@@ -12,40 +12,40 @@ local U = require("lib.util")
 local K = {}
 
 K.SECTIONS = {
-  { id = "games", name = L("Ports de Jogos"), short = L("Jogos") },
-  { id = "tools", name = L("Ports Utilitários e Ferramentas"), short = L("Utilitários") },
+  { id = "games", name = "Ports de Jogos", short = "Jogos" },
+  { id = "tools", name = "Utilitários e Ferramentas", short = "Utilitários" },
 }
 K.SECTION_BY_ID = {}
 for _, s in ipairs(K.SECTIONS) do K.SECTION_BY_ID[s.id] = s end
 
 -- id = U.slug do nome (sem acentos); icon = desenho em ui/icons.lua
 K.LIST = {
-  { id = "acao", name = L("Ação"), section = "games" },
-  { id = "aventura", name = L("Aventura"), section = "games" },
+  { id = "acao", name = "Ação", section = "games" },
+  { id = "aventura", name = "Aventura", section = "games" },
   { id = "rpg", name = "RPG", section = "games" },
-  { id = "plataforma", name = L("Plataforma"), section = "games" },
-  { id = "corrida", name = L("Corrida"), section = "games" },
-  { id = "luta", name = L("Luta"), section = "games" },
-  { id = "tiro", name = L("Tiro"), section = "games" },
-  { id = "terror", name = L("Terror"), section = "games" },
+  { id = "plataforma", name = "Plataforma", section = "games" },
+  { id = "corrida", name = "Corrida", section = "games" },
+  { id = "luta", name = "Luta", section = "games" },
+  { id = "tiro", name = "Tiro", section = "games" },
+  { id = "terror", name = "Terror", section = "games" },
   { id = "puzzle", name = "Puzzle", section = "games" },
-  { id = "estrategia", name = L("Estratégia"), section = "games" },
+  { id = "estrategia", name = "Estratégia", section = "games" },
   { id = "arcade", name = "Arcade", section = "games" },
-  { id = "esportes", name = L("Esportes"), section = "games" },
-  { id = "classicos", name = L("Clássicos"), section = "games" },
-  { id = "manutencao", name = L("Manutenção"), section = "tools" },
-  { id = "diagnostico_do_sistema", name = L("Diagnóstico do sistema"), section = "tools" },
-  { id = "testes_de_controles", name = L("Testes de controles"), section = "tools" },
-  { id = "ferramentas_de_sistema", name = L("Ferramentas de sistema"), section = "tools" },
+  { id = "esportes", name = "Esportes", section = "games" },
+  { id = "classicos", name = "Clássicos", section = "games" },
+  { id = "manutencao", name = "Manutenção", section = "tools" },
+  { id = "diagnostico_do_sistema", name = "Diagnóstico do sistema", section = "tools" },
+  { id = "testes_de_controles", name = "Testes de controles", section = "tools" },
+  { id = "ferramentas_de_sistema", name = "Ferramentas de sistema", section = "tools" },
 }
 K.BY_ID = {}
 for _, c in ipairs(K.LIST) do c.icon = c.id; K.BY_ID[c.id] = c end
 
 -- Testes de controles: UMA categoria com tres tipos (campo "test_type" do catalogo)
 K.TEST_TYPES = {
-  { id = "analogicos", name = L("Teste de analógicos"), short = L("ANALÓGICOS") },
-  { id = "botoes", name = L("Teste de botões"), short = L("BOTÕES") },
-  { id = "completo", name = L("Teste completo de controles"), short = L("COMPLETO") },
+  { id = "analogicos", name = "Teste de analógicos", short = "ANALÓGICOS" },
+  { id = "botoes", name = "Teste de botões", short = "BOTÕES" },
+  { id = "completo", name = "Teste completo de controles", short = "COMPLETO" },
 }
 K.TEST_TYPE_BY_ID = {}
 for i, t in ipairs(K.TEST_TYPES) do t.order = i; K.TEST_TYPE_BY_ID[t.id] = t end
@@ -105,5 +105,18 @@ function K.section_of(raw_section, cat_id)
   local c = K.BY_ID[cat_id]
   return c and c.section or "games"
 end
+
+-- Guarda a chave original, em vez de traduzir a traducao anterior.
+function K.relocalize()
+  for _, list in ipairs({K.SECTIONS, K.LIST, K.TEST_TYPES}) do
+    for _, item in ipairs(list) do
+      if not item._i18n_source then
+        item._i18n_source = {name = item.name, short = item.short}
+      end
+      for field, key in pairs(item._i18n_source) do item[field] = L(key) end
+    end
+  end
+end
+K.relocalize()
 
 return K

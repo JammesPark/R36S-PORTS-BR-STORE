@@ -21,7 +21,7 @@ READMES = [ROOT / "README.md", ROOT / "port/r36sportsbrstore" / "README.md"]
 CHANGELOG = ROOT / "CHANGELOG.md"
 LABEL = re.compile(r'(?m)^(C\.VERSION\s*=\s*L\(")([^"]+)("\))')
 NUMBER = re.compile(r'(?m)^(C\.VERSION_NUM\s*=\s*")([^"]+)(")')
-SEMVER = re.compile(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-beta)?$')
+SEMVER = re.compile(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-beta|-exp\.[1-9]\d*)?$')
 STATUS = re.compile(r'(?m)^(\*\*Status:\*\*\s*versão\s+)(\S+)')
 
 
@@ -33,7 +33,7 @@ def current():
         raise ValueError("src/config.lua: marcadores de versao ausentes ou duplicados")
     a, b = labels[0].group(2), numbers[0].group(2)
     if a != b or not SEMVER.fullmatch(b):
-        raise ValueError("C.VERSION e C.VERSION_NUM devem ser iguais e ter formato x.y.z[-beta]")
+        raise ValueError("C.VERSION e C.VERSION_NUM devem ser iguais e ter formato x.y.z[-beta|-exp.N]")
     return b
 
 
@@ -58,8 +58,14 @@ def bump(kind, note):
     match = SEMVER.fullmatch(old)
     major, minor, patch = (int(match.group(i)) for i in (1, 2, 3))
     suffix = match.group(4) or ""
-    if kind == "patch":
+    if kind == "exp":
+        if not suffix.startswith("-exp."):
+            raise ValueError("Inicialize explicitamente o ciclo Experimental antes de incrementar exp")
+        suffix = "-exp." + str(int(suffix.split(".")[1]) + 1)
+    elif kind == "patch":
         patch += 1
+        if suffix.startswith("-exp."):
+            suffix = "-exp.1"
     elif kind == "minor":
         minor, patch = minor + 1, 0
     elif kind == "major":
@@ -95,7 +101,7 @@ def bump(kind, note):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", choices=("get", "check", "bump"))
-    ap.add_argument("kind", nargs="?", choices=("patch", "minor", "major"))
+    ap.add_argument("kind", nargs="?", choices=("exp", "patch", "minor", "major"))
     ap.add_argument("--note", help="Descricao da entrega; obrigatoria ao incrementar")
     args = ap.parse_args()
     try:
@@ -105,7 +111,7 @@ def main():
             check()
         else:
             if not args.kind:
-                ap.error("bump exige patch, minor ou major")
+                ap.error("bump exige exp, patch, minor ou major")
             bump(args.kind, args.note)
     except (ValueError, OSError) as err:
         ap.exit(1, f"Erro de versao: {err}\n")

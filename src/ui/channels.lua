@@ -26,9 +26,9 @@ local GX, GY, CW, CHH, GAPX, GAPY = 18, 70, 192, 108, 11, 9
 local function items()
   return {
     { id = "store", label = L("Central de Conteúdo"), icon = "set_store" },
-    { id = "library", label = L("Biblioteca de jogos"), icon = "games" },
-    { id = "categories", label = L("Categorias"), icon = "set_grid" },
     { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+    { id = "categories", label = L("Categorias"), icon = "set_grid" },
+    { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
     { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
     { id = "downloads", label = L("Downloads"), icon = "download" },
     { id = "settings", label = L("Configurações"), icon = "settings" },
@@ -42,8 +42,8 @@ local function summary(id)
   if id == "store" then
     if Catalog.remote_state == "loading" then return L("Sincronizando catálogo...") end
     return string.format(L("%d ports  •  %d categorias"), #Catalog.ports, #Catalog.categories)
-  elseif id == "library" then
-    return L("Jogos dos emuladores")
+  elseif id == "esthemes" then
+    return "EmulationStation"
   elseif id == "categories" then
     return L("Navegue por gênero")
   elseif id == "installed" then

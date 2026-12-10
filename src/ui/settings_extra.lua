@@ -78,7 +78,7 @@ end
 --- preferencias que "Restaurar preferencias" volta ao padrao (idioma, tema,
 --- brilho, FTP, favoritos e historicos ficam como estao)
 local RESET_KEYS = { "start_screen", "exit_mode", "anim", "eco", "notif", "notif_info", "notif_alert",
-  "notif_downloads", "ftp_notif_done", "ftp_notif_fail", "music", "music_vol", "sfx", "sfx_vol", "notif_sound",
+  "download_engine", "notif_downloads", "ftp_notif_done", "ftp_notif_fail", "music", "music_vol", "sfx", "sfx_vol", "notif_sound",
   "font_size", "list_sort", "fav_sort", "cat_auto", "upd_notify", "notif_pos", "rec_fps", "stream_fps" }
 
 local function reset_prefs()
@@ -192,26 +192,24 @@ end
 function X.sort_ports(list, key)
   local mode = Prefs.get(key or "list_sort") or "catalog"
   if mode == "catalog" then return list end
-  local idx = {}
-  for i, p in ipairs(list) do idx[p] = i end
-  local status = App.status
-  table.sort(list, function(a, b)
-    if mode == "name" then
-      local na, nb = tostring(a.name or ""):lower(), tostring(b.name or ""):lower()
-      if na ~= nb then return na < nb end
-    elseif mode == "recent" then
-      -- Campo added (AAAA-MM-DD) do catalogo; sem data vai para o fim.
-      local Catalog = require("core.catalog")
-      local da, db = Catalog.added_day(a) or -1, Catalog.added_day(b) or -1
-      if da ~= db then return da > db end
-    elseif mode == "size" then
-      local sa, sb = tonumber(a.size) or math.huge, tonumber(b.size) or math.huge
-      if sa ~= sb then return sa < sb end
-    elseif mode == "installed" and status then
-      local ia, ib = status(a) ~= "none", status(b) ~= "none"
-      if ia ~= ib then return ia end
+  local idx,values = {},{}
+  local status=App.status
+  local Catalog=mode=="recent" and require("core.catalog") or nil
+  -- Compute once per row instead of repeatedly inside the sort comparator.
+  for i,p in ipairs(list) do
+    idx[p]=i
+    if mode=="name" then values[p]=tostring(p.name or ""):lower()
+    elseif mode=="recent" then values[p]=Catalog.added_day(p) or -1
+    elseif mode=="size" then values[p]=tonumber(p.size) or math.huge
+    elseif mode=="installed" and status then values[p]=status(p)~="none" and 1 or 0 end
+  end
+  table.sort(list,function(a,b)
+    local va,vb=values[a],values[b]
+    if va~=vb then
+      if mode=="recent" or mode=="installed" then return va>vb end
+      return va<vb
     end
-    return idx[a] < idx[b]
+    return idx[a]<idx[b]
   end)
   return list
 end
@@ -228,30 +226,11 @@ function X.catalog_category()
     id = "catalog", icon = "set_catalog", color = "yellow",
     name = L("Catálogo de ports"),
     desc = L("Atualização, conteúdo e ordenação das listas."),
-    status = function() return string.format(I18N.tr(L("%d ports")), #Catalog.ports) .. "  •  " .. Catalog.source_label() end,
+    status = function() return string.format(I18N.tr(L("%d ports")), #Catalog.ports) end,
     rows = {
-      choice(L("Fonte do catálogo"), L("Escolha entre o catálogo original do Lag do Lira e o catálogo da R36SPORTSBR. Os ports instalados permanecem no console."),
-        { { id = "lira", label = "Lag do Lira" }, { id = "r36sbr", label = "R36SPORTSBR" } },
-        function() return Catalog.catalog_source() end,
-        function(src)
-          if Catalog.remote_state == "loading" then
-            App.toast(L("Aguarde a atualização do catálogo terminar."), "warn")
-            return
-          end
-          Prefs.set("catalog_source", src)
-          Catalog.load_local()
-          require("core.manifest").invalidate()
-          App.on_catalog_changed()
-          -- Nova consulta usa apenas a fonte selecionada; caches ficam separados.
-          App.refresh_catalog(true)
-        end),
       { kind = "action", label = L("Atualizar catálogo agora"),
-        desc = function()
-          local url = Catalog.get_remote_url()
-          return L("Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados.\nFonte: ")
-            .. (url or L("nenhuma URL configurada (catalog_url.txt)"))
-        end,
-        value = function() return Catalog.remote_state == "loading" and L("Atualizando catálogo...") or Catalog.source_label() end,
+        desc = L("Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados."),
+        value = function() return Catalog.remote_state == "loading" and L("Atualizando catálogo...") or string.format(I18N.tr(L("%d ports")), #Catalog.ports) end,
         on_a = function()
           if Catalog.remote_state == "loading" then return end
           App.update_free_space()
@@ -282,31 +261,14 @@ end
 -- ---------------------------------------------------------------------------
 -- DOWNLOADS
 local function retry_failed()
-  local Downloads = require("core.downloads")
-  local Catalog = require("core.catalog")
+  local Downloads=require("core.downloads")
+  local Catalog=require("core.catalog")
   if not Downloads.loaded then Downloads.load() end
-  local by = {}
-  for _, p in ipairs(Catalog.ports) do by[p.id] = p end
-  local n, missing = 0, 0
-  local seen = {}
   for _, e in ipairs(Downloads.list) do
-    if e.state == "error" and e.pid and not seen[e.pid] then
-      seen[e.pid] = true
-      local p = by[e.pid]
-      if p and not Downloads.pending(p.id) then
-        if Downloads.enqueue(p, {}) then n = n + 1 end
-      elseif not p then
-        missing = missing + 1
-      end
-    end
+    local p=Downloads.retry_port(e,Catalog)
+    if p then App.install(p);return end
   end
-  if n > 0 then
-    App.toast(string.format(L("%d download(s) voltaram para a fila."), n), "ok")
-  elseif missing > 0 then
-    App.toast(L("Os ports com falha não estão mais no catálogo."), "warn")
-  else
-    App.toast(L("Nenhum download com falha para repetir."), "info")
-  end
+  App.toast(L("Nenhum download com falha para repetir."),"info")
 end
 
 function X.downloads_rows(dl_status)
@@ -320,6 +282,35 @@ function X.downloads_rows(dl_status)
     return d, e
   end
   return {
+    pref_choice(L("Mecanismo de download"), L("Ports a partir de 32 MiB: Aria2 quando disponível; cURL/Wget como alternativa."), "download_engine", {
+      { id = "auto", label = L("Automático") }, { id = "normal", label = L("Normal") },
+      { id = "accelerated", label = L("Acelerado (2 conexões)") }, { id = "turbo", label = L("Turbo (4 conexões)") },
+    }, "auto"),
+    { kind="action",label=L("Pasta de ports"),desc=L("Selecione a pasta principal de ports. Os arquivos não serão movidos."),
+      value=function() return require("core.portstorage").path("sd1") end,
+      on_a=function(scr)
+        local Storage=require("core.portstorage")
+        if Downloads.active() or Downloads.waiting_count()>0 or require("core.uninstall").busy() or require("core.update").busy() then
+          App.toast(L("Aguarde a operação atual terminar."),"warn");return
+        end
+        local buttons={}
+        for _,d in ipairs(Storage.options()) do
+          if d.available and (d.path=="auto" or d.readable) then
+            local path=d.path
+            buttons[#buttons+1]={label=path=="auto" and L("Automática") or path,fn=function()
+              if Downloads.active() or Downloads.waiting_count()>0 or require("core.uninstall").busy() then
+                App.toast(L("Aguarde a operação atual terminar."),"warn");return
+              end
+              if not Storage.select(path) then App.toast(L("Cartão indisponível"),"warn");return end
+              local M=require("core.manifest");M.invalidate();M.refresh_locations()
+              App.on_catalog_changed();scr:rebuild()
+              App.toast(L("Pasta de ports selecionada."),"ok")
+            end}
+          end
+        end
+        buttons[#buttons+1]={label=L("CANCELAR")}
+        App.show_dialog({title=L("Pasta de ports"),kind="info",list=true,body=L("Escolha a pasta principal. SD2 continua separado. Ports em outra pasta principal ficam ocultos até selecioná-la novamente. Nenhum arquivo será movido."),buttons=buttons,sel=#buttons})
+      end },
     { kind = "action", label = L("Senhas de arquivos compactados"),
       desc = L("O Hub tenta sem senha, depois as senhas dos grupos de ports e o arquivo senhas.txt. Se falhar, permite digitar a senha com o teclado do console."),
       value = function()
@@ -341,14 +332,14 @@ function X.downloads_rows(dl_status)
       desc = L("Mostra um aviso quando um download em segundo plano termina ou falha. Os detalhes continuam na Central de Downloads."),
       get = function() return pref_on("notif_downloads") end,
       set = function(v) Prefs.set("notif_downloads", v and "1" or "0") end },
-    { kind = "info", label = L("Histórico"), desc = L("Downloads concluídos e com falha guardados no histórico (até 30)."),
+    { kind = "info", label = L("Histórico"), desc = L("Downloads concluídos e com falha guardados no histórico (até 100)."),
       value = function()
         local d, e = counts()
         return string.format(I18N.tr(L("%d concluído(s)  •  %d com falha")), d, e)
       end,
       color = function() local _, e = counts(); return e > 0 and T.c.yellow or T.c.text end },
     { kind = "action", label = L("Repetir downloads com falha"),
-      desc = L("Coloca de novo na fila os ports do histórico cujo download falhou. Um de cada vez, como sempre."),
+      desc = L("Repete um download elegível com nova escolha de destino e confirmação."),
       enabled = function() local _, e = counts(); return e > 0 end,
       on_a = retry_failed },
     { kind = "action", label = L("Limpar histórico"),
@@ -491,9 +482,6 @@ local function repo_check()
   local okU, Upd = pcall(require, "core.update")
   local uu = okU and Upd.source_url() or nil
   if uu then targets[#targets + 1] = { name = L("Atualizações do hub"), url = uu } end
-  local Bios = package.loaded["core.bios"] or require("core.bios")
-  local bu = Bios.url_ok and Bios.url_ok() and (Bios.url()) or nil
-  if bu then targets[#targets + 1] = { name = L("Pacote de BIOS"), url = bu } end
   local tu = U.read_file(C.APP_DIR .. "/es_themes_url.txt")
   tu = tu and U.trim(tu:match("^[^\r\n]*") or "") or (C.ES_THEMES_URL or "")
   if tu:match("^https?://") then targets[#targets + 1] = { name = L("Loja de Temas"), url = tu } end
@@ -517,9 +505,8 @@ local function repo_check()
           local ok = code and code >= 200 and code < 400
           if not ok then Net.add(t.name, t.url, code and ("HTTP " .. code) or L("sem resposta")) end
           items[#items + 1] = { tag = ok and L("OK") or L("FALHOU"), tagc = ok and T.c.green or T.c.red, text = t.name,
-            sub = (t.url:match("^%a+://([^/]+)") or t.url) .. "  •  " .. (code and ("HTTP " .. code) or I18N.tr(L("sem resposta")))
-              .. (r and string.format("  •  %.1f s", r.secs) or ""),
-            detail = t.url }
+            sub = (code and ("HTTP " .. code) or I18N.tr(L("sem resposta")))
+              .. (r and string.format("  •  %.1f s", r.secs) or "") }
         end
         scr.items = items
       end)
@@ -532,8 +519,8 @@ local function net_history()
   local function build(scr)
     local items = {}
     for _, e in ipairs(Net.all()) do
-      items[#items + 1] = { text = I18N.tr(e.what) .. (e.host ~= "" and ("  •  " .. e.host) or ""),
-        sub = Clock.datetime(e.time, true) .. (e.reason ~= "" and ("  •  " .. I18N.tr(e.reason)) or "") }
+      items[#items + 1] = { text = I18N.tr(e.what),
+        sub = Clock.datetime(e.time, true) .. (e.reason ~= "" and ("  •  " .. L("FALHOU")) or "") }
     end
     scr.items = items
   end
@@ -546,7 +533,7 @@ end
 function X.network_extra_rows()
   return {
     { kind = "action", label = L("Verificação dos repositórios"),
-      desc = L("Testa se o catálogo de ports, as atualizações do hub, o pacote de BIOS e a Loja de Temas respondem pela internet."),
+      desc = L("Testa se o catálogo de ports, as atualizações do hub, e a Loja de Temas respondem pela internet."),
       on_a = repo_check },
   }
 end
@@ -750,7 +737,7 @@ function X.storage_category()
         App.show_dialog({ title = L("Limpar o cache de capas?"), kind = "warn",
           body = L("As capas guardadas no console serão apagadas e baixadas de novo quando aparecerem na tela. Ports instalados e o catálogo não mudam."),
           buttons = { { label = L("LIMPAR"), fn = function()
-            require("core.covers").clear_disk()
+            if not require("core.covers").clear_disk() then App.toast(L("Aguarde os downloads de capas."),"warn");return end
             scr.csize = covers_size()
             App.update_free_space()
             App.toast(L("Cache de capas limpo."), "ok")
@@ -855,16 +842,24 @@ local function saves_screen()
     for id in pairs(Manifest.data or {}) do
       local p = Catalog.by_id[id]
       if p and not p.builtin and App.status(p) ~= "none" then
-        local found, bytes = SB.find(p)
-        local bk = SB.list(p)
-        local sub
-        if #found == 0 then sub = I18N.tr(L("nenhum save encontrado na pasta do port"))
-        else sub = string.format(I18N.tr(L("%d item(ns) de save, %s")), #found, U.format_bytes(bytes)) end
-        sub = sub .. "  •  " .. (bk[1] and (I18N.tr(L("último backup: ")) .. bk[1].date) or I18N.tr(L("sem backup")))
-        items[#items + 1] = { port = p, found = found, bytes = bytes, backups = bk,
-          tag = bk[1] and L("BACKUP") or (#found > 0 and L("SAVES") or "—"),
-          tagc = bk[1] and T.c.green or (#found > 0 and T.c.yellow or T.c.faint),
-          text = p.name, sub = sub }
+        local Storage=require("core.portstorage")
+        for _,card in ipairs({"sd1","sd2"}) do
+          local dir=Storage.path(card)
+          local d=Storage.get_cached(card)
+          if d and d.readable and Manifest.record_at(id,dir) then
+            local found,bytes,complete=SB.find(p,nil,dir)
+            local bk=SB.list(p,dir)
+            local sub
+            if not complete then sub=I18N.tr(L("Backup dos saves falhou"))
+            elseif #found==0 then sub=I18N.tr(L("nenhum save encontrado na pasta do port"))
+            else sub=string.format(I18N.tr(L("%d item(ns) de save, %s")),#found,U.format_bytes(bytes)) end
+            sub=sub.."  •  "..(bk[1] and (I18N.tr(L("último backup: "))..bk[1].date) or I18N.tr(L("sem backup")))
+            items[#items+1]={port=p,base_dir=dir,card=card,found=found,bytes=bytes,backups=bk,
+              tag=bk[1] and L("BACKUP") or (#found>0 and L("SAVES") or "—"),
+              tagc=bk[1] and T.c.green or (#found>0 and T.c.yellow or T.c.faint),
+              text=p.name.." ["..card:upper().."]",sub=sub}
+          end
+        end
       end
     end
     table.sort(items, function(a, b) return a.text:lower() < b.text:lower() end)
@@ -885,7 +880,7 @@ local function saves_screen()
             else
               App.show_dialog({ title = L("Backup dos saves falhou"), kind = "error", body = tostring(res) })
             end
-          end, it.found)
+          end, it.found,it.base_dir)
         end
         if it.bytes > SB.MAX_BYTES then
           App.show_dialog({ title = L("Backup grande"), kind = "warn",
@@ -898,14 +893,14 @@ local function saves_screen()
         local bk = it.backups[1]
         if not bk then App.toast(L("Este port ainda não tem backup de saves."), "warn"); return end
         App.show_dialog({ title = L("Restaurar saves?"), kind = "warn",
-          body = it.port.name .. "\n" .. L("Backup de ") .. bk.date
+          body = it.port.name .. " ["..it.card:upper().."]\n" .. L("Backup de ") .. bk.date
             .. L("\n\nOs saves atuais com o mesmo nome serão substituídos pelos do backup. Feche o jogo antes."),
           buttons = {
             { label = L("RESTAURAR"), danger = true, fn = function()
               SB.restore(it.port, bk.path, function(ok, err)
                 if ok then App.toast(L("Saves restaurados."), "ok"); build(scr)
                 else App.show_dialog({ title = L("Não foi possível restaurar"), kind = "error", body = tostring(err) }) end
-              end)
+              end,it.base_dir)
             end },
             { label = L("CANCELAR") },
           } })
@@ -1044,7 +1039,7 @@ function X.about_category()
         desc = L("GNU GPL-3.0 e licenças dos componentes de terceiros."),
         on_a = function() App.push("licenses") end },
       { kind = "action", label = L("Aviso importante"),
-        desc = L("O aviso legal mostrado ao abrir o hub: jogos, ports e BIOS pertencem aos seus autores."),
+        desc = L("O aviso legal mostrado ao abrir o hub: jogos e ports pertencem aos seus autores."),
         on_a = function() App.push("disclaimer", { view_only = true }) end },
       { kind = "info", label = L("Autor da base"),
         desc = L("Canal do autor da base utilizada, não suporte oficial desta loja."),

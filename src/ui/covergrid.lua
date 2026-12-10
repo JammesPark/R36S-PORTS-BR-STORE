@@ -13,8 +13,23 @@ local lg = love.graphics
 
 local CG = {}
 
-CG.COLS = 6
-local CW, CH = 88, 114
+CG.COLS = 4 -- padrao para compatibilidade
+function CG.allowed_columns(mode)
+  if mode=="compact" then return {5,6} end
+  if mode=="full" then return {6} end
+  return {4,5,6}
+end
+function CG.columns(value,mode)
+  local cols=CG.allowed_columns(mode)
+  local n=tonumber(value)
+  for _,c in ipairs(cols) do if n==c then return c end end
+  return cols[1]
+end
+function CG.next_columns(value,mode)
+  local cols=CG.allowed_columns(mode)
+  local current=CG.columns(value,mode)
+  for i,c in ipairs(cols) do if c==current then return cols[i%#cols+1] end end
+end
 local HERO_H = 106
 
 --- esta grade vale para o tema ativo?
@@ -31,6 +46,8 @@ end
 ---       tags = { {txt, cor} }, desc, badge(i) -> cor|nil }
 function CG.draw(st, o)
   local top = o.top or 82
+  local mode = o.detail_mode or (o.show_details and "full" or "none")
+  if mode == "full" then
   -- destaque do item escolhido
   local x, y, w, h = 14, top + 2, T.W - 28, HERO_H
   G.rect(x + 2, y + 4, w, h, T.c.shadow, 8)
@@ -67,19 +84,44 @@ function CG.draw(st, o)
   for i = 1, math.min(2, #lines) do
     G.text(T.f.small, lines[i] .. ((i == 2 and #lines > 2) and "…" or ""), tx, y + 68 + (i - 1) * 16, T.c.dim)
   end
-  -- grade de capas
-  local gy = y + h + 10
-  local rows = math.max(1, math.floor((T.H - 40 - gy + 8) / (CH + 8)))
-  local cols = CG.COLS
-  local gap = math.floor((T.W - 28 - cols * CW) / (cols - 1))
+  elseif mode == "compact" then
+    -- Igual à prévia HTML: faixa de 48 px, sem miniatura nem descrição.
+    local x,y,w,h=14,top+2,T.W-28,48
+    G.rect(x,y,w,h,T.c.bg1,8,.96)
+    G.frame(x,y,w,h,T.style.focus or T.c.accent,8,1)
+    local px=x+w-10
+    for i=#(o.pills or {}),1,-1 do
+      local p=o.pills[i]
+      local label=I18N.tr(p[1] or "")
+      local pw=T.f.small:getWidth(label)+16
+      if label~="" and px-pw>=x+math.floor(w*.45) then
+        px=px-pw
+        G.rect(px,y+14,pw,20,T.c.bg2,10)
+        G.frame(px,y+14,pw,20,p[2] or T.c.line,10,1)
+        G.text(T.f.small,label,px+8,y+24-T.f.small:getHeight()/2,T.c.dim)
+        px=px-6
+      end
+    end
+    G.text_fit(T.f.h2,o.name or "",x+10,y+12,px-x-18,T.c.text)
+  end
+  -- Duas fileiras nos tres modos, com a proporção da prévia HTML.
+  local gy = mode=="full" and top+2+HERO_H+10 or (mode=="compact" and top+60 or top)
+  local rows = 2
+  local cols = CG.columns(o.cols,mode)
+  -- Preenche a area util nas duas direcoes; G.cover recorta sem deformar.
+  local gap, row_gap = 12, 12
+  local grid_top, grid_bottom = gy + 6, T.H - 52
+  local CW = math.floor((T.W - 36 - (cols - 1) * gap) / cols)
+  local CH = math.floor((grid_bottom - grid_top - row_gap) / rows)
   local x0 = math.floor((T.W - (cols * CW + (cols - 1) * gap)) / 2)
   local row = math.floor((o.sel - 1) / cols)
   local sc = st.cg_scroll or 0
   if row < sc then sc = row elseif row >= sc + rows then sc = row - rows + 1 end
+  sc = math.max(0, math.min(sc, math.max(0, math.ceil(o.n / cols) - rows)))
   st.cg_scroll = sc
   for i = sc * cols + 1, math.min(o.n, (sc + rows) * cols) do
     local c, r = (i - 1) % cols, math.floor((i - 1) / cols) - sc
-    local cx, cy = x0 + c * (CW + gap), gy + r * (CH + 8)
+    local cx, cy = x0 + c * (CW + gap), grid_top + r * (CH + row_gap)
     G.rect(cx + 2, cy + 3, CW, CH, T.c.shadow, 4)
     o.draw_cover(i, cx, cy, CW, CH)
     if o.is_new and o.is_new(i) then
@@ -96,9 +138,10 @@ function CG.draw(st, o)
   -- barra de rolagem
   local total = math.ceil(o.n / cols)
   if total > rows then
-    local bh = (T.H - 40 - gy) * rows / total
-    local by = gy + (T.H - 40 - gy - bh) * sc / math.max(1, total - rows)
-    G.rect(T.W - 7, gy, 3, T.H - 40 - gy, T.c.line, 2)
+    local track = grid_bottom - grid_top
+    local bh = track * rows / total
+    local by = grid_top + (track - bh) * sc / math.max(1, total - rows)
+    G.rect(T.W - 7, grid_top, 3, track, T.c.line, 2)
     G.rect(T.W - 7, by, 3, bh, T.style.focus or T.c.accent, 2)
   end
 end

@@ -88,6 +88,8 @@ function S:update(dt)
 end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_pages").library_games(self,Lib) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_pages").library_games(self,Lib) end
   G.header(L("Biblioteca de jogos"), self.title)
   local n = #self.list
   if n == 0 then

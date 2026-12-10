@@ -60,6 +60,8 @@ end
 function S:on_font() self:layout() end
 
 function S:draw()
+  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").textview(self) end
+  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").textview(self) end
   local sub = self.p.sub
   if self.p.files then sub = self.idx .. "/" .. #self.p.files .. "  •  " .. tostring(self.fname or "") end
   G.header(self.p.title or L("Leitor"), sub)

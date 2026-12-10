@@ -27,13 +27,13 @@ local TELEGRAM_ICON = "assets/icons/telegram_official.png"
 local SUPPORT_URL = "https://livepix.gg/jammespark"
 local SUPPORT_SHORT = "livepix.gg/jammespark"
 local SUPPORT_QR_ASSET = "assets/qr/livepix_jammespark.png"
-local SUPPORT_TEXT = L("Esta loja é gratuita. Se ela ajudou você, considere apoiar o desenvolvimento da R36SPORTSBR STORE & HUB.")
+local SUPPORT_TEXT = L("Esta loja é gratuita. Se ela ajudou você, considere apoiar o desenvolvimento da R36S PORTS BR STORE.")
 local SUPPORT_HOW = L("Leia o QR Code com a câmera do celular para abrir livepix.gg/jammespark. Escolha o valor e conclua o apoio no site. Este não é um QR Pix de pagamento direto.")
 
 -- Credito preservado conforme a licenca GPL-3.0 e o pedido do autor da base.
-local TITLE = L("Sobre a R36SPORTSBR STORE")
+local TITLE = L("Sobre a R36S PORTS BR STORE")
 local PARAGRAPHS = {
-  L("R36SPORTSBR STORE é uma loja independente de ports e ferramentas para o console R36S."),
+  L("R36S PORTS BR STORE é uma loja independente de ports e ferramentas para o console R36S."),
   L("Baseado no R36S PORT HUB, por Lag do Lira"),
   L("Canal do autor da base: https://youtube.com/@lagdolira"),
   L("Esta é uma versão modificada, com identidade e manutenção próprias. Não é um lançamento oficial do autor da base."),
@@ -103,7 +103,7 @@ function S:layout()
   local h = 10
   for _, b in ipairs(blocks) do
     if b.kind == "info" then
-      b.h = 4 * G.step(T.f.small, 17)
+      b.h = 3 * G.step(T.f.small, 17)
     else
       local lh = b.font:getHeight() * b.font:getLineHeight()
       if b.font == T.f.pix8 then lh = 14 end
@@ -144,15 +144,27 @@ local function telegram_icon(x, y, w, h)
 end
 
 function S:draw()
+  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
+    local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+    R.header(L("Sobre o projeto"))
+    R.slash(13,50,614,96,R.white,nil,14)
+    R.slash(156,55,330,86,R.red,nil,12)
+    G.brand_in_box(16,52,140,90,"about")
+    local im=get_dev_logo()
+    if im then lg.setColor(1,1,1,1);local sc=math.min(124/im:getWidth(),83/im:getHeight());lg.draw(im,494,54,0,sc,sc) end
+    telegram_icon(173,71,42,42)
+    R.text(L("Siga nosso canal no Telegram"),222,65,244,15,R.white,nil,true)
+    R.text(CHANNEL_NAME,222,88,244,16,R.white,nil,true)
+    R.text(CHANNEL_SHORT,222,108,145,12,R.white)
+    G.button_icon("a",409,109);G.button_icon("start",366,126)
+    self:draw_content();return
+  end
   G.header(L("Sobre o projeto"))
 
   -- topo fixo: marca propria e link de credito ao autor da base
   G.panel(20, 50, T.W - 40, 96, { bg = T.c.bg1 })
-  -- Usa a arte propria da tela Sobre, ampliada ~13% sem deformar e sem
-  -- invadir o painel do Telegram (inicio x=168). A anterior, "splash" x0.48,
-  -- parecia menor por conter excesso de margem transparente vertical.
-  -- Painel esquerdo x20..167; arte x26..163, y66..130.
-  G.logo(26, 66, "about", 1.04)
+  -- A marca horizontal ocupa a coluna até a margem do cartão do Telegram.
+  G.brand_in_box(21, 52, 143, 90, "about")
 
   -- Logo James Park, como no Sobre da base original (posicao direita).
   local img = get_dev_logo()
@@ -200,8 +212,7 @@ function S:draw_content()
         G.rect(x, y - 8, TEXT_W, 1, T.c.line)
         local info = {
           { L("Pasta de ports"), C.PORTS_DIR },
-          { L("Catálogo"), Catalog.source_label() .. string.format(" (%d ports)", #Catalog.ports) },
-          { L("Fonte online"), Catalog.remote_url or L("não configurada") },
+          { L("Catálogo"), string.format(L("%d ports"), #Catalog.ports) },
           { L("Atualizado em"), Catalog.updated ~= "" and Catalog.updated or "—" },
         }
         local st = G.step(T.f.small, 17)

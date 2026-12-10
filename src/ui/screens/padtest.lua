@@ -4,7 +4,7 @@
 --  analogicos (posicao, alcance maximo e valores), os dados brutos do SDL
 --  (eixos e botoes numerados) e quantos botoes ja foram testados.
 --  Todos os botoes sao testaveis, entao a saida e por combinacao segurada:
---    SELECT + START (1 s): voltar
+--    SELECT + START (1 s), FN (1 s) ou B (3 s): voltar
 --    L1 + R1 (1 s): Teste completo (R36S Analog Tester, com relatorio)
 --  So le o controle; nao muda nada no sistema.
 -- =============================================================================
@@ -19,6 +19,7 @@ local lg = love.graphics
 local S = {}
 S.fixed_text = true
 S.no_shot = true        -- FN tambem e testado aqui (sem tirar print)
+S.owns_exit_combo = true -- SELECT+START pertence exclusivamente ao teste (1 s)
 
 -- botoes do R36S (nome SDL do gamepad -> rotulo). L2/R2 podem vir como eixo.
 local BUTTONS = {
@@ -34,17 +35,18 @@ local KEYS = {
   up = "dpup", down = "dpdown", left = "dpleft", right = "dpright",
   ["return"] = "a", a = "a", b = "b", space = "b", x = "x", y = "y",
   pageup = "leftshoulder", pagedown = "rightshoulder", home = "l2", ["end"] = "r2",
-  q = "leftstick", e = "rightstick", tab = "back", escape = "start", f12 = "guide",
+  q = "leftstick", e = "rightstick", f3 = "leftstick", f4 = "rightstick", tab = "back", escape = "start",
 }
 
 local HOLD = 1.0
+local B_HOLD = 3.0
 
 function S:enter(p)
   self.from = (p and p.from) or "settings"
   self.tested = {}
   self.maxr = { 0, 0 }
   self.trail = { {}, {} }
-  self.hold = { exit = 0, full = 0 }
+  self.hold = { exit = 0, full = 0, fn = 0, b = 0 }
   self.down = {}
   self.flash = {}
 end
@@ -68,6 +70,8 @@ function S:read()
           if ok and v then down[b.id] = true end
         end
       end
+      local alias=Input.guide_alias(j)
+      if alias and down.guide then down[alias]=true;down.guide=nil end
       local function ax(n) local ok, v = pcall(j.getGamepadAxis, j, n); return ok and v or 0 end
       sticks[1] = { ax("leftx"), ax("lefty") }
       sticks[2] = { ax("rightx"), ax("righty") }
@@ -78,16 +82,19 @@ function S:read()
     for i = 1, math.min(24, j:getButtonCount()) do raw.buttons[i] = j:isDown(i) end
     raw.name = j:getName()
   end
-  for key, id in pairs(KEYS) do
-    if love.keyboard.isDown(key) then down[id] = true end
+  -- Com gamepad SDL, apenas os estados fisicos contam; analogico nao e D-pad.
+  local pad=j and j:isGamepad()
+  if not pad then
+    for key,id in pairs(KEYS) do if love.keyboard.isDown(key) then down[id]=true end end
   end
-  return down, sticks, raw
+  return down, sticks, raw, pad
 end
 
 function S:update(dt)
-  local down, sticks, raw = self:read()
-  for id, t in pairs(self.flash) do
-    if t > 0 then down[id] = true; self.flash[id] = t - dt else self.flash[id] = nil end
+  local down, sticks, raw, pad = self:read()
+  for id,t in pairs(self.flash) do
+    if t>0 and not pad then down[id]=true end
+    self.flash[id]=t>0 and (t-dt) or nil
   end
   self.down, self.sticks, self.raw = down, sticks, raw
   for id in pairs(down) do self.tested[id] = true end
@@ -104,7 +111,10 @@ function S:update(dt)
   -- combinacoes seguradas
   if down.back and down.start then self.hold.exit = self.hold.exit + dt else self.hold.exit = 0 end
   if down.leftshoulder and down.rightshoulder then self.hold.full = self.hold.full + dt else self.hold.full = 0 end
-  if self.hold.exit >= HOLD then
+  if down.guide then self.hold.fn=self.hold.fn+dt else self.hold.fn=0 end
+  -- B curto continua sendo apenas um teste; soltar reinicia a contagem.
+  if down.b then self.hold.b = self.hold.b + dt else self.hold.b = 0 end
+  if self.hold.exit >= HOLD or self.hold.fn >= HOLD or self.hold.b >= B_HOLD then
     self.hold.exit = -99
     Input.reset()
     App.pop()
@@ -118,7 +128,7 @@ end
 -- START, FN e o resto: tudo vira teste (sem acao). Acoes que chegam so pelo
 -- mapeamento do hub (ex.: teclas do gptokeyb) acendem o botao por um instante.
 local ACT = { up = "dpup", down = "dpdown", left = "dpleft", right = "dpright", a = "a", b = "b", x = "x", y = "y",
-  l1 = "leftshoulder", r1 = "rightshoulder", l2 = "l2", r2 = "r2", select = "back", start = "start", shot = "guide" }
+  l1 = "leftshoulder", r1 = "rightshoulder", l2 = "l2", r2 = "r2", select = "back", start = "start", l3 = "leftstick", r3 = "rightstick", shot = "guide" }
 function S:on_start() self:action("start") end
 function S:action(act)
   local id = ACT[act]
@@ -189,10 +199,10 @@ function S:draw_pad(px, py, pw, ph)
   G.rect(dx - 9, dy - 9, 18, 18, T.c.bg3, 2)
   -- A B X Y
   local ax, ay = cx + 98, by + 50
-  rbtn(self, "x", ax - 22, ay, 12, "X")
-  rbtn(self, "b", ax + 22, ay, 12, "B")
-  rbtn(self, "y", ax, ay - 22, 12, "Y")
-  rbtn(self, "a", ax, ay + 22, 12, "A")
+  rbtn(self, "x", ax, ay - 22, 12, "X")
+  rbtn(self, "a", ax + 22, ay, 12, "A")
+  rbtn(self, "b", ax, ay + 22, 12, "B")
+  rbtn(self, "y", ax - 22, ay, 12, "Y")
   -- select / FN / start
   qbtn(self, "back", cx - 54, by + 22, 40, 14, "SEL")
   qbtn(self, "guide", cx - 14, by + 22, 28, 14, "FN")
@@ -304,13 +314,14 @@ function S:draw()
   for _, b in ipairs(BUTTONS) do if not self.tested[b.id] then miss[#miss + 1] = b.label end end
   G.text_fit(T.f.small, #miss == 0 and L("Todos os botões responderam.") or (L("Falta: ") .. table.concat(miss, " ")), x + 14, y + 50, 290, T.c.dim)
   -- combinacoes
-  local function hold_bar(label, t, yy)
+  local function hold_bar(label, t, yy, duration)
     G.text_fit(T.f.small, label, x + 320, yy, 210, T.c.text)
     G.rect(x + 536, yy + 5, 66, 6, T.c.bg3, 3)
-    if t > 0 then G.rect(x + 536, yy + 5, 66 * math.min(1, t / HOLD), 6, T.c.yellow, 3) end
+    if t > 0 then G.rect(x + 536, yy + 5, 66 * math.min(1, t / (duration or HOLD)), 6, T.c.yellow, 3) end
   end
-  hold_bar(L("Segure SELECT + START: voltar"), self.hold.exit, y + 14)
-  hold_bar(L("Segure L1 + R1: teste completo"), self.hold.full, y + 40)
+  hold_bar(L("Segure SELECT+START ou FN: voltar"), math.max(self.hold.exit,self.hold.fn), y + 8)
+  hold_bar(L("Segure B (3 s): voltar"), self.hold.b, y + 30, B_HOLD)
+  hold_bar(L("Segure L1 + R1: teste completo"), self.hold.full, y + 52)
 end
 
 return S

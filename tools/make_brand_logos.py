@@ -1,76 +1,74 @@
 #!/usr/bin/env python3
-"""Gera as variantes da logo aprovada em todos os temas sem distorção.
-
-A fonte WebP RGBA compacta, incluída neste repositório, deriva da arte
-aprovada pelo projeto R36SPORTSBR STORE. Não altera logos de desenvolvedor.
-Executado pelo build e pela publicação de temas Force Nexus.
-"""
+"""Gera as imagens da loja a partir do WebP oficial transparente."""
 from pathlib import Path
+from shutil import copyfile
+
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-# Padrão escolhido: BR prateado + bandeira brasileira no banner.
-# A outra opção permanece arquivada no repositório, sem ser carregada no app.
-SOURCE = ROOT / "tools" / "brand" / "logo_oficial_cloud.webp"
-ALTERNATIVE = ROOT / "tools" / "brand" / "logo_alternativa_sem_bandeira.webp"
+SOURCE_REL = Path("tools/brand/logo_principal_aprovada.webp")
+VARIANTS = {
+    "logo_header.png": (140, 40, 2),
+    "logo_menu.png": (218, 74, 4),
+    "logo_about.png": (132, 86, 2),
+    "logo_splash.png": (252, 170, 5),
+    "logo_profile.png": (120, 120, 2),
+    "logo_splash_hd.png": (756, 510, 12),
+}
+THEME_LOGOS = ("logo_header.png", "logo_menu.png", "logo_about.png", "logo_splash.png")
+FORCE = ("forcejedi", "forcesith")
+LEGACY = ("default", "neongrid", "wiiblue", "pastel")
+LAUNCHER = {"logo.png": (128, 128, 5), "cover.png": (640, 480, 8), "fanart.png": (640, 480, 28)}
 
-def fit(src, width, height, padding=4):
-    """Enquadra a arte com margem real, sem cortar brilho ou proporção.
 
-    Ao ampliar o ícone no cabeçalho, a imagem antiga encostava exatamente
-    na primeira/última linha do PNG. O brilho ficava visivelmente cortado.
-    """
-    if width <= 2 * padding or height <= 2 * padding:
-        raise ValueError("Margem maior que a área disponível")
-    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    image = src.copy()
-    bbox = image.getchannel("A").point(lambda a: 255 if a > 3 else 0).getbbox()
-    if not bbox:
-        raise ValueError("Logo sem conteúdo visível")
-    image = image.crop(bbox)
-    image.thumbnail((width - 2 * padding, height - 2 * padding),
-                    Image.Resampling.LANCZOS)
-    x = (width - image.width) // 2
-    y = (height - image.height) // 2
-    canvas.alpha_composite(image, (x, y))
+def official_art(root=ROOT):
+    with Image.open(root / SOURCE_REL) as source:
+        if source.mode != "RGBA" or source.size != (1448, 1086):
+            raise ValueError("Fonte RGBA aprovada ausente ou inválida")
+        # Enquadramento das seis prévias aprovadas. O limiar só localiza a
+        # marca no canvas original. Os pixels e o alfa vêm da própria fonte.
+        bounds = source.getchannel("A").point(lambda a: 255 if a > 32 else 0).getbbox()
+        if not bounds:
+            raise ValueError("Logo oficial vazia")
+        left, top, right, bottom = bounds
+        return source.crop((max(0, left-3), max(0, top-3),
+                            min(source.width, right+3), min(source.height, bottom+3)))
+
+
+def fit(source, width, height, padding):
+    image = source.copy()
+    image.thumbnail((width - 2*padding, height - 2*padding), Image.Resampling.LANCZOS, reducing_gap=None)
+    canvas = Image.new("RGBA", (width, height))
+    canvas.alpha_composite(image, ((width-image.width)//2, (height-image.height)//2))
     return canvas
 
+
 def build(root=ROOT):
-    p = root / "tools" / "brand" / "logo_oficial_cloud.webp"
-    if not p.is_file():
-        raise FileNotFoundError("Falta o arquivo-fonte da logo aprovada: " + str(p))
-    logo = Image.open(p).convert("RGBA")
-    if logo.width < 400 or logo.height < 100:
-        raise ValueError("Imagem-fonte muito pequena")
-    # A marca oficial no cabeçalho e INTEIRA (nunca recortar o console).
-    # O original 1000x298 tem proporção 3,36:1; 140x40 preserva a
-    # proporção por letterbox e inclui BR prata + bandeira brasileira.
-    # Apenas o ícone do launcher (128x128) usa o console isolado.
-    # O console ocupa ~29% da largura, somente para o launcher.
-    icon = logo.crop((0, 0, int(logo.width * 0.29), logo.height))
-    variants = {
-        "logo_header.png": fit(logo, 140, 40, padding=2),
-        "logo_menu.png": fit(logo, 218, 74, padding=6),
-        "logo_about.png": fit(logo, 132, 62, padding=4),
-        "logo_splash.png": fit(logo, 252, 170, padding=7),
-    }
-    theme_folders = [root / "src" / "themes" / n for n in
-                     ("default", "neongrid", "wiiblue", "pastel", "forcejedi")]
-    theme_folders += [root / "tools/theme_packages" / n for n in ("forcejedi", "forcesith")]
-    theme_folders += [root / "src" / "assets" / "logo"]
-    for folder in theme_folders:
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, image in variants.items():
-            image.save(folder / name, "PNG", optimize=True)
-    icon_large = fit(icon, 128, 128, padding=6)
-    icon_large.save(root / "port/r36sportsbrstore" / "logo.png", "PNG", optimize=True)
-    print("Logo oficial COM bandeira brasileira: variantes PNG RGBA geradas em",
-          len(theme_folders), "diretorios, sem substituir a logo do desenvolvedor")
-    return variants
+    art = official_art(root)
+    shared = root / "src/assets/logo"
+    shared.mkdir(parents=True, exist_ok=True)
+    for name, dimensions in VARIANTS.items():
+        fit(art, *dimensions).save(shared / name, optimize=True)
+
+    folders = [root / "src/themes" / name for name in ("voltage", *FORCE)]
+    folders += [root / "src/theme_updates" / name for name in LEGACY]
+    folders += [root / "tools/theme_packages" / name for name in (*FORCE, *LEGACY)]
+    for folder in folders:
+        if (folder / "theme.json").is_file():
+            for name in THEME_LOGOS:
+                copyfile(shared / name, folder / name)
+
+    launcher = root / "port/r36sportsbrstore"
+    if not launcher.is_dir():
+        raise ValueError("Diretório oficial ausente; não gerar imagens em outro canal")
+    launcher.mkdir(parents=True, exist_ok=True)
+    for name, dimensions in LAUNCHER.items():
+        fit(art, *dimensions).save(launcher / name, optimize=True)
+
 
 def main():
     build()
 
+
 if __name__ == "__main__":
     main()
-

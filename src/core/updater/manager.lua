@@ -55,6 +55,20 @@ end
 
 function M.busy() return M.job ~= nil and M.job.state == "running" end
 
+-- This module is already resident before the updater replaces game.love.
+-- Never load a screen/module from the replaced archive to restart.
+function M.restart_app()
+  if M.busy() then return false end
+  os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
+  if not U.write_file(C.APP_DIR .. "/conf/.restart_app", "1\n") then
+    App.toast(L("Não foi possível pedir o reinício."), "error")
+    return false
+  end
+  App.power_pending = nil
+  App.quit(true)
+  return true
+end
+
 --- versao que esta no cartao agora (difere da que esta rodando depois de instalar/restaurar)
 function M.disk_version()
   local r = M.restart_needed
@@ -68,6 +82,8 @@ function M.start(op, args, on_done)
   -- os arquivos do hub ja foram trocados: o app em execucao nao consegue mais
   -- ler o proprio pacote (threads e modulos novos). So depois de reiniciar.
   if M.restart_needed then return false, L("Atualização instalada: reinicie o app antes de continuar.") end
+  local journal = Backup.journal_read(C.APP_DIR)
+  if journal then return false, M.message("install_restore_failed") end
   if op ~= "probe" and op ~= "download" and not M.layout_ok() then
     return false, L("A pasta do R36SPORTSBR STORE não está na estrutura esperada (ports/r36sportsbrstore). Atualização bloqueada por segurança.")
   end
@@ -217,6 +233,11 @@ function M.update()
     end
     m = M.out_ch:pop()
   end
+  if not M.thread:isRunning() and M.out_ch:getCount()==0 then
+    j.error_code, j.detail = "internal", "worker ended without completion"
+    U.log("Atualizações: thread terminou sem resultado")
+    finish("error")
+  end
 end
 
 -- ---------------------------------------------------------------------------
@@ -244,7 +265,9 @@ function M.on_boot()
       notice = { L("Falha na atualização: o aplicativo iniciado não corresponde à versão instalada. O backup será preservado."), "warn" }
     elseif j.state == "booting" or j.state == "pending" then
       -- a versao nova abriu E sua versao corresponde ao manifesto: confirma
-      Backup.journal_clear(C.APP_DIR)
+      if not Backup.journal_clear(C.APP_DIR) then
+        return { L("Falha na atualização: o aplicativo iniciado não corresponde à versão instalada. O backup será preservado."), "warn" }
+      end
       U.log("Atualizações: versão", C.VERSION_NUM, "confirmada na abertura")
       if j.state == "booting" then notice = notice or { L("Atualização concluída: R36SPORTSBR STORE ") .. C.VERSION .. ".", "ok" } end
       -- novidades da versao que acabou de abrir (mostradas depois do aviso inicial)
@@ -265,21 +288,10 @@ function M.on_boot()
           end
         end)
       end
-    elseif j.state == "applying" and Backup.valid_id(j.backup or "") then
-      -- instalacao interrompida e o lancador nao restaurou: restaura agora
-      local meta = Backup.read_meta(C.APP_DIR, j.backup)
-      if meta then
-        meta.state = "complete"
-        Backup.write_meta(C.APP_DIR, j.backup, meta)
-        Backup.journal_clear(C.APP_DIR)
-        M.start("restore", { backup = j.backup, origin = "recuperacao", package = j.package })
-        notice = { L("Uma atualização foi interrompida. Restaurando a versão anterior..."), "warn" }
-      end
-    end
-    if j.state == "applying" and Backup.journal_read(C.APP_DIR) then
-      -- diario sem backup valido: nada a restaurar
-      U.log("Atualizações: diário sem backup válido; descartado")
-      Backup.journal_clear(C.APP_DIR)
+    elseif j.state == "applying" then
+      -- The launcher owns crash recovery; never erase its journal on failure.
+      U.log("Atualizações: recuperação pendente; diário e backup preservados")
+      notice = { M.message("install_restore_failed"), "warn" }
     end
   end
   -- as notas aparecem uma vez so (ou ja nao valem para esta versao)

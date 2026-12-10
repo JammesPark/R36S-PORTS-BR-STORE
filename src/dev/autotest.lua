@@ -121,8 +121,40 @@ function A.update(dt)
         if cmd == "pushport" then A.app.push("details", { port = pp }) else A.app.ask_uninstall(pp) end
       end
     end
+  elseif cmd == "waitscreen" then
+    local cur = A.app.current()
+    if not cur or cur.name ~= arg then return end
+  elseif cmd == "assertstate" then
+    local lang, theme, screen = arg:match("^(%S+)%s+(%S+)%s+(%S+)$")
+    local cur = A.app.current()
+    assert(require("lib.i18n").lang == lang, "unexpected language")
+    assert(require("core.themes").current == theme, "unexpected theme")
+    assert(cur and cur.name == screen, "unexpected screen")
+    assert(not A.app.dialog, "unexpected dialog")
+    local expected=os.getenv("PORTS_QA_SIZE") or "640x480"
+    local ew,eh=expected:match("^(%d+)x(%d+)$")
+    assert(ew and eh,"invalid QA window size: "..expected)
+    local w,h=love.graphics.getDimensions()
+    assert(w==tonumber(ew) and h==tonumber(eh),
+      string.format("unexpected window size: expected %s, got %dx%d",expected,w,h))
+    print("[autotest] checked " .. arg); io.stdout:flush()
+  elseif cmd == "installoptional" then
+    local Themes=require("core.themes")
+    assert(not Themes.by_id[arg],"optional theme already installed")
+    local Store=require("core.theme_store")
+    Store.refresh()
+    local found
+    for _,item in ipairs(Store.items) do if item.id==arg and item.local_package then found=item end end
+    assert(found and Store.status(found)=="available","optional theme missing from catalogue")
+    local ok,why=Store.install(found);assert(ok,why)
+    assert(Themes.by_id[arg] and not Themes.by_id[arg].builtin,"theme must be optional")
+    assert(Store.can_remove(arg),"optional theme must be removable")
+  elseif cmd == "removeoptional" then
+    local Store=require("core.theme_store");local ok,why=Store.remove(arg);assert(ok,why)
+    assert(not require("core.themes").by_id[arg],"optional theme still installed")
   elseif cmd == "theme" then
-    require("core.themes").apply(arg, false)
+    local ok, why = require("core.themes").apply(arg, false)
+    assert(ok, why)
   elseif cmd == "refreshcat" then
     A.app.refresh_catalog(true)
   elseif cmd == "eco" then

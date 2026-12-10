@@ -116,24 +116,52 @@ local function ms(v) return v and (v .. L(" ms")) or "" end
 
 function S:draw()
   local lbl, col = self:overall()
-  G.header(L("Diagnóstico de rede"), (self.running or (self.sp and self.sp.running)) and L("testando...") or "")
-  G.panel(12, 50, T.W - 24, 44, { bg = T.c.bg1, border = col, lw = 2 })
-  G.text(T.f.pix16, lbl, 12, 64, col, "center", T.W - 24)
+  local rebel=T.style and (T.style.layout=="rebel" or T.style.layout=="frame")
+  local R=rebel and require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
+  local Icons=rebel and require(T.style.layout=="frame" and "ui.frame_icons" or "ui.rebel_icons")
+  local sub=(self.running or (self.sp and self.sp.running)) and L("testando...") or ""
+  if rebel then
+    R.header(L("Diagnóstico de rede"),sub)
+    R.slash(12,50,616,44,R.dark,col,12,2)
+    Icons.draw("wifi",31,60,col,1)
+    R.text(lbl,67,59,540,21,col,"center",true)
+  else
+    G.header(L("Diagnóstico de rede"),sub)
+    G.panel(12, 50, T.W - 24, 44, { bg = T.c.bg1, border = col, lw = 2 })
+    G.text(T.f.pix16, lbl, 12, 64, col, "center", T.W - 24)
+  end
   if self.running then G.progress_busy(40, 84, T.W - 80, 6, App.t, col) end
 
   local d = self.d
   local x, y, w = 12, 102, T.W - 24
-  G.panel(x, y, w, 334, { bg = T.c.bg1 })
+  if rebel then
+    w=285
+    R.slash(x,y,w,334,R.dark,R.white,10,2)
+    R.slash(307,y,321,334,R.dark,R.white,10,2)
+  else G.panel(x, y, w, 334, { bg = T.c.bg1 }) end
   local cy = y + 10
   local function row(k, v, c)
-    G.text_fit(T.f.small, k, x + 14, cy + 2, 130, T.c.faint)
-    G.text_fit(T.f.bodyb, v, x + 150, cy, w - 164, c or T.c.text)
-    cy = cy + 21
+    if rebel then
+      R.slash(x+10,cy,w-20,33,R.black,nil,5)
+      R.text(k,x+17,cy+2,w-34,12,R.gray)
+      R.text(v,x+17,cy+15,w-34,14,c or R.white,nil,true)
+      cy=cy+37
+    else
+      G.text_fit(T.f.small, k, x + 14, cy + 2, 130, T.c.faint)
+      G.text_fit(T.f.bodyb, v, x + 150, cy, w - 164, c or T.c.text)
+      cy = cy + 21
+    end
   end
   local function sep(title)
-    G.text(T.f.pix8, title, x + 14, cy + 4, T.c.accent2)
-    G.rect(x + 22 + T.f.pix8:getWidth(title), cy + 8, w - 40 - T.f.pix8:getWidth(title), 1, T.c.line)
-    cy = cy + 20
+    if rebel then
+      R.slash(x+10,cy,w-20,24,R.red,nil,5)
+      R.text(title,x+19,cy+4,w-38,15,R.white,nil,true)
+      cy=cy+29
+    else
+      G.text(T.f.pix8, title, x + 14, cy + 4, T.c.accent2)
+      G.rect(x + 22 + T.f.pix8:getWidth(title), cy + 8, w - 40 - T.f.pix8:getWidth(title), 1, T.c.line)
+      cy = cy + 20
+    end
   end
   local wait = L("verificando...")
 
@@ -165,7 +193,7 @@ function S:draw()
       s.quality >= 60 and T.c.green or (s.quality >= 30 and T.c.yellow or T.c.red))
   else row(L("Sinal"), L("indisponível (o sistema não informou)"), T.c.dim) end
 
-  cy = cy + 4
+  if rebel then x,w,cy=307,321,y+10 else cy=cy+4 end
   sep(L("TESTES"))
   local it = d.internet
   if not it then row(L("Internet"), d.ip and d.ip.connected and wait or "—", T.c.dim)
@@ -219,7 +247,10 @@ function S:draw()
     if sp.running then G.progress_busy(x + 150, cy, w - 164, 4, App.t, T.c.accent2)
     elseif sp.error then G.text_fit(T.f.small, sp.error, x + 14, cy, w - 28, T.c.red) end
   end
-  if self.error then G.text(T.f.small, L("Erro interno: ") .. self.error, x + 14, y + 318, T.c.red) end
+  if self.error then
+    if rebel then R.text(L("Erro interno: ")..self.error,x+14,y+314,w-28,12,T.c.red)
+    else G.text(T.f.small, L("Erro interno: ") .. self.error, x + 14, y + 318, T.c.red) end
+  end
   local busy = self.running or (sp and sp.running)
   local hints = {}
   if not busy then

@@ -93,7 +93,7 @@ function M.list(tool, arch)
       elseif cur and k == "Attributes" then
         if v:find("D", 1, true) and v:match("^D") then cur.dir = true end
         if v:match("[%s_]l[r-][w-][x-]") then cur.link = true end
-      elseif cur and k == "Symbolic Link" and v ~= "" then cur.link = true
+      elseif cur and (k == "Symbolic Link" or k == "Hard Link") and v ~= "" then cur.link = true
       end
     end
   elseif tool.kind == "unzip" then
@@ -150,8 +150,8 @@ function M.extract(tool, arch, dest)
   else cmd = shq(tool.bin) .. " x -o+ -y -idq " .. shq(arch) .. " " .. shq(dest .. "/") end
   local out = capture(cmd .. " 2>&1; echo \"__RC=$?\"")
   local rc = tonumber(out:match("__RC=(%d+)%s*$") or "1")
-  -- unzip: 1 = avisos sem erro
-  local ok = rc == 0 or (tool.kind == "unzip" and rc == 1)
+  -- A warning may mean a skipped file; OTA must be extracted completely.
+  local ok = rc == 0
   return ok, (out:gsub("__RC=%d+%s*$", "")):sub(-300)
 end
 

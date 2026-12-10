@@ -22,7 +22,7 @@ local CR = {}
 
 -- cor de cada canal (borda e icone), em tons pastel
 local TINT = {
-  store = "#8b5cf6", library = "#f97316", categories = "#ec4899", installed = "#06b6d4",
+  store = "#8b5cf6", esthemes = "#f97316", categories = "#ec4899", installed = "#06b6d4",
   favorites = "#eab308", downloads = "#22c55e", settings = "#6366f1", about = "#0ea5e9", exit = "#f43f5e",
 }
 local tint_cache = {}
@@ -34,7 +34,7 @@ end
 
 local DESC = {
   store = L("Ports de jogos, BIOS do sistema e utilitários: veja, baixe e instale."),
-  library = L("Jogos dos emuladores do console, lidos do EmulationStation, com as capas do gamelist."),
+  esthemes = "EmulationStation",
   categories = L("Todos os ports organizados por gênero e por tipo de ferramenta."),
   installed = L("Os ports instalados no console: abrir, atualizar ou desinstalar."),
   favorites = L("Os ports que você marcou como favoritos (SELECT na lista)."),

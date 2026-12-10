@@ -24,17 +24,27 @@ local S = {
 
 local CTL, OUT, FRAMES = "hub_stream_ctl", "hub_stream_out", "hub_stream_frames"
 S.DEFAULT_PORT = 8090
-S.FPS_CHOICES = { 5, 10, 15 }
+S.FPS_CHOICES = { 0, 5, 10, 15, 20, 25, 30 }
+S.auto_fps = 15
 
-function S.fps()
+function S.selected_fps()
   local f = tonumber(Prefs.get("stream_fps") or "")
   for _, c in ipairs(S.FPS_CHOICES) do if c == f then return f end end
   return 10
 end
 
+function S.fps()
+  local f = S.selected_fps()
+  return f == 0 and S.auto_fps or f
+end
+
 function S.set_fps(f)
+  f = tonumber(f)
+  local valid = false
+  for _, c in ipairs(S.FPS_CHOICES) do if c == f then valid = true end end
+  if not valid then return false end
   Prefs.set("stream_fps", tostring(f))
-  if S.state == "on" then Cap.set_fps("stream", S.viewers > 0 and f or 1) end
+  if S.state == "on" then Cap.set_fps("stream", S.viewers > 0 and S.fps() or 1) end
 end
 
 local function random_token(n)
@@ -228,9 +238,30 @@ function S.update()
       if m.n > before then notify(L("Computador conectado à transmissão."), "info") end
     elseif m.t == "stats" then
       S.kbps, S.viewers = m.kbps, m.viewers
+      S.measured_fps=m.fps
+      S.changed_fps=m.changed_fps
+      S.compression_count=m.compression_count
+      S.compression_ms=m.compression_ms
+      local now=love.timer.getTime()
+      if S.viewers>0 and now-(S.last_perf_log or -10)>=10 then
+        S.last_perf_log=now
+        U.log(string.format("STREAM PERF: target=%d input=%.1f changed=%.1f zlib_calls=%d zlib_ms=%.1f kbps=%.0f viewers=%d",
+          S.fps(),m.fps or 0,m.changed_fps or 0,m.compression_count or 0,m.compression_ms or 0,S.kbps or 0,S.viewers))
+      end
+      if S.selected_fps() == 0 and S.viewers > 0 and type(m.fps) == "number" then
+        local now = love.timer.getTime()
+        if now - (S.last_adjust or -10) >= 5 then
+          local old = S.auto_fps
+          if m.fps < old * 0.7 then S.auto_fps = math.max(5, old - 5)
+          elseif m.fps >= old * 0.95 then S.auto_fps = math.min(30, old + 5) end
+          S.last_adjust = now
+          if old ~= S.auto_fps then Cap.set_fps("stream", S.auto_fps) end
+        end
+      end
     elseif m.t == "stopped" then
       S.state = "off"
       S.viewers, S.kbps = 0, 0
+      S.measured_fps,S.changed_fps,S.compression_count,S.compression_ms=nil,nil,nil,nil
       Cap.release("stream")
       notify(L("Transmissão encerrada."), "info")
     end

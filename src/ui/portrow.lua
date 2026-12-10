@@ -20,8 +20,16 @@ R.BADGE = {
 R.NEW = { L("NOVO"), T.c.accent }
 
 --- texto secundario: categoria (+ tipo de teste) e tamanho
-function R.subtitle(p)
+function R.subtitle(p, hide_category)
+  if p.mine_source then return p.mine_source .. " • " .. (p.size_label or "—") end
   local cat = p.category
+  if hide_category then
+    local size = p.size_label or "?"
+    if p.test_type and Cats.TEST_TYPE_BY_ID[p.test_type] then
+      return Cats.TEST_TYPE_BY_ID[p.test_type].name .. "  •  " .. size
+    end
+    return size
+  end
   if p.test_type and Cats.TEST_TYPE_BY_ID[p.test_type] then
     cat = cat .. " • " .. Cats.TEST_TYPE_BY_ID[p.test_type].name:gsub("^Teste d?e? ?", "")
   end
@@ -39,7 +47,7 @@ function R.draw(p, x, y, w, h, on, accent, extra)
   if p.builtin then
     G.rect(x + 8, y + 4, 29, h - 8, T.c.bg0, 4)
     G.frame(x + 8, y + 4, 29, h - 8, T.c.green, 4)
-    Icons.draw(p.icon, x + 11, y + h / 2 - 11, T.c.green, 0.9)
+    G.cover(nil,p,x+8,y+4,29,h-8,false,App.t)
     badge = { L("INTEGRADO"), T.c.green }
   else
     G.cover(Covers.get(p), p, x + 8, y + 4, 29, h - 8, false, App.t)
@@ -62,7 +70,7 @@ function R.draw(p, x, y, w, h, on, accent, extra)
   local tw = w - (nx - x) - 12 - (rightw > 0 and rightw + 8 or 0)
   local ft, fs, ty, sy = G.row_fonts(h, 5, h - 22)
   G.text_fit(ft, p.name, nx, y + ty, tw, on and T.c.text or T.c.dim)
-  local sub = R.subtitle(p)
+  local sub = R.subtitle(p, extra.hide_category)
   if extra.area then
     sub = (p.section == "tools" and L("Utilitário") or L("Jogo")) .. "  •  " .. sub
   end

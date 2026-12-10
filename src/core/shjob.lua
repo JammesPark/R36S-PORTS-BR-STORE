@@ -43,6 +43,11 @@ function Sh.update()
         end
         m = j.ch:pop()
       end
+      if j.running and not j.thread:isRunning() and j.ch:getCount()==0 then
+        j.running=false
+        table.remove(Sh.jobs,i)
+        if j.on_done then pcall(j.on_done,nil,"worker ended without completion") end
+      end
     end
   end
 end

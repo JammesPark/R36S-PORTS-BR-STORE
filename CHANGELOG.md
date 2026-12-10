@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## [0.7.0-beta] - 2026-12-10
+
+- 300 ports no catálogo online.
+- Surge Edition integrado como tema padrão; Force Nexus Light e Dark preservados.
+- Melhorias de interface, desempenho, compatibilidade, gravações e segurança.
+- Correções de caminhos de instalação, atualização e armazenamento.
+
 ## [0.6.7-beta] - 2026-11-19
 
 - Renomeado o arquivo lançador para `R36S PORTS BR STORE.sh`, sem alterar o nome exibido da loja, os temas ou as funções.

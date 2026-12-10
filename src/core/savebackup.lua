@@ -13,9 +13,46 @@ local U = require("lib.util")
 local C = require("config")
 
 local M = {}
+local Storage=require("core.portstorage")
+local Paths=require("core.ports_paths")
+local Safety=require("core.install_safety")
+local function storage(dir)
+  for _,card in ipairs({"sd1","sd2"}) do
+    local d=Storage.get(card)
+    if d and d.available and d.readable and (d.path==dir or d.real==dir) then return d end
+  end
+end
+local function safe_root(n)
+  return type(n)=="string" and n~="" and n~="." and n~=".." and not n:find("[/\\%c]") and not (C.PROTECTED_NAMES or {})[n:lower()]
+end
+local function card_for(dir)
+  return Paths.card(dir)
+end
+local function reject(cb,msg)
+  if cb then cb(false,msg) end
+end
+function M.busy() return M.running==true end
+local function run(op,d,path,entries,cb)
+  local blocked=M.busy()
+  for _,name in ipairs({"core.installer","core.uninstall","core.update","core.updater.manager","core.runtimes","core.pmmanager"}) do
+    local mod=package.loaded[name]
+    if mod and mod.busy and mod.busy() then blocked=true;break end
+  end
+  local dl=package.loaded["core.downloads"]
+  if blocked or (dl and dl.active and dl.active()) then reject(cb,L("Aguarde a operação atual terminar."));return end
+  local args={"python3",U.shq(C.APP_DIR.."/bin/save_archive.py"),U.shq(op),U.shq(d.real),U.shq(d.device),U.shq(path)}
+  for _,entry in ipairs(entries) do args[#args+1]=U.shq(entry) end
+  M.running=true
+  require("core.shjob").start({table.concat(args," ")},function(res,err)
+    M.running=false
+    local r=res and res[1]
+    local ok=r and r.rc==0
+    cb(ok,ok and nil or tostring(err or (r and r.out) or "?"))
+  end)
+end
 
-M.DIRS = { "conf", "savedata", "saves", "save", "userdata" }
-M.EXTS = { "sav", "srm", "save" }
+M.DIRS = { "conf", "savedata", "saves", "save", "userdata", "savestates" }
+M.EXTS = { "sav", "srm", "save", "state", "state[0-9]*" }
 M.KEEP = 5                         -- backups guardados por port
 M.MAX_BYTES = 300 * 1024 * 1024    -- acima disso o hub avisa antes
 
@@ -23,12 +60,14 @@ function M.root() return C.APP_DIR .. "/backups/saves" end
 function M.dir(p) return M.root() .. "/" .. U.slug(tostring(p.id)) end
 
 --- pastas do port (relativas a pasta de ports) a partir do registro de instalados
-function M.port_dirs(p)
+function M.port_dirs(p,base_dir)
+  base_dir=base_dir or C.PORTS_DIR
   local Manifest = require("core.manifest")
-  local rec = Manifest.data and Manifest.data[p.id]
+  local rec = Manifest.record_at(p.id,base_dir)
+  local shared=Safety.shared_roots(Manifest,p.id,base_dir)
   local out = {}
   for _, e in ipairs(rec and rec.entries or {}) do
-    if not e:find("/") and U.is_dir(C.PORTS_DIR .. "/" .. e) then out[#out + 1] = e end
+    if safe_root(e) and not shared[e:lower()] and U.is_dir(base_dir .. "/" .. e) then out[#out + 1] = e end
   end
   return out
 end
@@ -39,22 +78,31 @@ local function find_cmd(dirs, base_dir)
   for _, d in ipairs(M.DIRS) do dn[#dn + 1] = "-iname " .. U.shq(d) end
   for _, e in ipairs(M.EXTS) do ex[#ex + 1] = "-iname " .. U.shq("*." .. e) end
   local q = {}
-  for _, d in ipairs(dirs) do q[#q + 1] = U.shq(d) end
+  for _, d in ipairs(dirs) do q[#q + 1] = U.shq("./"..d) end
   return "cd " .. U.shq(base_dir or C.PORTS_DIR) .. " && find " .. table.concat(q, " ")
-    .. " -maxdepth 3 \\( -type d \\( " .. table.concat(dn, " -o ") .. " \\) -prune -print \\)"
-    .. " -o \\( -type f \\( " .. table.concat(ex, " -o ") .. " \\) -size -20M -print \\) 2>/dev/null"
+    .. " -xdev \\( -type d \\( " .. table.concat(dn, " -o ") .. " \\) -prune -print0 \\)"
+    .. " -o \\( -type f \\( " .. table.concat(ex, " -o ") .. " \\) -print0 \\) 2>/dev/null && printf '__SAVE_SCAN_OK__'"
 end
 
 --- itens de save do port agora (sincrono, leve: so find). Devolve lista, bytes
 function M.find(p, dirs, base_dir)
   base_dir = base_dir or C.PORTS_DIR
-  dirs = dirs or M.port_dirs(p)
-  if #dirs == 0 then return {}, 0 end
+  dirs = dirs or M.port_dirs(p,base_dir)
+  local allowed,clean={},{}
+  for _,d in ipairs(dirs) do if safe_root(d) then allowed[d]=true;clean[#clean+1]=d end end
+  dirs=clean
+  if not Paths.token(base_dir) then return {},0,false end
+  if #dirs==0 then return {},0,true end
   local out = U.capture("timeout 5 sh -c " .. U.shq(find_cmd(dirs, base_dir))) or ""
+  local marker="__SAVE_SCAN_OK__"
+  if out:sub(-#marker)~=marker then return {},0,false end
   local items = {}
-  for line in out:gmatch("[^\n]+") do
+  for line in out:sub(1,-#marker-1):gmatch("([^%z]+)%z") do
     -- um item dentro de outro ja listado nao entra duas vezes
-    local dup = false
+    line=line:gsub("^%./","")
+    local root=Safety.root(line)
+    if not root or not allowed[root] or line:find("[%c\\]") or not Safety.is_save(line) then return {},0,false end
+    local dup=false
     for _, it in ipairs(items) do
       if line:sub(1, #it + 1) == it .. "/" then dup = true; break end
     end
@@ -63,21 +111,23 @@ function M.find(p, dirs, base_dir)
   local bytes = 0
   if #items > 0 then
     local q = {}
-    for _, it in ipairs(items) do q[#q + 1] = U.shq(it) end
+    for _, it in ipairs(items) do q[#q + 1] = U.shq("./"..it) end
     local du = U.capture("cd " .. U.shq(base_dir) .. " && timeout 5 du -sck " .. table.concat(q, " ") .. " 2>/dev/null | tail -n 1") or ""
     bytes = (tonumber(du:match("^(%d+)")) or 0) * 1024
   end
-  return items, bytes
+  return items, bytes,true
 end
 
 --- backups ja feitos do port (mais novo primeiro): { {path, name, date, bytes} }
-function M.list(p)
+function M.list(p,base_dir)
+  local card=card_for(base_dir or C.PORTS_DIR)
+  if not card then return {} end
   local d = M.dir(p)
   local out = U.capture("ls -1t " .. U.shq(d) .. " 2>/dev/null") or ""
   local res = {}
   for n in out:gmatch("[^\n]+") do
-    if n:match("^saves_.*%.tar%.gz$") then
-      local y, mo, da, h, mi = n:match("saves_(%d%d%d%d)(%d%d)(%d%d)_(%d%d)(%d%d)")
+    if n:match("^saves_"..card.."_%d%d%d%d%d%d%d%d_%d%d%d%d%d%d[%w_]*%.tar%.gz$") then
+      local y, mo, da, h, mi = n:match("saves_"..card.."_(%d%d%d%d)(%d%d)(%d%d)_(%d%d)(%d%d)")
       res[#res + 1] = { path = d .. "/" .. n, name = n,
         date = y and string.format("%s/%s/%s %s:%s", da, mo, y, h, mi) or n,
         bytes = U.file_size and U.file_size(d .. "/" .. n) or nil }
@@ -87,50 +137,45 @@ function M.list(p)
 end
 
 --- faz o backup em segundo plano. on_done(ok, path_ou_erro, n_itens)
-function M.backup(p, on_done, items, base_dir)
-  base_dir = base_dir or C.PORTS_DIR
-  items = items or M.find(p, nil, base_dir)
-  if #items == 0 then
-    if on_done then on_done(false, L("Nenhum save encontrado na pasta deste port.")) end
-    return
+function M.backup(p,on_done,items,base_dir,dirs)
+  base_dir=base_dir or C.PORTS_DIR
+  local d=storage(base_dir)
+  if not d then reject(on_done,L("Destino inválido: escolha SD1 ou SD2."));return end
+  -- Re-scan all intended roots immediately before backup, not a stale UI list.
+  local fresh,_,complete=M.find(p,dirs,d.path)
+  if not complete then reject(on_done,L("Não foi possível gravar na pasta de backups."));return end
+  items=fresh
+  local clean={}
+  for _,item in ipairs(items) do
+    local root=Safety.root(item)
+    if not safe_root(root) or not Safety.is_save(item) then reject(on_done,L("Não foi possível gravar na pasta de backups."));return end
+    clean[#clean+1]=item
   end
-  local d = M.dir(p)
-  local path = d .. "/saves_" .. (base_dir == "/roms2/ports" and "sd2_" or "sd1_") .. os.date("%Y%m%d_%H%M%S") .. ".tar.gz"
-  local list = d .. "/.lista.txt"
-  os.execute("mkdir -p " .. U.shq(d) .. " 2>/dev/null")
-  local f = io.open(list, "wb")
-  if not f then
-    if on_done then on_done(false, L("Não foi possível gravar na pasta de backups.")) end
-    return
-  end
-  f:write(table.concat(items, "\n"), "\n")
-  f:close()
-  local cmd = "cd " .. U.shq(base_dir) .. " && tar -czf " .. U.shq(path) .. " -T " .. U.shq(list)
-    .. " 2>&1; rc=$?; rm -f " .. U.shq(list) .. "; sync; exit $rc"
-  require("core.shjob").start({ "sh -c " .. U.shq(cmd) }, function(res, err)
-    local r = res and res[1]
-    if not r or r.rc ~= 0 then
-      os.remove(path)
-      U.log("backup de saves falhou:", p.id, err or (r and r.out))
-      if on_done then on_done(false, L("O tar não conseguiu criar o arquivo: ") .. tostring(err or (r and r.out) or "?")) end
-      return
+  if #clean==0 then reject(on_done,L("Nenhum save encontrado na pasta deste port."));return end
+  M.seq=(M.seq or 0)+1
+  local path=M.dir(p).."/saves_"..d.card.."_"..os.date("%Y%m%d_%H%M%S").."_"..M.seq..".tar.gz"
+  run("backup",d,path,clean,function(ok,err)
+    if ok then
+      -- Keep five per card; never prune another card's or unidentified backups.
+      local list=M.list(p,d.path)
+      for i=M.KEEP+1,#list do if list[i].path~=path then os.remove(list[i].path) end end
+      U.log("backup de saves:",p.id,d.card,#clean)
     end
-    -- mantem so os M.KEEP mais recentes deste port
-    os.execute("cd " .. U.shq(d) .. " 2>/dev/null && ls -1t saves_*.tar.gz 2>/dev/null | tail -n +" .. (M.KEEP + 1)
-      .. " | while read -r f; do rm -f -- \"$f\"; done")
-    U.log("backup de saves:", p.id, path, #items .. " itens")
-    if on_done then on_done(true, path, #items) end
+    if on_done then on_done(ok,ok and path or err,#clean) end
   end)
 end
 
---- restaura um backup (grava por cima dos mesmos caminhos). on_done(ok, msg)
-function M.restore(p, path, on_done)
-  local cmd = "cd " .. U.shq(C.PORTS_DIR) .. " && tar -xzf " .. U.shq(path) .. " 2>&1; rc=$?; sync; exit $rc"
-  require("core.shjob").start({ "sh -c " .. U.shq(cmd) }, function(res, err)
-    local r = res and res[1]
-    local ok = r and r.rc == 0
-    U.log("restaurar saves:", p.id, path, ok and "ok" or tostring(err or (r and r.out)))
-    if on_done then on_done(ok, ok and nil or tostring(err or (r and r.out) or "?")) end
+function M.restore(p,path,on_done,base_dir)
+  base_dir=base_dir or C.PORTS_DIR
+  local d=storage(base_dir)
+  if not d then reject(on_done,L("Destino inválido: escolha SD1 ou SD2."));return end
+  local found=false
+  for _,bk in ipairs(M.list(p,d.path)) do if bk.path==path then found=true;break end end
+  local roots=M.port_dirs(p,d.path)
+  if not found or #roots==0 then reject(on_done,L("Não foi possível restaurar"));return end
+  run("restore",d,path,roots,function(ok,err)
+    U.log("restaurar saves:",p.id,d.card,ok and "ok" or tostring(err))
+    if on_done then on_done(ok,err) end
   end)
 end
 

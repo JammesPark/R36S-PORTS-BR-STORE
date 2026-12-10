@@ -10,33 +10,34 @@ local PortStorage = require("core.portstorage")
 local I = { job = nil, seq = 0 }
 
 local ERRORS = {
-  no_ports_dir = L("A pasta de ports não foi encontrada: %s"),
-  no_write = L("Sem permissão para gravar em: %s"),
-  no_unzip = L("O comando 'unzip' não está disponível no sistema."),
-  no_curl = L("Nem 'curl' nem 'wget' estão disponíveis no sistema."),
-  no_space = L("Espaço insuficiente no cartão."),
-  http_error = L("O servidor recusou o download (link inválido ou removido)."),
-  net_error = L("Falha de conexão durante o download. Verifique o Wi-Fi e tente de novo."),
-  empty_file = L("O download terminou, mas o arquivo veio vazio."),
-  not_zip = L("O arquivo baixado não é um pacote válido (ZIP, RAR, 7z ou TAR)."),
-  no_extractor = L("Não há extrator de %s disponível no console."),
-  encrypted = L("Nenhuma senha salva abriu o arquivo compactado. Digite a senha no teclado do console."),
-  incomplete_parts = L("Arquivo dividido incompleto ou primeira parte ausente: %s"),
-  no_memory = L("Memória insuficiente para extrair este arquivo no console."),
-  size_mismatch = L("Download incompleto: o tamanho do arquivo não confere."),
-  checksum = L("Arquivo corrompido: a verificação (checksum) falhou."),
-  bad_zip = L("O arquivo compactado está corrompido e não pôde ser extraído."),
-  unsafe_zip = L("O pacote contém caminhos inseguros e foi recusado."),
-  empty_pkg = L("O pacote não contém arquivos de port."),
-  no_script = L("Pacote inválido: nenhum script .sh na raiz do port."),
-  install_failed = L("Falha ao copiar para a pasta de ports: %s"),
-  no_url = L("Este port ainda não tem link de download cadastrado."),
-  busy = L("Já existe uma instalação em andamento."),
-  internal = L("Erro interno durante a instalação."),
+  no_ports_dir = "A pasta de ports não foi encontrada: %s",
+  no_write = "Sem permissão para gravar em: %s",
+  no_unzip = "O comando 'unzip' não está disponível no sistema.",
+  no_curl = "Nem 'curl' nem 'wget' estão disponíveis no sistema.",
+  no_space = "Espaço insuficiente no cartão.",
+  http_error = "O servidor recusou o download (link inválido ou removido).",
+  net_error = "Falha de conexão durante o download. Verifique o Wi-Fi e tente de novo.",
+  empty_file = "O download terminou, mas o arquivo veio vazio.",
+  not_zip = "O arquivo baixado não é um pacote válido (ZIP, RAR, 7z ou TAR).",
+  no_extractor = "Não há extrator de %s disponível no console.",
+  encrypted = "Nenhuma senha salva abriu o arquivo compactado. Digite a senha no teclado do console.",
+  incomplete_parts = "Arquivo dividido incompleto ou primeira parte ausente: %s",
+  no_memory = "Memória insuficiente para extrair este arquivo no console.",
+  size_mismatch = "Download incompleto: o tamanho do arquivo não confere.",
+  checksum = "Arquivo corrompido: a verificação (checksum) falhou.",
+  checksum_unavailable = "Ferramenta de verificação de integridade indisponível: %s",
+  bad_zip = "O arquivo compactado está corrompido e não pôde ser extraído.",
+  unsafe_zip = "O pacote contém caminhos inseguros e foi recusado.",
+  empty_pkg = "O pacote não contém arquivos de port.",
+  no_script = "Pacote inválido: nenhum script .sh na raiz do port.",
+  install_failed = "Falha ao copiar para a pasta de ports: %s",
+  no_url = "Este port ainda não tem link de download cadastrado.",
+  busy = "Já existe uma instalação em andamento.",
+  internal = "Erro interno durante a instalação.",
 }
 
 function I.error_text(code, detail)
-  local msg = ERRORS[code] and require("lib.i18n").tr(ERRORS[code]) or (L("Erro: ") .. tostring(code))
+  local msg = ERRORS[code] and L(ERRORS[code]) or (L("Erro: ") .. tostring(code))
   if msg:find("%%s") then msg = msg:format(detail or "") end
   if code == "no_space" and detail and detail:match("^%d+|%d+$") then
     local need, have = detail:match("^(%d+)|(%d+)$")
@@ -51,25 +52,36 @@ function I.error_text(code, detail)
   return msg
 end
 
+-- Reconstroi erros no idioma ativo; registros antigos continuam legiveis.
+function I.localized_error(j)
+  if not j then return L("Erro desconhecido.") end
+  if j.error_wrong_password then return L("Senha incorreta.") end
+  if j.error_code and ERRORS[j.error_code] then return I.error_text(j.error_code, j.error_detail) end
+  return require("lib.i18n").tr(j.error or L("Erro desconhecido."))
+end
+
 function I.busy() return I.job ~= nil and not I.job.finished end
 
 --- Inicia a instalacao de um port. Devolve false, erro se nao puder.
 function I.start(p, opts)
   opts = opts or {}
-  if I.busy() then return false, ERRORS.busy end
+  if I.busy() then return false, L(ERRORS.busy) end
   if not opts.local_file and (not p.download_url or not p.download_url:match("^https?://")) then
-    return false, ERRORS.no_url
+    return false, L(ERRORS.no_url)
   end
-  local dest_dir = opts.dest_dir or C.PORTS_DIR
+  local dest_dir = opts.dest_dir or PortStorage.path("sd1")
+  local storage
   if (opts.mode or "port") ~= "extract" then
     local valid, details = PortStorage.validate(dest_dir)
     if not valid then return false, details end
+    storage=details
+    opts.dest_dir=dest_dir
   end
   local AR = require("core.archives")
   local parts
   if opts.local_file then
     local first, found = AR.validate_parts(opts.local_file)
-    if not first then return false, ERRORS.incomplete_parts .. ": " .. tostring(found or "") end
+    if not first then return false, I.error_text("incomplete_parts", tostring(found or "")) end
     parts = found
     if first ~= opts.local_file then
       opts.local_file = first
@@ -101,12 +113,15 @@ function I.start(p, opts)
     url = p.download_url,
     expected_size = p.size_exact and p.size or 0,
     sha256 = p.sha256, md5 = p.md5,
-    ports_dir = dest_dir, tmp_dir = (opts.mode == "extract") and C.TMP_DIR or PortStorage.tmp_dir(dest_dir),
+    ports_dir = dest_dir, tmp_dir = (opts.mode == "extract") and C.TMP_DIR or PortStorage.tmp_dir(dest_dir,storage),
+    ports_device=storage and storage.device, ports_real=storage and storage.real, ports_root_real=storage and storage.root_real,
     local_file = opts.local_file, delete_source = opts.delete_source and true or false,
     mode = opts.mode or "port",
     fetch_sh = C.FETCH_SH,
+    download_engine = require("core.prefs").get("download_engine") or "auto",
     margin = C.SPACE_MARGIN,
     protected = C.PROTECTED_NAMES,
+    shared_roots = require("core.install_safety").shared_roots(Manifest,p.id,dest_dir),
     allow_no_script = p.allow_no_script,
     bundled_7z = C.APP_DIR .. "/bin/7zzs",
     secure_7z = C.APP_DIR .. "/bin/secure_7z.py",
@@ -143,6 +158,7 @@ function I.update()
   if err then
     U.log("thread de instalacao falhou:", err)
     j.finished, j.result, j.error = true, "error", I.error_text("internal", err)
+    j.error_code, j.error_detail = "internal", tostring(err)
     return
   end
   local m = j.out_ch:pop()
@@ -162,8 +178,9 @@ function I.update()
     elseif m.t == "done" then
       -- so ports do catalogo entram no registro do hub (arquivos locais nao)
       if not (j.opts and j.opts.local_file) then
-        local prev = Manifest.data[j.port.id] and Manifest.data[j.port.id].gamelist
-        Manifest.record(j.port, m.entries, j.opts.dest_dir or C.PORTS_DIR)
+        local old=Manifest.record_at(j.port.id,j.opts.dest_dir or C.PORTS_DIR)
+        local prev=old and old.gamelist
+        Manifest.record(j.port, m.entries, j.opts.dest_dir or C.PORTS_DIR,m.files)
         I.apply_es_cover(j, m.entries, prev)
       end
       Manifest.rescan(true)
@@ -171,14 +188,21 @@ function I.update()
     elseif m.t == "error" then
       j.finished, j.result = true, "error"
       j.error = I.error_text(m.code, m.detail)
-      j.error_code = m.code
+      j.error_code, j.error_detail = m.code, m.detail
       if m.code == "encrypted" and j.opts and j.opts.password then
         j.error = L("Senha incorreta.")
+        j.error_wrong_password, j.error_detail = true, nil
       end
     elseif m.t == "cancelled" then
       j.finished, j.result = true, "cancelled"
     end
     m = j.out_ch:pop()
+  end
+  if not j.finished and not j.thread:isRunning() and j.out_ch:getCount()==0 then
+    j.finished,j.result,j.error_code=true,"error","internal"
+    j.error_detail="worker ended without completion"
+    j.error=I.error_text("internal",j.error_detail)
+    U.log("instalacao: thread terminou sem resultado")
   end
 end
 
@@ -197,7 +221,7 @@ function I.apply_es_cover(j, entries, prev)
           for _, e in ipairs(info.entries) do seen[e.script] = true end
           for _, e in ipairs(prev.entries) do if not seen[e.script] then info.entries[#info.entries + 1] = e end end
         end
-        local rec = Manifest.data[p.id]
+        local rec=Manifest.record_at(p.id,j.opts.dest_dir or C.PORTS_DIR)
         if rec then rec.gamelist = info; Manifest.save() end
         j.es_cover = true
         U.log("gamelist.xml: capa de " .. tostring(p.name), #info.entries > 0 and info.entries[1].mode or "ja tinha imagem")

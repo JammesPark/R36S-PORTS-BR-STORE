@@ -2,7 +2,7 @@
 """Prepara a distribuicao dos temas sem alterar os arquivos de origem no Git.
 
 A execucao ocorre DEPOIS do gerador de logos e dos previews Force:
-- Jedi/Sith entram em src/themes (instalados com a STORE);
+- Surge e Jedi/Sith entram em src/themes (instalados com a STORE);
 - quatro temas legados migram de src/themes para theme_packages (opcionais);
 - o bundler cria theme_updates/ com dados de compatibilidade offline para
   quem ja usa um dos legados (nao entram como temas instalados novos).
@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FORCE = ("forcejedi", "forcesith")
+BUILTIN = ("voltage",) + FORCE
 LEGACY = ("default", "neongrid", "wiiblue", "pastel")
 ALLOWED = {"theme.json", "preview.png", "logo_header.png",
            "logo_menu.png", "logo_about.png", "logo_splash.png",
@@ -35,7 +36,15 @@ def prepare(root: Path = ROOT):
                 shutil.rmtree(dst)
             shutil.move(str(src), str(dst))
         if not (dst / "theme.json").is_file():
-            raise RuntimeError(f"Fonte original do tema opcional ausente: {name}")
+            # A Experimental ja guarda os dados legados em theme_updates.
+            # Recupera a fonte local antes de o bundler reconstruir essa pasta.
+            legacy = root / "src" / "theme_updates" / name
+            if not (legacy / "theme.json").is_file():
+                raise RuntimeError(f"Fonte original do tema opcional ausente: {name}")
+            dst.mkdir(parents=True, exist_ok=True)
+            for file in legacy.iterdir():
+                if file.is_file() and file.name in ALLOWED:
+                    shutil.copy2(file, dst / file.name)
         meta = json.loads((dst / "theme.json").read_text(encoding="utf-8"))
         if meta.get("id") != name or "Lag do Lira" not in meta.get("author", ""):
             raise RuntimeError(f"Autoria ou ID do tema legado alterados: {name}")
@@ -61,11 +70,14 @@ def prepare(root: Path = ROOT):
                 shutil.copy2(file, dst / file.name)
 
     remaining = {p.name for p in included.iterdir() if p.is_dir()}
-    if remaining != set(FORCE):
-        raise RuntimeError(f"Somente os Force podem vir instalados: {remaining}")
-    print("Incluidos:", ", ".join(FORCE))
+    surge = json.loads((included / "voltage" / "theme.json").read_text(encoding="utf-8"))
+    if surge.get("id") != "voltage" or surge.get("style", {}).get("layout") != "voltage":
+        raise RuntimeError("Surge integrado invalido")
+    if remaining != set(BUILTIN):
+        raise RuntimeError(f"Temas incluidos inesperados: {remaining}")
+    print("Incluidos:", ", ".join(BUILTIN))
     print("Opcionais com autoria preservada:", ", ".join(LEGACY))
-    return FORCE, LEGACY
+    return BUILTIN, LEGACY
 
 
 if __name__ == "__main__":
