@@ -91,12 +91,12 @@ def render(theme: dict) -> bytes:
             +chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
 def main():
     for d in ("forcejedi","forcesith"):
-        path=ROOT/"theme_packages"/d/"theme.json"
+        path=ROOT/"tools/theme_packages"/d/"theme.json"
         data=json.loads(path.read_text(encoding="utf-8"))
         png=render(data)
         (path.parent/"preview.png").write_bytes(png)
         if d=="forcejedi":
-            (ROOT/"game/themes/forcejedi/preview.png").write_bytes(png)
+            (ROOT/"src/themes/forcejedi/preview.png").write_bytes(png)
         print(f"{d}: preview.png {len(png)} bytes, 320x240")
 if __name__=="__main__":
     main()

@@ -17,8 +17,8 @@ except ImportError as exc:
     raise SystemExit("Instale Pillow: python3 -m pip install Pillow") from exc
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_LOGO = ROOT / "r36sportsbrstore/logo.png"
-FONT = ROOT / "game/assets/fonts/ChakraPetch-SemiBold.ttf"
+DEFAULT_LOGO = ROOT / "port/r36sportsbrstore/logo.png"
+FONT = ROOT / "src/assets/fonts/ChakraPetch-SemiBold.ttf"
 
 # Azul profundo e cinza: identidade moderna, sem estetica retro, sol ou grade.
 DARK = (10, 17, 33)

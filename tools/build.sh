@@ -1,7 +1,7 @@
 #!/bin/sh
 # Adaptado de tools/build.sh do R36S PORT HUB, por Lag do Lira (GPL-3.0).
 # Reconstroi a versao da R36SPORTSBR STORE somente na pasta build/.
-# Uso: sh tools/build.sh [--dev]  (--dev inclui game/dev/)
+# Uso: sh tools/build.sh [--dev]  (--dev inclui src/dev/)
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 OUT="$ROOT/build"
@@ -12,21 +12,21 @@ esac
 for cmd in zip python3 cp; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Dependencia ausente: $cmd" >&2; exit 1; }
 done
-test -f "$ROOT/game/main.lua"
-test -f "$ROOT/game/config.lua"
-test -f "$ROOT/R36S PORTS BR STORE.sh"
-test -d "$ROOT/r36sportsbrstore"
+test -f "$ROOT/src/main.lua"
+test -f "$ROOT/src/config.lua"
+test -f "$ROOT/port/R36S PORTS BR STORE.sh"
+test -d "$ROOT/port/r36sportsbrstore"
 mkdir -p "$OUT"
 rm -rf "$OUT/ports"
 mkdir -p "$OUT/ports/r36sportsbrstore"
-cp -a "$ROOT/r36sportsbrstore/." "$OUT/ports/r36sportsbrstore/"
-cp "$ROOT/R36S PORTS BR STORE.sh" "$OUT/ports/"
+cp -a "$ROOT/port/r36sportsbrstore/." "$OUT/ports/r36sportsbrstore/"
+cp "$ROOT/port/R36S PORTS BR STORE.sh" "$OUT/ports/"
 cp "$ROOT/README.md" "$ROOT/NOTICE.md" "$ROOT/LICENSE" "$OUT/ports/"
 rm -f "$OUT/ports/r36sportsbrstore/game.love"
 if [ "${1:-}" = "--dev" ]; then
-  ( cd "$ROOT/game" && zip -q -9 -n .ogg -r "$OUT/ports/r36sportsbrstore/game.love" . )
+  ( cd "$ROOT/src" && zip -q -9 -n .ogg -r "$OUT/ports/r36sportsbrstore/game.love" . )
 else
-  ( cd "$ROOT/game" && zip -q -9 -n .ogg -r "$OUT/ports/r36sportsbrstore/game.love" . -x 'dev/*' )
+  ( cd "$ROOT/src" && zip -q -9 -n .ogg -r "$OUT/ports/r36sportsbrstore/game.love" . -x 'dev/*' )
 fi
 chmod +x "$OUT/ports/R36S PORTS BR STORE.sh"
 for file in "$OUT/ports/r36sportsbrstore/bin/"*.sh "$OUT/ports/r36sportsbrstore/tools/"*.sh; do

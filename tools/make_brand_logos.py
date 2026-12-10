@@ -54,16 +54,16 @@ def build(root=ROOT):
         "logo_about.png": fit(logo, 132, 62, padding=4),
         "logo_splash.png": fit(logo, 252, 170, padding=7),
     }
-    theme_folders = [root / "game" / "themes" / n for n in
+    theme_folders = [root / "src" / "themes" / n for n in
                      ("default", "neongrid", "wiiblue", "pastel", "forcejedi")]
-    theme_folders += [root / "theme_packages" / n for n in ("forcejedi", "forcesith")]
-    theme_folders += [root / "game" / "assets" / "logo"]
+    theme_folders += [root / "tools/theme_packages" / n for n in ("forcejedi", "forcesith")]
+    theme_folders += [root / "src" / "assets" / "logo"]
     for folder in theme_folders:
         folder.mkdir(parents=True, exist_ok=True)
         for name, image in variants.items():
             image.save(folder / name, "PNG", optimize=True)
     icon_large = fit(icon, 128, 128, padding=6)
-    icon_large.save(root / "r36sportsbrstore" / "logo.png", "PNG", optimize=True)
+    icon_large.save(root / "port/r36sportsbrstore" / "logo.png", "PNG", optimize=True)
     print("Logo oficial COM bandeira brasileira: variantes PNG RGBA geradas em",
           len(theme_folders), "diretorios, sem substituir a logo do desenvolvedor")
     return variants

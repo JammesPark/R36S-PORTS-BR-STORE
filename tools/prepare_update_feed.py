@@ -77,13 +77,13 @@ def create_feed(package: Path, source: Path, version: str,
                 raise ValueError(f"ZIP de fonte corrompido: {bad}")
             contents = set(z.namelist())
             required = {
-                "game/main.lua", "game/config.lua", "tools/mkart.py",
+                "src/main.lua", "src/config.lua", "tools/mkart.py",
                 "tools/make_update.py", "LICENSE", "NOTICE.md",
-                "R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
+                "port/R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
             }
             if not required.issubset(contents):
                 raise ValueError(f"Código-fonte incompleto: {sorted(required-contents)}")
-            cfg = z.read("game/config.lua").decode("utf-8")
+            cfg = z.read("src/config.lua").decode("utf-8")
             if f'C.VERSION_NUM = "{version}"' not in cfg:
                 raise ValueError("Versão do código-fonte diverge do aplicativo")
     except (zipfile.BadZipFile, json.JSONDecodeError, KeyError) as error:

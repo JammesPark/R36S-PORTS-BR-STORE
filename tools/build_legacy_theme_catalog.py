@@ -25,7 +25,7 @@ def generate(root: Path = ROOT, tag: str = TAG):
     previews.mkdir(parents=True, exist_ok=True)
     items = []
     for name in LEGACY:
-        source = root / "theme_packages" / name
+        source = root / "tools/theme_packages" / name
         meta = json.loads((source / "theme.json").read_text(encoding="utf-8"))
         assert meta["id"] == name and "Lag do Lira" in meta["author"], name
         files = sorted(p for p in source.iterdir() if p.is_file())
