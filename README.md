@@ -1,90 +1,234 @@
-# R36SPORTSBR STORE
+<p align="center">
+  <img src="game/assets/logo/logo_menu.png" alt="R36S PORTS BR STORE — identidade da loja" width="340">
+</p>
 
-Loja independente de ports e ferramentas para o R36S, construída como uma versão modificada do projeto de Lag do Lira, publicada sob **GPL-3.0**.
+<h1 align="center">R36S PORTS BR STORE</h1>
 
-> **Baseado no R36S PORT HUB, por Lag do Lira**  
-> https://youtube.com/@lagdolira
+<p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
 
-**Status:** versão 0.6.7-beta
+<p align="center">
+  <a href="https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases"><img alt="Versão oficial" src="https://img.shields.io/github/v/release/JammesPark/R36S-PORTS-BR-STORE?include_prereleases&style=for-the-badge&color=2563eb&label=Vers%C3%A3o"></a>
+  <img alt="Console R36S" src="https://img.shields.io/badge/Console-R36S-0891b2?style=for-the-badge">
+  <img alt="Resolução 640x480" src="https://img.shields.io/badge/Interface-640%C3%97480-ffdc49?style=for-the-badge">
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/Licen%C3%A7a-GPL--3.0-16a34a?style=for-the-badge"></a>
+</p>
 
-**Temas:** Force Nexus — Jedi e Sith incluídos. Tema Padrão, Neon Grid, Wii Blue e Pastel Pop são opcionais em Configurações → Temas → Baixar Novos Temas. Ao atualizar, o tema legado anteriormente selecionado é preservado offline. com identificadores internos R36SBR; o catálogo próprio e a distribuição de atualizações do aplicativo usa o canal público R36SPORTSBR-STORE-UPDATES. Não é uma versão oficial do projeto original.
+<p align="center">
+  <a href="https://www.lua.org/"><img alt="Lua" src="https://img.shields.io/badge/Lua-000080?style=for-the-badge&logo=lua&logoColor=white"></a>
+  <a href="https://love2d.org/"><img alt="LÖVE 11.5" src="https://img.shields.io/badge/L%C3%96VE-11.5-db2777?style=for-the-badge"></a>
+  <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
+  <img alt="Shell Script" src="https://img.shields.io/badge/Shell_Script-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white">
+  <img alt="JSON" src="https://img.shields.io/badge/JSON-333333?style=for-the-badge&logo=json&logoColor=white">
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white">
+  <img alt="YAML" src="https://img.shields.io/badge/YAML-CB171E?style=for-the-badge&logo=yaml&logoColor=white">
+  <a href="https://github.com/features/actions"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a>
+</p>
 
-## Idiomas da interface
+<p align="center">
+  <a href="README.md"><img alt="Português do Brasil" src="https://img.shields.io/badge/PT--BR-Portugu%C3%AAs-16803c?style=flat-square"></a>
+  <a href="docs/README.en.md"><img alt="English" src="https://img.shields.io/badge/EN-English-2563eb?style=flat-square"></a>
+  <a href="docs/README.es.md"><img alt="Español" src="https://img.shields.io/badge/ES-Espa%C3%B1ol-eab308?style=flat-square"></a>
+  <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
+</p>
 
-A loja permite escolher **Português (Brasil)**, **English**, **Español** e **Русский** na primeira abertura ou em Configurações > Preferências > Idioma. A escolha é salva sem afetar temas, dados ou ports. A tradução espanhola cobre os textos principais; quando uma mensagem ainda não tiver tradução em espanhol, o aplicativo usa a versão inglesa como alternativa. Os catálogos externos podem fornecer descrições em espanhol com `description_es` e `short_es`.
+**Status:** versão 0.6.7-beta — código da branch oficial. O canal de distribuição pode publicar uma versão diferente; consulte o manifesto e as releases antes de instalar.
 
-## Downloads de cada versao
+---
 
-O GitHub Actions publica **tres arquivos separados de cada compilacao**:
+## 💡 Sobre o projeto
 
-- `R36SPORTSBR_STORE_<versao>.zip`: pacote completo para instalar manualmente no console.
-- `R36SPORTSBR_STORE_<versao>_UPDATE.zip`: atualizacao destinada ao gerenciador da STORE (manifesto + arquivos instalaveis; sem pastas extras). No canal atual e um UPDATE completo, nao incremental.
-- `R36SPORTSBR_STORE_<versao>_CODIGO_FONTE.zip`: codigo-fonte completo da **mesma revisao Git**, incluindo `game/` (Lua / LOVE), `tools/`, scripts de testes, documentacao, catalogos, temas, launcher, licencas, avisos de autoria e workflows.
+A **R36S PORTS BR STORE** é um aplicativo independente desenvolvido para o console portátil R36S. Reúne catálogo de ports, busca, favoritos, downloads, instalação em SD1 ou SD2, gerenciamento de jogos instalados e ferramentas do sistema em uma interface navegável pelos controles físicos do console.
 
-Os tres ZIPs sao disponibilizados como **artefatos do workflow de build** e posteriormente nos Assets da Release publica. Os links de Source code (zip/tar.gz) adicionados automaticamente pelo GitHub sao extras e nao substituem o ZIP de fontes completo. O codigo-fonte nao precisa ser copiado para o SD1/SD2, pois os scripts auxiliares sao ferramentas de desenvolvimento usadas no PC. Os avisos e direitos do projeto original sao preservados.
+Desenvolvida em Lua e LÖVE 11.5, com resolução lógica de 640×480, oferece temas e quatro idiomas. O projeto tem origem no R36S PORT HUB, de Lag do Lira, e mantém sua própria identidade, catálogo e canal de distribuição.
 
-## Instalação (SD1)
+---
 
-1. Extraia o conteúdo do ZIP de instalação na pasta `/roms/ports/` do cartão do console.
-2. Execute `R36S PORTS BR STORE.sh` pelo EmulationStation.
-3. O runtime LÖVE 11.5 do PortMaster precisa estar instalado no sistema.
+## ⚠️ Aviso importante
 
-A loja permite selecionar SD1 ou SD2 ao instalar ports. A identificação em Meus Ports, a proteção contra sobreposição e o Analisador SD1/SD2 foram mantidos.
-A loja em si usa um diretório próprio: `r36sportsbrstore/`, separado do projeto original, e não o substitui.
+**Versão BETA.** A compatibilidade depende do firmware, dos componentes e do modelo do console. Faça backup dos cartões antes de instalar, atualizar ou utilizar ferramentas de manutenção. Recursos experimentais não devem ser confundidos com os disponíveis na versão oficial.
 
-## Fontes de download e atualização
+O projeto é independente e não possui vínculo oficial com fabricantes, PortMaster ou titulares dos jogos. A licença do aplicativo não concede direitos sobre conteúdo de terceiros. Utilize somente arquivos para os quais tenha autorização de acesso e distribuição.
 
-A URL de atualização (C.UPDATE_URL) aponta apenas para o repositório público R36SPORTSBR-STORE-UPDATES; o catálogo R36S BR continua separado e configurável. Configure URLs próprias em `config.lua` ou nos arquivos de URL descritos nessa configuração. O catálogo local inicial está vazio. A URL de BIOS também não está definida.
+---
 
-## Código-fonte e licença
+## ⬇️ Downloads
 
-Distribuído sob **GNU GPL-3.0**. O código Lua editável deve acompanhar as distribuições desta versão. Veja `source/` no pacote de código-fonte, `LICENSE` e `NOTICE.md`. Conserve todos os créditos de autoria e licenças de terceiros. Código-fonte da base: https://github.com/liralflsti-wq/r36s-port-hub
+| Pacote | Onde baixar |
+|---|---|
+| 📦 Instalação completa (.zip) | [Releases oficiais](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
+| 🔄 Atualização manual (_UPDATE.zip), quando disponível | [Canal público de distribuição](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
+| 💻 Código-fonte (_CODIGO_FONTE.zip) | [Pacotes de publicação](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
+| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
+| 📋 Versão ativa do canal OTA | [Manifesto público](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json) |
 
-## Avisos
+Os pacotes completos são destinados a instalações novas e migrações. Os pacotes UPDATE devem ser usados somente nas versões compatíveis indicadas no manifesto. O ZIP de código-fonte contém os arquivos de desenvolvimento da revisão publicada e não precisa ser instalado no console.
 
-A R36SPORTSBR STORE é independente do projeto de origem. Não está afiliada aos fabricantes do dispositivo, à equipe PortMaster ou aos titulares dos direitos sobre jogos. O usuário deve respeitar a licença de cada conteúdo instalado.
+---
 
-## Alteracoes tecnicas 0.0.4-beta
+## 🎨 Temas e interface
 
-Os identificadores internos de ambiente (`R36SBR_*`), logs e novos arquivos temporarios usam a identidade da R36SPORTSBR STORE.
-As rotinas preservam leitura de alguns marcadores legados para reconhecer temas e recuperar uma operacao do PortMaster interrompida; isso nao reutiliza a identidade visual antiga.
-Autores dos temas e ferramentas herdados continuam creditados.
+| Force Nexus — Jedi | Force Nexus — Sith |
+|:---:|:---:|
+| Identidade azul | Identidade vermelha |
+| Tema inicial da versão documentada | Tema alternativo integrado |
 
-**Pendencias visuais, a pedido do responsavel pela loja:** alterar depois o rotulo `PORT HUB` na tela de informacoes do console e revisar as imagens que ainda exibam a marca antiga.
+A versão documentada inclui os temas Force Nexus. Os temas originais de Lag do Lira, incluindo Tema Padrão, Neon Grid, Wii Blue e Pastel Pop, foram disponibilizados como opcionais nas versões oficiais correspondentes, com créditos preservados.
 
-## Recuperacao de arquivos 0.0.6-beta
+Consulte [a documentação de temas](docs/TEMAS.md) e as notas da release instalada. As novas interfaces e modos experimentais serão documentados quando integrarem uma publicação oficial.
 
-Os 30 arquivos do projeto-base que estavam ausentes foram restaurados, preservando as personalizacoes da STORE. A copia integral do catalogo do Lira esta disponivel como contingencia offline, sem modificar o catalogo proprio. O fluxo de importacao destrutiva foi desativado, mantendo o historico. Inventario completo: [docs/preservacao/AUDITORIA.md](docs/preservacao/AUDITORIA.md).
+---
 
-## Versionamento e entregas
+## ✨ Funcionalidades
 
-A versao oficial da STORE e definida em `game/config.lua` (`C.VERSION` e `C.VERSION_NUM`).
-A numeracao da versao, o ZIP instalavel e o manifesto de integridade sao sincronizados pelo GitHub Actions.
+| | Função | Descrição |
+|---|---|---|
+| 🎮 | **Catálogo de ports** | Navegação por categorias, capas, detalhes e busca. |
+| 📦 | **Meus Ports** | Consulta e gerenciamento de ports instalados. |
+| ⭐ | **Favoritos** | Organização dos jogos favoritos. |
+| 💾 | **SD1/SD2** | Escolha do cartão de destino e identificação de armazenamento. |
+| ⬇️ | **Downloads** | Fila, acompanhamento de progresso e instalação. |
+| 📊 | **Ranking e novidades** | Telas de descoberta e ranking, conforme dados disponíveis. |
+| 👍 | **Avaliações** | Avaliação de ports, com registro local na versão documentada. |
+| 🧩 | **PortMaster** | Gerenciamento e consulta de runtimes e componentes. |
+| 🎨 | **Temas** | Personalização da interface e seleção de temas. |
+| ⚙️ | **Configurações** | Preferências de interface, catálogo, áudio e sistema. |
+| 🔄 | **Atualizações OTA** | Consulta ao canal oficial e instalação mediante confirmação. |
+| 🌐 | **Quatro idiomas** | 🇧🇷 PT-BR, 🇺🇸 EN, 🇪🇸 ES e 🇷🇺 RU. |
 
-- Consultar: `python3 tools/version.py get`
-- Validar: `python3 tools/version.py check`
-- Nova entrega de correcoes: `python3 tools/version.py bump patch --note "Resumo da entrega"`
-- Entrega de novas funcionalidades: `python3 tools/version.py bump minor --note "Resumo da entrega"`
+---
 
-O comando de incremento atualiza a configuracao, o status dos READMEs e o `CHANGELOG.md`. A compilacao gera um `update_manifest.json` novo; manifestos antigos nao devem ser copiados do repositorio.
-Isso **nao habilita atualizacao online** sem configurar uma fonte de distribuicao acessivel ao console.
+## 🛠️ Utilidades e ferramentas
 
-Historico: [CHANGELOG.md](CHANGELOG.md).
+As ferramentas abaixo estão representadas nos módulos e telas do código oficial. Sua disponibilidade depende das permissões e do firmware; parte delas foi herdada ou adaptada do projeto-base.
 
-## Ferramentas auxiliares adaptadas (0.0.7-beta)
+| Ferramenta | Função |
+|---|---|
+| **Analisador SD1/SD2** | Consulta espaço, armazenamento e pastas. |
+| **Verificador e manutenção SD** | Diagnóstico e operações de manutenção mediante confirmação. |
+| **Integridade dos ports** | Verificação de arquivos e dependências. |
+| **PortMaster e runtimes** | Consulta e gerenciamento de componentes. |
+| **Teste de analógicos e controles** | Diagnóstico dos botões e entradas do console. |
+| **Diagnóstico de rede e Wi-Fi** | Consulta e configuração de conexão, quando suportada. |
+| **Servidor FTP** | Transferência de arquivos pela rede local. |
+| **Gerenciador de arquivos** | Navegação e gerenciamento dos arquivos. |
+| **Analisador de console e R36 Control** | Informações e ajustes disponíveis no aparelho. |
+| **Bateria, data e hora** | Consulta e configuração conforme suporte do sistema. |
+| **Transmissão e gravação** | Transmissão local e gravação da interface. |
+| **Backup e recuperação de atualizações** | Histórico e recuperação de instalações compatíveis. |
+| **Diagnóstico e suporte** | Registros de problemas e informações úteis ao atendimento. |
 
-Os geradores de assinaturas DTB, BIOS e artes foram adaptados para a estrutura da STORE. **Executam apenas no ambiente de desenvolvimento** e seus resultados são salvos em `build/`, sem sobrescrever a interface, os catálogos, o launcher, as bases de hardware e BIOS atuais ou as regras de SD1/SD2. Originais e autoria preservados em `docs/preservacao/original/tools/`. Consulte `tools/README.md`.
+---
 
-## Atualizações incrementais (0.0.8-beta → 0.0.9-beta)
+## 🚀 Instalação no R36S
 
-O ZIP `_UPDATE.zip` para 0.0.8-beta compara os arquivos instaláveis contra a Release **0.0.7-beta aprovada**, com SHA-256 fixado. Só inclui os arquivos modificados (normalmente `r36sportsbrstore/game.love`) e `update_manifest.json` com `min_version` e `max_version` correspondentes à base `0.0.7`. Para instalação nova ou versões não compatíveis, use o ZIP completo.
+1. Baixe o ZIP completo nos links de Downloads.
+2. Faça backup da instalação e extraia o conteúdo para a pasta `ports/` do cartão (normalmente `/roms/ports/`).
+3. Confira a estrutura:
 
-A build gera os três pacotes, mas a publicação da Release pública continua **manual**, após teste no console e aprovação da versão. O atualizador protege dados de usuário e executa backup antes da instalação.
+   ```text
+   ports/
+   ├── R36S PORTS BR STORE.sh
+   └── r36sportsbrstore/
+   ```
 
-## Correção das logos — 0.0.9-beta
+4. Reinicie o EmulationStation, se necessário, e execute **R36S PORTS BR STORE** na seção Ports.
+5. Conecte o console à internet para sincronizar o catálogo.
 
-Ajustada a posição vertical de `dev_logo` em **Sobre** e ampliado o cabeçalho inicial dos temas Neon Grid Edition, Wii Blue Edition e Pastel Pop Edition, sem trocar suas imagens originais. A atualização online usa o canal público `R36SPORTSBR-STORE-UPDATES`; o pacote incremental requer a versão instalada **0.0.8-beta** e troca somente `game.love`, preservando catálogos, configurações e SD1/SD2.
+**Requisito:** runtime LÖVE 11.5 do PortMaster. A instalação utiliza uma pasta própria e não substitui o projeto-base. Na migração da 0.6.6-beta para a 0.6.7-beta, use o ZIP completo com backup, devido à mudança no nome do launcher.
 
-## Popup de atualizações (0.0.10-beta)
+---
 
-A STORE verifica o canal online em segundo plano. Se encontrar versão nova, exibe uma janela na tela inicial com **Atualizar agora** (inicia o download pela internet) e **Agora não** (retorna ao menu). A instalação exige confirmação; nenhum pacote é instalado automaticamente. O banner deslizante continua como lembrete. O workflow de distribuição online gera o UPDATE a partir do último instalador oficial publicado, preserva catálogos, configurações e SD1/SD2, e publica os três pacotes com código-fonte.
+## 🎮 Controles
+
+| Botão | Ação geral |
+|---|---|
+| Direcional / analógico esquerdo | Navegação e seleção. |
+| **A** | Abrir, confirmar ou executar a ação indicada. |
+| **B** | Voltar ou cancelar. |
+| **X / Y** | Ações contextuais exibidas na interface. |
+| **L1 / R1 / L2 / R2** | Funções conforme tela, tema e firmware. |
+| **SELECT / START** | Ações contextuais e atalhos, quando disponíveis. |
+| **Analógico direito / L3 / R3 / FN** | Consulte os atalhos exibidos e o teste de controles. |
+
+As funções específicas aparecem no rodapé da interface. O mapeamento pode variar conforme o firmware.
+
+---
+
+## 🖥️ Compatibilidade e testes
+
+| Aparelho / sistema | Situação |
+|---|---|
+| R36S | Plataforma principal do projeto. |
+| Firmware com PortMaster e LÖVE 11.5 | Requisito de execução da versão documentada. |
+| Outros firmwares, R36H, clones e telas alternativas | Compatibilidade sujeita à validação por modelo e versão. |
+
+Ao relatar problemas, informe modelo do aparelho, firmware, versão da loja, cartão de destino e logs. Não é garantida compatibilidade integral com todos os sistemas.
+
+---
+
+## 🔄 Atualizações
+
+O aplicativo consulta o canal público de distribuição separado do repositório de desenvolvimento. Os pacotes publicados incluem manifesto de integridade SHA-256; o atualizador exige compatibilidade e confirmação. Preserve dados e configurações com um backup.
+
+O catálogo online é distribuído separadamente e pode ser atualizado sem recompilar o aplicativo. Consulte [a documentação do catálogo](docs/CATALOGO.md), observando que documentos históricos podem citar caminhos antigos.
+
+---
+
+## 📖 Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [CHANGELOG.md](CHANGELOG.md) | Histórico das versões |
+| [CONTRIBUTORS.md](CONTRIBUTORS.md) | Registro de contribuições |
+| [CATALOGO.md](docs/CATALOGO.md) | Estrutura do catálogo |
+| [TEMAS.md](docs/TEMAS.md) | Temas e histórico |
+| [AUDITORIA.md](docs/preservacao/AUDITORIA.md) | Preservação de arquivos e autoria |
+| [Ferramentas de desenvolvimento](tools/README.md) | Build e atualização |
+| [NOTICE.md](NOTICE.md) | Autoria e avisos |
+| [LICENSE](LICENSE) | Licença GPL-3.0 |
+
+Os detalhes técnicos e registros históricos do README anterior permanecem disponíveis no [histórico do repositório](https://github.com/JammesPark/R36S-PORTS-BR-STORE/blob/23faca699e608a9abf24f2d37569b5a92ec74653/README.md).
+
+---
+
+## 🗂️ Estrutura do projeto
+
+```text
+game/                 Código Lua/LÖVE, temas e recursos
+r36sportsbrstore/      Arquivos da instalação
+tools/                Build e ferramentas auxiliares
+docs/                 Documentação e histórico
+.github/              GitHub Actions
+licenses/             Licenças de terceiros
+```
+
+Para gerar o pacote: `sh tools/build.sh`.
+
+Para verificar a consistência do versionamento: `python3 tools/version.py check`.
+
+---
+
+## 💬 Comunidade e suporte
+
+- [GitHub Issues — problemas e sugestões](https://github.com/JammesPark/R36S-PORTS-BR-STORE/issues)
+- [GitHub Releases — histórico e pacotes](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases)
+
+---
+
+## 🤝 Contributors
+
+- **[JammesPark](https://github.com/JammesPark)** — responsável pelo projeto, direção visual e testes no console.
+- **[ChatGPT (OpenAI)](https://chatgpt.com/)** — colaboração no desenvolvimento assistido por IA e documentação.
+- **[Lag do Lira](https://github.com/liralflsti-wq/r36s-port-hub)** — autor do projeto-base, dos temas originais e de ferramentas herdadas.
+
+Veja o [registro completo das contribuições](CONTRIBUTORS.md).
+
+---
+
+## 🙏 Autoria, licença e uso responsável
+
+**Baseado no R36S PORT HUB, por [Lag do Lira](https://youtube.com/@lagdolira).** Os créditos dos temas, utilitários e demais componentes herdados são preservados. A R36S PORTS BR STORE é um projeto independente.
+
+Código sob GNU GPL-3.0, conforme [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) e avisos de terceiros. A licença do aplicativo não concede direitos de acesso, download ou redistribuição de jogos e outros arquivos de terceiros.
+
+<p align="center"><strong>R36S PORTS BR STORE</strong><br>Desenvolvimento colaborativo para a comunidade retrô.</p>
