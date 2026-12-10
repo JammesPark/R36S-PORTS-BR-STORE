@@ -1,7 +1,7 @@
 name: Verificar ferramentas recuperadas
 on:
   push:
-    branches: [main]
+    branches: [main, reorganizar-oficial-20261210]
     paths: ['tools/**', '.github/workflows/verify-tools.yml']
   pull_request:
     paths: ['tools/**', '.github/workflows/verify-tools.yml']

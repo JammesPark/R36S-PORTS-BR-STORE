@@ -1,27 +1,27 @@
 name: Validar e empacotar R36SPORTSBR STORE
 on:
   push:
-    branches: [main]
+    branches: [main, reorganizar-oficial-20261210]
     paths:
-      - 'game/**'
-      - 'r36sportsbrstore/**'
+      - 'src/**'
+      - 'port/r36sportsbrstore/**'
       - 'LICENSE'
       - 'NOTICE.md'
       - 'README.md'
       - 'CHANGELOG.md'
-      - 'R36S PORTS BR STORE.sh'
+      - 'port/R36S PORTS BR STORE.sh'
       - 'tools/**'
-      - 'services/download-stats/**'
+      - 'tools/services/download-stats/**'
       - '.github/workflows/build.yml'
   pull_request:
     paths:
-      - 'game/**'
-      - 'r36sportsbrstore/**'
+      - 'src/**'
+      - 'port/r36sportsbrstore/**'
       - 'README.md'
       - 'CHANGELOG.md'
-      - 'R36S PORTS BR STORE.sh'
+      - 'port/R36S PORTS BR STORE.sh'
       - 'tools/**'
-      - 'services/download-stats/**'
+      - 'tools/services/download-stats/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -41,8 +41,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f game/main.lua
-          test -f game/config.lua
+          test -f src/main.lua
+          test -f src/config.lua
           test -f LICENSE
           grep -q "Lag do Lira" NOTICE.md
           python3 tools/version.py check
@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y luajit
-          find game -type f -name '*.lua' -print0 | while IFS= read -r -d '' f; do
+          find src -type f -name '*.lua' -print0 | while IFS= read -r -d '' f; do
             luajit -b "$f" /dev/null
           done
 
@@ -62,62 +62,62 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          luajit tools/tests/test_spanish_i18n.lua
-          python3 tools/tests/test_spanish_i18n.py
+          luajit tests/test_spanish_i18n.lua
+          python3 tests/test_spanish_i18n.py
 
       - name: Testar o novo nome do launcher e migracao do gamelist
         shell: bash
         run: |
           set -euo pipefail
-          test -f "R36S PORTS BR STORE.sh"
-          test ! -f "R36SPORTSBR STORE.sh"
-          bash -n "R36S PORTS BR STORE.sh"
-          luajit tools/tests/test_launcher_rename.lua
+          test -f "port/R36S PORTS BR STORE.sh"
+          test ! -f "port/R36SPORTSBR STORE.sh"
+          bash -n "port/R36S PORTS BR STORE.sh"
+          luajit tests/test_launcher_rename.lua
 
       - name: Testar roteamento cumulativo e fallback do atualizador
         shell: bash
         run: |
           set -euo pipefail
-          luajit tools/tests/test_cumulative_updates.lua
-          luajit tools/tests/test_skip_versions.lua
-          python3 tools/tests/test_incremental_updates.py
+          luajit tests/test_cumulative_updates.lua
+          luajit tests/test_skip_versions.lua
+          python3 tests/test_incremental_updates.py
 
       - name: Testar Novidades e Em Breve com catalogos isolados
         shell: bash
         run: |
           set -euo pipefail
-          luajit tools/tests/test_force_feed.lua
+          luajit tests/test_force_feed.lua
 
       - name: Testar atualização conjunta de temas no LÖVE simulado
         shell: bash
         run: |
           set -euo pipefail
-          luajit tools/tests/test_theme_sync_runtime.lua
-          luajit tools/tests/test_theme_legacy_migration.lua
-          luajit tools/tests/test_theme_update_first.lua
-          luajit tools/tests/test_theme_store_alignment.lua
-          luajit tools/tests/test_062_central_icons.lua
-          luajit tools/tests/test_ratings.lua
-          luajit tools/tests/test_display_auto.lua
+          luajit tests/test_theme_sync_runtime.lua
+          luajit tests/test_theme_legacy_migration.lua
+          luajit tests/test_theme_update_first.lua
+          luajit tests/test_theme_store_alignment.lua
+          luajit tests/test_062_central_icons.lua
+          luajit tests/test_ratings.lua
+          luajit tests/test_display_auto.lua
 
       - name: Testar arquivos protegidos, TAR, volumes e migracao 0.6
         shell: bash
         run: |
           set -euo pipefail
-          luajit tools/tests/test_archives_060.lua
-          luajit tools/tests/test_sort_060.lua
-          luajit tools/tests/test_060_compat.lua
-          python3 -m py_compile r36sportsbrstore/bin/secure_7z.py
-          python3 tools/tests/test_archive_security.py
-          test -f r36sportsbrstore/bin/7zzs
+          luajit tests/test_archives_060.lua
+          luajit tests/test_sort_060.lua
+          luajit tests/test_060_compat.lua
+          python3 -m py_compile port/r36sportsbrstore/bin/secure_7z.py
+          python3 tests/test_archive_security.py
+          test -f port/r36sportsbrstore/bin/7zzs
 
       - name: Testar contador D1 e idempotencia
         shell: bash
         run: |
           set -euo pipefail
-          python3 services/download-stats/test_schema.py
-          node --test services/download-stats/test.mjs
-          node --check services/download-stats/src/worker.mjs
+          python3 tools/services/download-stats/test_schema.py
+          node --test tools/services/download-stats/test.mjs
+          node --check tools/services/download-stats/src/worker.mjs
 
       - name: Preparar renderizador HTML V4 no build
         shell: bash
@@ -139,20 +139,20 @@ jobs:
           # Gera o indice de atualizacao de TODOS os temas opcionais presentes.
           # Instala somente em consoles que ja possuem esses temas.
           python3 tools/bundle_theme_updates.py
-          python3 tools/tests/test_brand_logos.py
-          python3 tools/tests/test_force_v4.py
-          python3 tools/tests/test_requested_ui_cleanup.py
-          python3 tools/tests/test_theme_sync.py
-          python3 tools/tests/test_all_theme_layouts.py
-          cd game
-          zip -q -r ../r36sportsbrstore/game.love .
+          python3 tests/test_brand_logos.py
+          python3 tests/test_force_v4.py
+          python3 tests/test_requested_ui_cleanup.py
+          python3 tests/test_theme_sync.py
+          python3 tests/test_all_theme_layouts.py
+          cd src
+          zip -q -r ../port/r36sportsbrstore/game.love .
           cd ..
           # Confere os textos e a navegacao DENTRO do binario que vai ao console.
-          python3 tools/tests/test_release_behavior.py r36sportsbrstore/game.love
+          python3 tests/test_release_behavior.py port/r36sportsbrstore/game.love
           python3 - <<'PY'
           import json,zipfile
           from pathlib import Path
-          with zipfile.ZipFile("r36sportsbrstore/game.love") as z:
+          with zipfile.ZipFile("port/r36sportsbrstore/game.love") as z:
               entries=set(z.namelist())
               for th in ("forcejedi", "forcesith"):
                   for name in ("theme.json","logo_header.png","logo_menu.png",
@@ -161,12 +161,12 @@ jobs:
                       entry=f"themes/{th}/{name}"
                       assert entry in entries,entry
                       installed=json.loads(z.read(f"themes/{th}/theme.json"))
-                      source=json.loads((Path("game/themes")/th/"theme.json").read_text())
+                      source=json.loads((Path("src/themes")/th/"theme.json").read_text())
                       assert installed["version"]==source["version"],th
               for th in ("default","neongrid","wiiblue","pastel"):
                   assert f"themes/{th}/theme.json" not in entries, th
                   assert f"theme_updates/{th}/theme.json" in entries, th
-              for source in Path("game/theme_updates").glob("*/theme.json"):
+              for source in Path("src/theme_updates").glob("*/theme.json"):
                   th=source.parent.name
                   for name in ("theme.json","preview.png","logo_header.png"):
                       entry=f"theme_updates/{th}/{name}"
@@ -175,15 +175,16 @@ jobs:
                   assert m["version"]==json.loads(source.read_text())["version"],th
           print("Temas internos e opcionais instalados: todos os assets e versoes validados")
           PY
-          cd game
+          cd src
           cd ..
           # update_manifest.json e gerado APOS o game.love, evitando hashes antigos.
-          python3 tools/make_update.py full .
+          python3 tools/make_update.py full port
+          cp README.md NOTICE.md LICENSE CHANGELOG.md port/
           mkdir -p dist
           PACKAGE="dist/R36SPORTSBR_STORE_$STORE_VERSION.zip"
-          zip -q -r "$PACKAGE" r36sportsbrstore "R36S PORTS BR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json
+          (cd port && zip -q -r "../$PACKAGE" r36sportsbrstore "R36S PORTS BR STORE.sh" README.md NOTICE.md LICENSE CHANGELOG.md update_manifest.json)
           unzip -tq "$PACKAGE"
-          python3 tools/tests/test_release_behavior.py "$PACKAGE"
+          python3 tests/test_release_behavior.py "$PACKAGE"
           python3 - <<'PY'
           import hashlib, json, os, zipfile
           from pathlib import Path
@@ -293,17 +294,17 @@ jobs:
             --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" \
             --version "$STORE_VERSION"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
-          python3 tools/tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
+          python3 tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip"
           unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE_FULL.zip" update_manifest.json | \
-            luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local R=require("core.updater.rules"); local m,e=R.parse_manifest(io.stdin:read("*a")); assert(m,e); assert(m.type=="full" and not m.min_version and not m.max_version); for _,v in ipairs({"0.0.7-beta","0.0.10-beta","0.0.21-beta","0.0.27-beta","0.0.28-beta","0.0.29-beta"}) do if R.compare(m.version,v)>0 then assert(R.compat(m,v),v) end end; print("UPDATE_FULL cumulativo validado")'
+            luajit -e 'package.path="src/?.lua;src/?/init.lua;"..package.path; local R=require("core.updater.rules"); local m,e=R.parse_manifest(io.stdin:read("*a")); assert(m,e); assert(m.type=="full" and not m.min_version and not m.max_version); for _,v in ipairs({"0.0.7-beta","0.0.10-beta","0.0.21-beta","0.0.27-beta","0.0.28-beta","0.0.29-beta"}) do if R.compare(m.version,v)>0 then assert(R.compat(m,v),v) end end; print("UPDATE_FULL cumulativo validado")'
           python3 tools/make_release_update.py \
             --package "dist/R36SPORTSBR_STORE_${STORE_VERSION}.zip" \
             --out "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" \
             --version "$STORE_VERSION" "${ARGS[@]}"
           unzip -tq "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
-          python3 tools/tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
+          python3 tests/test_release_behavior.py "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip"
           unzip -p "dist/R36SPORTSBR_STORE_${STORE_VERSION}_UPDATE.zip" update_manifest.json \
-            | luajit -e 'package.path="game/?.lua;game/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local m,err=Rules.parse_manifest(io.stdin:read("*a")); assert(m,err); if m.type=="incremental" then local base=os.getenv("STORE_BASE_VERSION"); assert(base and base~=""); assert(Rules.compat(m,base)); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto aceito:",m.type,m.version)'
+            | luajit -e 'package.path="src/?.lua;src/?/init.lua;"..package.path; local Rules=require("core.updater.rules"); local m,err=Rules.parse_manifest(io.stdin:read("*a")); assert(m,err); if m.type=="incremental" then local base=os.getenv("STORE_BASE_VERSION"); assert(base and base~=""); assert(Rules.compat(m,base)); assert(not Rules.compat(m,m.version.."-beta")); end; print("Manifesto aceito:",m.type,m.version)'
           if [ "$STORE_VERSION" = "0.0.10-beta" ]; then
             python3 - <<'PY'
           import json,zipfile,os
@@ -317,6 +318,7 @@ jobs:
           fi
 
       - name: Publicar capturas de QA dos dois temas Force
+        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
         uses: actions/upload-artifact@v4
         with:
           name: FORCE-640x480-QA
@@ -331,7 +333,7 @@ jobs:
         run: |
           set -euo pipefail
           SOURCE="dist/R36SPORTSBR_STORE_${STORE_VERSION}_CODIGO_FONTE.zip"
-          # Arquiva o commit inteiro: game/ Lua, tools/, documentos, licencas,
+          # Arquiva o commit inteiro: src/ Lua, tools/, documentos, licencas,
           # catalogos, temas, testes, workflows e arquivos auxiliares.
           # HEAD mantem o snapshot fiel ao codigo-fonte desta mesma entrega.
           git archive --format=zip --output="$SOURCE" HEAD
@@ -346,19 +348,19 @@ jobs:
           with zipfile.ZipFile(src) as z:
               files = {p for p in z.namelist() if not p.endswith("/")}
               required = {
-                  "game/main.lua", "game/config.lua",
+                  "src/main.lua", "src/config.lua",
                   "tools/mkart.py", "tools/mkbiosdb.py", "tools/mkconsoledb.py",
                   "tools/fdtparse.py", "tools/fdt2.py", "tools/fdt3.py",
                   "tools/ref/System.dat", "tools/tests/test_generators.py",
                   "README.md", "CHANGELOG.md", "NOTICE.md", "LICENSE",
-                  "R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
+                  "port/R36S PORTS BR STORE.sh", ".github/workflows/build.yml",
               }
               assert files == tracked, (
                   f"Fonte incompleta: faltam {len(tracked-files)} "
                   f"e sobraram {len(files-tracked)} arquivos"
               )
               assert required <= files, f"Faltam arquivos essenciais: {required-files}"
-              cfg = z.read("game/config.lua").decode("utf-8")
+              cfg = z.read("src/config.lua").decode("utf-8")
               assert 'C.VERSION_NUM = "' + os.environ["STORE_VERSION"] + '"' in cfg
           print("Codigo-fonte completo: OK, arquivos:", len(tracked), "ZIP:", src)
           PY
@@ -383,6 +385,7 @@ jobs:
           python3 -m json.tool dist/update.json >/dev/null
 
       - name: Publicar pacote FULL para salto de versoes
+        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
         uses: actions/upload-artifact@v4
         with:
           name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-UPDATE-FULL
@@ -390,6 +393,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publicar ZIP de atualizacao
+        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
         uses: actions/upload-artifact@v4
         with:
           name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-UPDATE
@@ -397,6 +401,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publicar codigo-fonte completo
+        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
         uses: actions/upload-artifact@v4
         with:
           name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}-CODIGO-FONTE
@@ -404,6 +409,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publicar pacote de teste
+        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[structure-only]')
         uses: actions/upload-artifact@v4
         with:
           name: R36SPORTSBR-STORE-${{ steps.version.outputs.value }}

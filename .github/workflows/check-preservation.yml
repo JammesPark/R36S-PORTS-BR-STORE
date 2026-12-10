@@ -1,7 +1,7 @@
 name: Proteger arquivos e personalizacoes da STORE
 on:
   push:
-    branches: [main]
+    branches: [main, reorganizar-oficial-20261210]
   pull_request:
   workflow_dispatch:
 
@@ -33,7 +33,8 @@ jobs:
           set -eu
           python3 -m py_compile tools/fdtparse.py tools/fdt2.py tools/fdt3.py tools/mkconsoledb.py tools/mkbiosdb.py tools/mkart.py
           python3 -m unittest discover -s tools/tests -p 'test_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Confirmar que geradores nao mudaram o aplicativo
         run: |
           set -eu
-          git diff --exit-code -- game/ r36sportsbrstore/ "R36S PORTS BR STORE.sh"
+          git diff --exit-code -- src/ port/
