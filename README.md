@@ -28,13 +28,13 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.6.7-beta — código da branch oficial. O canal de distribuição pode publicar uma versão diferente; consulte o manifesto e as releases antes de instalar.
+**Status:** versão 0.6.7-beta — versão BETA da branch oficial.
 
 ---
 
 ## 💡 Sobre o projeto
 
-A **R36S PORTS BR STORE** é um aplicativo independente desenvolvido para o console portátil R36S. Reúne catálogo de ports, busca, favoritos, downloads, instalação em SD1 ou SD2, gerenciamento de jogos instalados e ferramentas do sistema em uma interface navegável pelos controles físicos do console.
+A **R36S PORTS BR STORE** é um aplicativo independente desenvolvido para os consoles portáteis R36S e R36H. Reúne catálogo de ports, busca, favoritos, downloads, instalação em SD1 ou SD2, gerenciamento de jogos instalados e ferramentas do sistema em uma interface navegável pelos controles físicos do console.
 
 Desenvolvida em Lua e LÖVE 11.5, com resolução lógica de 640×480, oferece temas e quatro idiomas. O projeto tem origem no R36S PORT HUB, de Lag do Lira, e mantém sua própria identidade, catálogo e canal de distribuição.
 
@@ -42,9 +42,11 @@ Desenvolvida em Lua e LÖVE 11.5, com resolução lógica de 640×480, oferece t
 
 ## ⚠️ Aviso importante
 
-**Versão BETA.** A compatibilidade depende do firmware, dos componentes e do modelo do console. Faça backup dos cartões antes de instalar, atualizar ou utilizar ferramentas de manutenção. Recursos experimentais não devem ser confundidos com os disponíveis na versão oficial.
+⚠️ **Versão BETA.** O aplicativo foi testado em ambiente de desenvolvimento e nos consoles R36S e R36H. Algumas funções e combinações de sistemas operacionais ainda precisam de validação adicional. Relatos de problemas, sugestões e contribuições da comunidade são bem-vindos.
 
-O projeto é independente e não possui vínculo oficial com fabricantes, PortMaster ou titulares dos jogos. A licença do aplicativo não concede direitos sobre conteúdo de terceiros. Utilize somente arquivos para os quais tenha autorização de acesso e distribuição.
+Este é um projeto independente, em fase BETA, feito pela comunidade. Não somos autores, proprietários ou representantes dos jogos, ports, temas e demais conteúdos de terceiros. A licença do aplicativo não autoriza automaticamente seu acesso ou redistribuição. Respeite os direitos autorais e utilize apenas arquivos para os quais tenha autorização.
+
+A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cartões e da instalação antes de alterações; ferramentas de manutenção podem modificar arquivos mediante confirmação. Relate falhas de funcionamento e não confunda versões experimentais com as oficiais.
 
 ---
 
@@ -57,24 +59,34 @@ O projeto é independente e não possui vínculo oficial com fabricantes, PortMa
 | 🔄 Atualização manual 0.6.6-beta | [Baixar UPDATE.zip](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta_UPDATE.zip) |
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
 
-O ZIP completo é indicado para novas instalações e migrações. O UPDATE.zip incremental é destinado exclusivamente à base 0.6.5 (conforme o manifesto oficial). Para outras versões, utilize o ZIP completo. Faça backup dos dados antes de atualizar.
+O ZIP completo é indicado para novas instalações e migrações. O UPDATE.zip incremental destina-se exclusivamente à base 0.6.5; para outras versões, use o ZIP completo. Faça backup e preserve os dados da instalação.
 
-Os links acima correspondem à versão publicada no [manifesto oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json). O instalador automático independente ainda não está disponível; não confunda com o launcher incluído no ZIP.
+**Aviso sobre o instalador SH:** o instalador automático independente deverá consultar o canal oficial e baixar o pacote completo com verificação de integridade. Ele ainda não está disponível para download e sua execução física não foi confirmada. Até sua publicação, utilize o ZIP completo.
 
-[Código-fonte da versão publicada](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta_CODIGO_FONTE.zip).
+A versão atualmente publicada no canal OTA é 0.6.6-beta.
 
 ---
 
 ## 🎨 Temas e interface
 
-| Force Nexus — Jedi | Force Nexus — Sith |
+| Force Nexus — Light (padrão) | Force Nexus — Dark |
 |:---:|:---:|
-| Identidade azul | Identidade vermelha |
-| Tema inicial da versão documentada | Tema alternativo integrado |
+| Visual azul, painel de novidades e Top 5 Downloads | Visual vermelho, painel de novidades e Top 5 Downloads |
 
-A versão documentada inclui os temas Force Nexus. Os temas originais de Lag do Lira, incluindo Tema Padrão, Neon Grid, Wii Blue e Pastel Pop, foram disponibilizados como opcionais nas versões oficiais correspondentes, com créditos preservados.
+A próxima versão oficial está sendo preparada com os dois temas Force Nexus integrados. A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**.
 
-Consulte [a documentação de temas](docs/TEMAS.md) e as notas da release instalada. As novas interfaces e modos experimentais serão documentados quando integrarem uma publicação oficial.
+| Tema opcional previsto | Identidade visual |
+|---|---|
+| FRAME Edition | Interface editorial em marfim, grafite e verde-lima. |
+| Vertex Edition | Biblioteca com carrossel de capas em perspectiva. |
+| Gridline Edition | Navegação por blocos e carrossel de capas. |
+| Meadow Edition | Área de trabalho e janelas com visual clássico azul. |
+| Sabrina Edition | Interface Aero com área de trabalho e menu Iniciar. |
+| Aurora Edition | Interface Aero Glass com gadgets do console. |
+| Sunset Edition | Interface GNOME/Yaru com dock e modos claro/escuro. |
+| Surge Edition | Interface angular em grafite e verde elétrico. |
+
+Os temas opcionais acima correspondem à preparação da nova versão, não a uma confirmação de disponibilidade na versão atualmente publicada. O Rebel Edition permanece experimental, fora do lançamento oficial. As capturas reais serão adicionadas após validação.
 
 ---
 
@@ -120,6 +132,10 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 ---
 
 ## 🚀 Instalação no R36S
+
+**Instalador automático:** em preparação. Até a publicação e validação do SH independente, siga a instalação manual abaixo.
+
+**Instalação manual:**
 
 1. Baixe o ZIP completo nos links de Downloads.
 2. Faça backup da instalação e extraia o conteúdo para a pasta `ports/` do cartão (normalmente `/roms/ports/`).
@@ -183,9 +199,7 @@ Ao relatar problemas, informe modelo do aparelho, firmware, versão da loja, car
 
 ## 🔄 Atualizações
 
-O aplicativo consulta o canal público de distribuição separado do repositório de desenvolvimento. Os pacotes publicados incluem manifesto de integridade SHA-256; o atualizador exige compatibilidade e confirmação. Preserve dados e configurações com um backup.
-
-O catálogo online é distribuído separadamente e pode ser atualizado sem recompilar o aplicativo. Consulte [a documentação do catálogo](docs/CATALOGO.md), observando que documentos históricos podem citar caminhos antigos.
+O aplicativo consulta o canal oficial de distribuição. Os pacotes publicados incluem manifesto de integridade SHA-256; o atualizador exige compatibilidade e confirmação. Faça backup antes de atualizar.
 
 ---
 
@@ -193,16 +207,10 @@ O catálogo online é distribuído separadamente e pode ser atualizado sem recom
 
 | Documento | Conteúdo |
 |---|---|
-| [CHANGELOG.md](CHANGELOG.md) | Histórico das versões |
+| [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
 | [CONTRIBUTORS.md](CONTRIBUTORS.md) | Registro de contribuições |
-| [CATALOGO.md](docs/CATALOGO.md) | Estrutura do catálogo |
-| [TEMAS.md](docs/TEMAS.md) | Temas e histórico |
-| [AUDITORIA.md](docs/preservacao/AUDITORIA.md) | Preservação de arquivos e autoria |
-| [Ferramentas de desenvolvimento](tools/README.md) | Build e atualização |
 | [NOTICE.md](NOTICE.md) | Autoria e avisos |
 | [LICENSE](LICENSE) | Licença GPL-3.0 |
-
-Os detalhes técnicos e registros históricos do README anterior permanecem disponíveis no [histórico do repositório](https://github.com/JammesPark/R36S-PORTS-BR-STORE/blob/23faca699e608a9abf24f2d37569b5a92ec74653/README.md).
 
 ---
 
@@ -226,16 +234,15 @@ Para verificar a consistência do versionamento: `python3 tools/version.py check
 
 ## 💬 Comunidade e suporte
 
-- [GitHub Issues — problemas e sugestões](https://github.com/JammesPark/R36S-PORTS-BR-STORE/issues)
-- [GitHub Releases — histórico e pacotes](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases)
+Relatos de bugs e sugestões: [GitHub Issues](https://github.com/JammesPark/R36S-PORTS-BR-STORE/issues).
 
 ---
 
 ## 🤝 Contributors
 
-- **[JammesPark](https://github.com/JammesPark)** — responsável pelo projeto, direção visual e testes no console.
-- **[ChatGPT (OpenAI)](https://chatgpt.com/)** — colaboração no desenvolvimento assistido por IA e documentação.
-- **[Lag do Lira](https://github.com/liralflsti-wq/r36s-port-hub)** — autor do projeto-base, dos temas originais e de ferramentas herdadas.
+- **[JammesPark](https://github.com/JammesPark)** — criador, responsável pelo projeto, direção visual e testes no console.
+- **[ChatGPT (OpenAI)](https://chatgpt.com/)** — colaboração no desenvolvimento assistido por IA desde o início do projeto.
+- **[Lag do Lira](https://github.com/liralflsti-wq/r36s-port-hub)** — autor do projeto-base, dos temas originais e de ferramentas herdadas do R36S PORT HUB.
 
 Veja o [registro completo das contribuições](CONTRIBUTORS.md).
 
@@ -243,8 +250,8 @@ Veja o [registro completo das contribuições](CONTRIBUTORS.md).
 
 ## 🙏 Autoria, licença e uso responsável
 
-**Baseado no R36S PORT HUB, por [Lag do Lira](https://youtube.com/@lagdolira).** Os créditos dos temas, utilitários e demais componentes herdados são preservados. A R36S PORTS BR STORE é um projeto independente.
+Baseado no **R36S PORT HUB, por [Lag do Lira](https://youtube.com/@lagdolira)**. Os temas originais do autor e suas adaptações históricas têm os créditos preservados. Parte das ferramentas e dos utilitários também foi herdada ou adaptada do projeto-base; sua autoria original é de Lag do Lira, respeitados os créditos e as licenças de componentes de terceiros.
 
-Código sob GNU GPL-3.0, conforme [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) e avisos de terceiros. A licença do aplicativo não concede direitos de acesso, download ou redistribuição de jogos e outros arquivos de terceiros.
+Código sob GNU GPL-3.0, conforme [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) e avisos de terceiros. A licença do aplicativo não concede direitos sobre jogos, ports, capas ou outros conteúdos de terceiros. Utilize somente arquivos para os quais tenha direito de acesso, download e distribuição.
 
 <p align="center"><strong>R36S PORTS BR STORE</strong><br>Desenvolvimento colaborativo para a comunidade retrô.</p>
