@@ -23,7 +23,11 @@ function M.run(o)
   local pid,rc,owner,final=c.."/pid",c.."/rc",c.."/owner",c.."/final"
   local script=[[
 printf '%s\n' "$$" > "$6" || exit 23
-sh "$1" get "$2" "$3" "$4" "$5"
+sh "$1" get "$2" "$3" "$4" "$5" &
+worker=$!
+printf '%s\n' "$worker" > "$6.worker" || { kill "$worker"; wait "$worker"; exit 23; }
+trap 'kill -TERM "$worker" 2>/dev/null; wait "$worker"; exit 143' TERM INT
+wait "$worker"
 r=$?
 printf '%s\n' "$r" > "$7.tmp" && mv "$7.tmp" "$7"
 exit "$r"
@@ -34,9 +38,10 @@ exit "$r"
     local a=read("/proc/"..n.."/cmdline") or ""
     for v in a:gmatch("[^%z]+") do if v==o.out then return n end end
   end
-  local function running() return live(owner) or live(pid) end
+  local function running() return live(owner) or live(owner..".worker") or live(pid) end
   local function stop()
-    local a,b=live(owner),live(pid)
+    local a,b,w=live(owner),live(pid),live(owner..".worker")
+    if w then sh("kill -TERM "..w.." 2>/dev/null") end
     if a then sh("kill -TERM "..a.." 2>/dev/null") end
     if b then sh("kill -TERM "..b.." 2>/dev/null") end
     for _=1,60 do if not running() then return true end;o.sleep(0.1) end
@@ -66,6 +71,9 @@ exit "$r"
       -- Caller independently checks archive and official checksums before installing.
       if running() then
         if not stop() then return "active" end
+        -- A deliberately stopped writer is not a confirmed completed transfer.
+        return finish(1)
+      else
         local late=status(final) or status(rc)
         if late~=nil and late~=0 then return finish(late) end
       end
