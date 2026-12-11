@@ -177,3 +177,7 @@ Itens que nunca são substituídos: `PortMaster`, `PortMaster.sh`, `gamelist.xml
 - **Em Breve:** jogos listados no catálogo selecionado com `download_url` vazio. Opcionalmente use `announced_at` para ordenar anúncios. O aplicativo nunca fornece download para esses itens até o link ser publicado.
 - Quando publicar um port anunciado, preencha `download_url` e `added`; ele sairá de **Em Breve** e entrará em **Novidades** automaticamente, sem alterar tema nem Hub.
 - Se não houver registros adequados, a aba mostra uma mensagem de ausência, sem títulos de demonstração. Cada catálogo é exibido isoladamente, respeitando a fonte selecionada.
+
+### Idioma do jogo (PT-BR)
+
+A categoria virtual PT-BR reúne as edições em português brasileiro em uma única aba imediatamente após Todos, sem alterar o gênero do jogo nem duplicar entradas. Dublagem e legendas são identificadas nos detalhes, não em abas separadas. Os metadados opcionais são `"localization": {"pt_br": {"available": true, "dubbed": true, "subtitled": false, "partial": false}}`. Use somente informações confirmadas da edição distribuída. Traduções da descrição da loja não indicam o idioma do jogo.

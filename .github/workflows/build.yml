@@ -37,7 +37,7 @@ jobs:
       - name: Regressões comuns
         run: |
           set -euo pipefail
-          for t in catalog_source_privacy catalog_i18n catalog_reconnect 0619_catalog cover_focus cover_memory_budget cover_recovery archr_wifi library_native_paths display_auto 0615_download_queue 0615_ports_paths ratings i18n_switch i18n_install_errors install_safety install_transaction archives_060 sort_060 frame_sections_navigation frame_icon_dispatch port_view_modes; do
+          for t in catalog_source_privacy catalog_i18n catalog_reconnect 0619_catalog port_language catalog_navigation cover_focus cover_memory_budget cover_recovery archr_wifi library_native_paths display_auto 0615_download_queue 0615_ports_paths ratings i18n_switch i18n_install_errors install_safety install_transaction archives_060 sort_060 frame_sections_navigation frame_icon_dispatch port_view_modes; do
             luajit "tests/test_$t.lua"
           done
       - name: Recuperacao e desinstalacao com HTTPS e cartoes reais

@@ -8,6 +8,8 @@
 - Detecção e configuração de pastas separadas de jogos e inicializadores, SD1 e SD2.
 - Melhorias de tela cheia, escala e rotação; validação real nas cinco resoluções.
 - Correções do gerenciamento do PortMaster, Aria2 nativo e proteção de informações nos logs.
+- Aba única PT-BR logo após Todos, com pesquisa por categoria e indicação de dublagem e legendas nos detalhes, sem duplicar ports.
+- Validação gráfica com diagnóstico de inicialização, compilação prévia dos arquivos temporários e testes verticais separados.
 - Preservados Surge Edition, Force Nexus Light/Dark, temas oficiais e canal oficial de atualização.
 
 ## [0.7.0-beta] - 2026-12-10

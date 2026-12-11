@@ -3,6 +3,7 @@
 from math import floor
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 from pathlib import Path
@@ -87,7 +88,9 @@ with tempfile.TemporaryDirectory(prefix="r36-i18n-") as tmp:
     # interactive crash screen for a controller button that never arrives.
     main=src/"main.lua"
     content=main.read_text(encoding="utf-8")
-    main.write_text(content+"""
+    main.write_text("""io.stdout:setvbuf("line")
+print("[QA] main.lua loaded")
+"""+content+"""
 function love.errorhandler(msg)
   io.stderr:write("[QA FATAL] ", tostring(msg), "\\n", debug.traceback(), "\\n")
   io.stderr:flush()
@@ -368,6 +371,11 @@ end""",1),encoding="utf-8")
         expected.append(theme+"_3d_catalog_fixture")
     commands += ["theme forcejedi"] + ["removeoptional "+id for id in OPTIONAL] + ["log QA_I18N_COMPLETE", "quit"]
     script.write_text("\n".join(commands) + "\n", encoding="utf-8")
+    # The fixtures modify Lua after the repository syntax checks. Compile
+    # the exact disposable files before opening any graphical window.
+    for fixture in (main, conf, netdiag, dev):
+        subprocess.run(["luajit","-b",str(fixture),"/dev/null"],check=True,timeout=15)
+    print("[QA] disposable Lua syntax verified",flush=True)
     env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(data),
                XDG_CONFIG_HOME=str(root / "config"), XDG_CACHE_HOME=str(root / "cache"),
                R36SBR_AUTOTEST=str(script), PORTS_QA_SIZE=SIZE,
@@ -375,7 +383,7 @@ end""",1),encoding="utf-8")
                R36SBR_DIR=str(app), ALSOFT_DRIVERS="null",
                SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1")
     env.pop("R36SBR_WINDOWED", None)
-    command=["love",str(src)]
+    command=["stdbuf","-oL","-eL","love",str(src)]
     if WIDTH<HEIGHT:
         # SDL desktop fullscreen needs the EWMH window-manager handshake.
         # Bare Xvfb produced clipped portrait frames despite correct canvas pixels.
@@ -383,26 +391,41 @@ end""",1),encoding="utf-8")
 set -eu
 openbox >"$2" 2>&1 &
 wm=$!
-trap 'kill "$wm" 2>/dev/null || true' EXIT
+cleanup_wm() {
+  kill "$wm" 2>/dev/null || true
+  wait "$wm" 2>/dev/null || true
+}
+trap cleanup_wm EXIT
 for i in $(seq 1 50); do
   if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id # 0x'; then break; fi
   sleep .1
 done
 xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id # 0x'
-love "$1"
+echo "[QA] launching LOVE on $DISPLAY"
+stdbuf -oL -eL love "$1"
 ''',"qa",str(src),str(root/"openbox.log")]
-    try:
-        result = subprocess.run(
-            ["xvfb-run", "-a", "-s", f"-screen 0 {WIDTH}x{HEIGHT}x24", *command],
-            env=env, cwd=root, capture_output=True, text=True, timeout=900)
-    except subprocess.TimeoutExpired as exc:
-        print(exc.stdout or "")
-        print(exc.stderr or "")
-        raise
-    log = result.stdout + "\n" + result.stderr
-    (OUT / "runtime.log").write_text(log, encoding="utf-8")
-    print(log)
-    assert result.returncode == 0, result.returncode
+    # Capture directly to a file, avoiding inherited pipe descriptors from
+    # X11/GL helpers. On failure retain progress and terminate this session only.
+    log_path=OUT/"runtime.log"
+    cmd=["xvfb-run","-a","-s",f"-screen 0 {WIDTH}x{HEIGHT}x24",*command]
+    with log_path.open("w",encoding="utf-8") as output:
+        proc=subprocess.Popen(cmd,env=env,cwd=root,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
+        try:
+            rc=proc.wait(timeout=900)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid,signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait(timeout=10)
+            print(log_path.read_text(encoding="utf-8",errors="replace"),flush=True)
+            wm_log=root/"openbox.log"
+            if wm_log.exists():
+                print("OPENBOX:",wm_log.read_text(encoding="utf-8",errors="replace"),flush=True)
+            raise
+    log=log_path.read_text(encoding="utf-8",errors="replace")
+    print(log,flush=True)
+    assert rc==0,rc
     assert "QA_I18N_COMPLETE" in log, "UI run did not finish"
     assert "[autotest] WIFI_SETTINGS_OK" in log, "Wi-Fi settings regression did not run"
     assert "CASE_TEXTURES_DRAWN" in log, "3D artwork path not exercised"
