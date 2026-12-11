@@ -31,12 +31,12 @@ end
 -- continuam usando a pasta de ports ativa).
 local function record_dir(rec)
   local dir = type(rec) == "table" and rec.ports_dir or nil
-  if Paths.token(dir) then return dir end
+  if Paths.token(dir) or (dir and Storage.card_for and Storage.card_for(dir)) then return dir end
   if not dir and Paths.token(C.PORTS_DIR) then return C.PORTS_DIR end
   return nil
 end
 
-function M.record(p, entries, ports_dir, files)
+function M.record(p, entries, ports_dir, files,scripts_dir)
   local old=M.data[p.id]
   local dir=ports_dir or C.PORTS_DIR
   local copies=type(old)=="table" and old.copies or nil
@@ -56,6 +56,7 @@ function M.record(p, entries, ports_dir, files)
     version = p.version,
     entries = entries,
     files = files,
+    scripts_dir = scripts_dir,
     ports_dir = ports_dir or C.PORTS_DIR,
     date = os.date("%Y-%m-%d %H:%M"),
   }
@@ -119,7 +120,7 @@ function M.mine_ports(catalog)
       for _,id in ipairs(ids) do
         local rec=M.record_at(id,dir)
         for _,n in ipairs(rec and rec.entries or {}) do
-          if type(n)=="string" and snap.by_script[n] and not owners[n] then owners[n]=id end
+          if (not rec.scripts_dir or rec.scripts_dir==(snap.scan_scripts or dir)) and type(n)=="string" and snap.by_script[n] and not owners[n] then owners[n]=id end
         end
       end
       local emitted={}
@@ -180,10 +181,13 @@ function M.status(p)
     local f = {}
     local dir = record_dir(rec)
     local card=dir and Storage.card_for(dir)
-    local readable=card and (not M.storage_scans or M.storage_scans[card]~=nil)
+    local snap=M.storage_scans and M.storage_scans[card]
+    local d=not M.storage_scans and card and Storage.get_cached and Storage.get_cached(card)
+    local scripts=snap and snap.scan_scripts or (d and d.scripts) or dir
+    local readable=card and (not M.storage_scans or snap~=nil) and (not rec.scripts_dir or rec.scripts_dir==scripts)
     for _, e in ipairs(rec.entries) do
       if readable and type(e) == "string" and not e:find("/", 1, true) and not e:find("..", 1, true)
-          and ((M.storage_scans and M.storage_scans[card] and M.storage_scans[card].entries[e]) or (not M.storage_scans and U.exists(dir .. "/" .. e))) then f[#f + 1] = e end
+          and ((M.storage_scans and M.storage_scans[card] and M.storage_scans[card].entries[e]) or (not M.storage_scans and U.exists(require("core.storage_layout").target(dir,scripts,e,false)))) then f[#f + 1] = e end
     end
     if #f > 0 then
       st, found, by = "installed", f, "hub"
@@ -240,17 +244,17 @@ function M.on_card(p, dir)
   local d=Storage.from_path(dir)
   if not d or not d.readable then return nil end
   local rec = M.record_at(p.id,dir)
-  if rec and type(rec.entries) == "table" then
+  if rec and (not rec.scripts_dir or rec.scripts_dir==(d.scripts or d.real)) and type(rec.entries) == "table" then
     local found = {}
     for _, e in ipairs(rec.entries) do
       if type(e) == "string" and e ~= "" and not e:find("/", 1, true)
-          and not e:find("..", 1, true) and U.exists(dir .. "/" .. e) then
+          and not e:find("..", 1, true) and U.exists(require("core.storage_layout").target(dir,d.scripts,e,false)) then
         found[#found + 1] = e
       end
     end
     if #found > 0 then return found, rec.version, "hub" end
   end
-  local found, version = Scan.find_in_dir(p, dir)
+  local found, version = Scan.find_in_dir(p, dir,d.scripts)
   if found and #found > 0 then return found, version, "console" end
   return nil
 end
@@ -267,9 +271,9 @@ function M.refresh_locations(display_only, freshly_scanned)
     if d and d.readable then
       local snap
       if freshly_scanned and d.path==C.PORTS_DIR and Scan.current_snapshot then
-        snap=Scan.current_snapshot(d.path)
+        snap=Scan.current_snapshot(d.path,d.scripts)
       end
-      scans[card]=snap or Scan.snapshot(d.path)
+      scans[card]=snap or Scan.snapshot(d.path,d.scripts)
     end
   end
   M.storage_scans = scans
@@ -467,7 +471,8 @@ function M.invalidate() M.cache = {}; M.storage_scans = nil; M.location_cache = 
 --- Reexamina a pasta de ports (depois de instalar, ao voltar para a loja etc.)
 function M.rescan(force)
   local before = Scan.time
-  Scan.refresh(force)
+  local d=Storage.get_cached and Storage.get_cached("sd1")
+  Scan.refresh(force,d and d.readable and d.path or nil,d and d.readable and d.scripts or nil)
   local refreshed=force or Scan.time~=before
   if refreshed or not M.storage_scans then M.refresh_locations(not force,refreshed) end
 end

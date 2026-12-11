@@ -76,7 +76,7 @@ local function start(entry)
     out_channel = j.out, in_channel = j.inn,
     zip_url = zip, index_url = index, zip_name = C.RUNTIMES_ZIP_NAME, arch = C.RUNTIMES_ARCH,
     auto_latest = C.RUNTIMES_AUTO_LATEST, api_url = C.RUNTIMES_API_URL or "",
-    pm_dirs = dirs, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN,
+    pm_dirs = dirs, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, download_engine=require("core.prefs").get("download_engine") or "auto", margin = C.SPACE_MARGIN,
   })
   j.dl=entry
   j.background=true

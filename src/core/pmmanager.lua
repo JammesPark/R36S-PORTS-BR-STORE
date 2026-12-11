@@ -251,7 +251,7 @@ local function start(op, opts, entry)
   j.thread = love.thread.newThread("threads/pm_thread.lua")
   j.thread:start({ op = op, lang = I18N.lang,
     out_channel = j.out, in_channel = j.inn,
-    tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN,
+    tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, download_engine=require("core.prefs").get("download_engine") or "auto", margin = C.SPACE_MARGIN,
     pm_dirs = pm_dirs(), tools = M.tools_dir(), root = ROOT,
     arch = env.arch, os_id = env.os_id, ports_dir = C.PORTS_DIR, app_dir = C.APP_DIR,
     manifest_file = M.manifest_file(), deep = opts.deep, offline = opts.offline,
@@ -340,6 +340,7 @@ function M.update()
   if err then
     U.log("thread do portmaster falhou:", err)
     j.finished, j.result, j.error = true, "error", M.error_text("internal", err)
+    j.confirm,j.script_progress=nil,nil
     if j.dl then require("core.downloads").ext_finish(j.dl, "error", j.error) end
     finish_history(j)
     return
@@ -356,6 +357,9 @@ function M.update()
       j.done, j.total = m.done or 0, m.total or j.total
       if j.phase == "download" then speed(j, love.timer.getTime()) end
       dl_sync(j)
+    elseif m.t == "script_progress" then
+      j.script_progress=m.path
+      j.script_progress_at=0
     elseif m.t == "confirm" then
       j.confirm = m
       j.version = m.to or m.version
@@ -388,6 +392,19 @@ function M.update()
     end
     m = j.out_ch:pop()
   end
+  if not j.finished and not j.thread:isRunning() and j.out_ch:getCount()==0 then
+    j.finished,j.result,j.error_code=true,"error","internal"
+    j.error=M.error_text("internal","worker ended without completion")
+    U.log("portmaster: worker encerrou sem resultado")
+    if j.dl then require("core.downloads").ext_finish(j.dl,"error",j.error) end
+    finish_history(j)
+  end
+  if j.finished then j.confirm,j.script_progress=nil,nil end
+  if not j.finished and j.script_progress and love.timer.getTime()>=(j.script_progress_at or 0) then
+    j.script_progress_at=love.timer.getTime()+0.3
+    local n=tonumber(U.trim(U.read_file(j.script_progress) or ""))
+    if n and n~=j.done then j.done=n;dl_sync(j) end
+  end
 end
 
 function M.cancel()
@@ -405,7 +422,7 @@ end
 
 function M.answer(yes)
   local j = M.job
-  if not j or not j.confirm then return end
+  if not j or j.finished or not j.confirm then return end
   j.confirm = nil
   j.in_ch:push({ t = "answer", yes = yes and true or false })
 end
@@ -416,7 +433,9 @@ function M.clear() if M.job and M.job.finished then M.job = nil end end
 -- Na abertura: conclui uma operacao interrompida (ex.: bateria acabou)
 -- So informa "restaurado" se o md5 de cada arquivo voltou ao original.
 function M.recover()
-  sh_rm(C.TMP_DIR .. "/pm_job")
+  local work=C.TMP_DIR.."/pm_job"
+  if require("core.download_workspace").busy(work) then return end
+  sh_rm(work)
   local q = M.quick_status()
   local bases = {}
   if q.dir then bases[#bases + 1] = q.dir:match("^(.*)/[^/]+$") end

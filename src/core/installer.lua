@@ -76,6 +76,8 @@ function I.start(p, opts)
     if not valid then return false, details end
     storage=details
     opts.dest_dir=dest_dir
+    opts.scripts_dir=storage.scripts
+    U.log("storage",storage.card,storage.method,"games",dest_dir,"launchers",storage.scripts or dest_dir)
   end
   local AR = require("core.archives")
   local parts
@@ -114,6 +116,7 @@ function I.start(p, opts)
     expected_size = p.size_exact and p.size or 0,
     sha256 = p.sha256, md5 = p.md5,
     ports_dir = dest_dir, tmp_dir = (opts.mode == "extract") and C.TMP_DIR or PortStorage.tmp_dir(dest_dir,storage),
+    storage_layout=storage and PortStorage.layout(storage), scripts_dir=storage and storage.scripts,
     ports_device=storage and storage.device, ports_real=storage and storage.real, ports_root_real=storage and storage.root_real,
     local_file = opts.local_file, delete_source = opts.delete_source and true or false,
     mode = opts.mode or "port",
@@ -133,7 +136,7 @@ function I.start(p, opts)
     multipart = parts and #parts > 1 or false,
   })
   I.job = j
-  U.log("instalacao iniciada:", p.name, p.download_url)
+  U.log("instalacao iniciada:", p.name, storage and storage.card or "local")
   return true
 end
 
@@ -180,7 +183,7 @@ function I.update()
       if not (j.opts and j.opts.local_file) then
         local old=Manifest.record_at(j.port.id,j.opts.dest_dir or C.PORTS_DIR)
         local prev=old and old.gamelist
-        Manifest.record(j.port, m.entries, j.opts.dest_dir or C.PORTS_DIR,m.files)
+        Manifest.record(j.port, m.entries, j.opts.dest_dir or C.PORTS_DIR,m.files,j.opts.scripts_dir)
         I.apply_es_cover(j, m.entries, prev)
       end
       Manifest.rescan(true)

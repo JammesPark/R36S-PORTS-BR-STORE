@@ -134,18 +134,23 @@ local function parse_gamelist(text)
 end
 
 --- Reexamina a pasta (force=false respeita um intervalo minimo de 3 s)
-function S.refresh(force, override_dir)
+function S.refresh(force, override_dir, scripts_dir)
   local now = love and love.timer and love.timer.getTime() or os.time()
   if not force and S.time >= 0 and now - S.time < 3 then return end
   local dir = override_dir or C.PORTS_DIR
+  scripts_dir=scripts_dir or dir
+  local split=scripts_dir~=dir
   local cmd = "cd " .. U.shq(dir) .. " 2>/dev/null && { "
-    .. "for f in * .[!.]*; do [ -e \"$f\" ] || continue; "
-    .. "if [ -d \"$f\" ]; then echo \"D:$f\"; else echo \"F:$f\"; "
-    .. "case \"$f\" in *.sh|*.SH) g=$(head -c 6000 \"$f\" 2>/dev/null | grep -m1 -E '^[[:space:]]*(export[[:space:]]+)?GAMEDIR=' | tr -d '\\r'); "
+    .. "for f in * .[!.]*; do [ -e \"$f\" ] && [ ! -L \"$f\" ] || continue; "
+    .. (split and "case \"$f\" in *.[sS][hH]) [ -d \"$f\" ] || continue;; esac; " or "")
+    .. "if [ -d \"$f\" ]; then echo \"D:$f\"; else echo \"F:$f\"; fi; done; "
+    .. "(cd "..U.shq(scripts_dir).." || exit; for f in *.[sS][hH]; do [ -f \"$f\" ] && [ ! -L \"$f\" ] || continue; "
+    .. (split and "echo \"F:$f\"; " or "")
+    .. "case \"$f\" in *.[sS][hH]) g=$(head -c 6000 \"$f\" 2>/dev/null | grep -m1 -E '^[[:space:]]*(export[[:space:]]+)?GAMEDIR=' | tr -d '\\r'); "
     .. "[ -n \"$g\" ] && echo \"S:$f|$g\"; "
     -- outras formas de o script apontar a pasta (gamedir=, PORTDIR=, cd /roms/ports/...)
     .. "r=$(head -c 8000 \"$f\" 2>/dev/null | grep -m1 -E '(gamedir|GAME_DIR|PORTDIR|PORT_DIR|portdir)=|cd[[:space:]].*ports/' | tr -d '\\r'); "
-    .. "[ -n \"$r\" ] && echo \"R:$f|$r\";; esac; fi; done; "
+    .. "[ -n \"$r\" ] && echo \"R:$f|$r\";; esac; done); "
     .. "for j in */port.json; do [ -f \"$j\" ] || continue; echo \"J:$j\"; head -c 8192 \"$j\" | tr '\\n\\r' '  '; echo; done; "
     .. "for p in *.port */*.port; do [ -f \"$p\" ] || continue; echo \"P:$p\"; head -c 4096 \"$p\" | tr '\\n\\r' ';;'; echo; done; "
     .. "if [ -f gamelist.xml ]; then echo 'G:'; head -c 400000 gamelist.xml | tr '\\n\\r' '  '; echo; fi; }"
@@ -233,7 +238,7 @@ function S.refresh(force, override_dir)
   end
   table.sort(S.ports, function(a, b) return a.title:lower() < b.title:lower() end)
   S.time = now
-  S.scan_dir = dir
+  S.scan_dir,S.scan_scripts = dir,scripts_dir
   U.log(string.format("varredura de %s: %d ports (.sh) encontrados", dir, S.count))
 end
 
@@ -298,22 +303,22 @@ end
 -- Busca a instalacao somente no cartao solicitado, sem alterar a varredura
 -- que o restante da interface usa. A varredura e forçada para evitar status
 -- desatualizado quando o usuario acabou de adicionar/remover um port.
-function S.find_in_dir(p, dir)
+function S.find_in_dir(p, dir,scripts)
   if type(dir) ~= "string" or not U.is_dir(dir) then return nil end
   if dir == C.PORTS_DIR then
-    S.refresh(true)
+    S.refresh(true,dir,scripts)
     return S.find(p)
   end
   -- As funcoes de leitura historicas usam o estado S. Fazemos a varredura
   -- temporaria e restauramos integralmente o estado (incluindo metadados).
   -- A UI do LOVE chama esta funcao sincronamente, sem concorrencia de scans.
   local fields = { "entries", "scripts", "dirs", "meta", "versions",
-    "ports", "by_script", "count", "time", "scan_dir" }
+    "ports", "by_script", "count", "time", "scan_dir", "scan_scripts" }
   local old = { info = info }
   for _, k in ipairs(fields) do old[k] = S[k] end
   local success, found, version = pcall(function()
     S.time = -1
-    S.refresh(true, dir)
+    S.refresh(true, dir,scripts)
     return S.find(p)
   end)
   for _, k in ipairs(fields) do S[k] = old[k] end
@@ -329,24 +334,24 @@ end
 -- preservando o estado usado pelas outras telas; consultas ao snapshot
 -- não executam shell nem alteram o inventário ativo.
 local SNAP_FIELDS = { "entries", "scripts", "dirs", "meta", "versions",
-  "ports", "by_script", "count", "time", "scan_dir" }
+  "ports", "by_script", "count", "time", "scan_dir", "scan_scripts" }
 
 -- Reuse only the just-read inventory of this exact path. Tables are replaced
 -- by refresh, so keeping these references does not mutate previous snapshots.
-function S.current_snapshot(dir)
-  if type(dir)~="string" or S.scan_dir~=dir or S.time<0 then return nil end
+function S.current_snapshot(dir,scripts)
+  if type(dir)~="string" or S.scan_dir~=dir or (scripts and S.scan_scripts~=scripts) or S.time<0 then return nil end
   local data={}
   for _,k in ipairs(SNAP_FIELDS) do data[k]=S[k] end
   return data
 end
 
-function S.snapshot(dir)
+function S.snapshot(dir,scripts)
   if not U.is_dir(dir) then return nil end
   local old = { info = info }
   for _, k in ipairs(SNAP_FIELDS) do old[k] = S[k] end
   local ok, snap = pcall(function()
     S.time = -1
-    S.refresh(true, dir)
+    S.refresh(true, dir,scripts)
     local data = {}
     for _, k in ipairs(SNAP_FIELDS) do data[k] = S[k] end
     return data

@@ -107,7 +107,33 @@ end
 -- ser esticado pelo firmware quando o painel fisico tem outra proporcao.
 -- Por isso os fatores X e Y podem ser DIFERENTES nas coordenadas SDL:
 -- depois da conversao do firmware, a imagem fica corretamente em 4:3.
-function M.detect(graphics,window,resize_w,resize_h,read,list)
+local active_driver
+local function video_driver()
+  if active_driver then return active_driver end
+  local ok,driver=pcall(function()
+    local ffi=require("ffi")
+    pcall(ffi.cdef,"const char *SDL_GetCurrentVideoDriver(void);")
+    local ptr=ffi.C.SDL_GetCurrentVideoDriver()
+    if ptr~=nil then return ffi.string(ptr):lower() end
+  end)
+  if ok and driver then active_driver=driver;return driver end
+  local explicit=os.getenv("SDL_VIDEODRIVER")
+  if explicit then return explicit:lower() end
+  if os.getenv("WAYLAND_DISPLAY") then return "wayland" end
+  if os.getenv("DISPLAY") then return "x11" end
+end
+local function desktop_dimensions(window)
+  if not window then return end
+  local flags
+  if window.getMode then
+    local ok,_,_,mode=pcall(window.getMode)
+    if ok and type(mode)=="table" then flags=mode end
+  end
+  local w,h=pair(window.getDesktopDimensions,flags and flags.display or 1)
+  if w then return w,h end
+  return pair(window.getDesktopDimensions)
+end
+function M.detect(graphics,window,resize_w,resize_h,read,list,driver)
   local w,h,source
   if valid(resize_w,resize_h) then
     w,h,source=math.floor(resize_w),math.floor(resize_h),"resize"
@@ -125,6 +151,17 @@ function M.detect(graphics,window,resize_w,resize_h,read,list)
     end
   end
   local pw,ph,p_source=M.probe_physical(read,list)
+  local full=window and window.getFullscreen and window.getFullscreen() or false
+  local dw,dh=desktop_dimensions(window)
+  driver=driver or video_driver()
+  -- A compositor can host multiple displays or a nested X server. Its active
+  -- SDL output is authoritative. Host DRM/fb0 may describe an unrelated GPU.
+  if full and dw and (driver=="x11" or driver=="wayland" or driver=="windows" or driver=="cocoa") then
+    pw,ph,p_source=dw,dh,"SDL desktop"
+  elseif full and dw==w and dh==h and pw and p_source:find("/fb0/",1,true)
+      and w*h>pw*ph and ((w>=h)==(pw>=ph)) then
+    pw,ph,p_source=w,h,"SDL desktop"
+  end
   if not pw then pw,ph,p_source=w,h,source end
   local native_w,native_h=pw,ph
   -- DRM often reports the native portrait panel while SDL already rotates it.
@@ -136,7 +173,6 @@ function M.detect(graphics,window,resize_w,resize_h,read,list)
     local function same_aspect(a,b)
       return math.abs(a/b - 1) <= 0.02
     end
-    local dw,dh=pair(window and window.getDesktopDimensions)
     local desktop_matches=dw and ((dw>dh and w>h) or (dw<dh and w<h))
       and same_aspect(dw/dh,ph/pw)
     if same_aspect(w/h,ph/pw) or desktop_matches then
@@ -146,26 +182,49 @@ function M.detect(graphics,window,resize_w,resize_h,read,list)
   end
   -- The extra native region is display-only; the classic theme and recorder
   -- retain their original 640x480 geometry.
+  -- SDL sometimes exposes the native portrait scanout to a landscape handheld.
+  -- Rotate only the final presentation; games, themes and recordings stay 4:3.
+  local turn=0
+  if full and pw<ph and w<h and math.abs(pw/ph-1)>0.04 then
+    local orientation=(read or read_file)("/sys/class/graphics/fbcon/rotate")
+    turn=tonumber(orientation)==3 and -1 or 1
+  end
+  local view_w,view_h=pw,ph
+  local surface_w,surface_h=w,h
+  if turn~=0 then view_w,view_h=ph,pw;surface_w,surface_h=h,w end
   local square=math.abs(pw/ph-1)<=0.04
   local lh=square and math.floor(640*ph/pw+0.5) or 480
   local layout=square and "square" or "classic"
-  local changed=(lh~=M.logical_h or layout~=M.layout or native_w~=M.native_w or native_h~=M.native_h or rotated~=M.rotated or w~=M.width or h~=M.height or pw~=M.physical_w
+  local changed=(turn~=M.turn or full~=M.fullscreen or lh~=M.logical_h or layout~=M.layout or native_w~=M.native_w or native_h~=M.native_h or rotated~=M.rotated or w~=M.width or h~=M.height or pw~=M.physical_w
     or ph~=M.physical_h or source~=M.source or p_source~=M.physical_source)
   M.native_w,M.native_h,M.rotated=native_w,native_h,rotated
   M.width,M.height,M.source=w,h,source
+  M.turn,M.fullscreen,M.driver=turn,full,driver
   M.physical_w,M.physical_h,M.physical_source=pw,ph,p_source
   M.detected = source~="fallback" or p_source~="fallback"
   M.logical_h,M.layout=lh,layout
-  M.scale,M.physical_x,M.physical_y=M.fit(pw,ph,640,lh)
-  M.scale_x=M.scale*w/pw
-  M.scale_y=M.scale*h/ph
-  M.x=M.physical_x*w/pw
-  M.y=M.physical_y*h/ph
+  M.scale,M.physical_x,M.physical_y=M.fit(view_w,view_h,640,lh)
+  M.scale_x=M.scale*surface_w/view_w
+  M.scale_y=M.scale*surface_h/view_h
+  M.x=M.physical_x*surface_w/view_w
+  M.y=M.physical_y*surface_h/view_h
   return changed
 end
 
+function M.orient(graphics)
+  if M.turn==1 then graphics.translate(M.width,0);graphics.rotate(math.pi/2)
+  elseif M.turn==-1 then graphics.translate(0,M.height);graphics.rotate(-math.pi/2) end
+end
+-- Draw at the final physical origin in one operation. The same rotation
+-- and viewport are used by the inverse input transform, including offsets.
+function M.present(graphics,drawable,sx,sy)
+  local x,y,angle=M.x,M.y,0
+  if M.turn==1 then x,y,angle=M.width-y,x,math.pi/2
+  elseif M.turn==-1 then x,y,angle=y,M.height-x,-math.pi/2 end
+  graphics.draw(drawable,x,y,angle,sx,sy)
+end
 function M.needs_canvas()
-  return M.layout=="square" or math.abs(M.scale_x-1)>0.0001 or math.abs(M.scale_y-1)>0.0001
+  return (M.turn or 0)~=0 or M.layout=="square" or math.abs(M.scale_x-1)>0.0001 or math.abs(M.scale_y-1)>0.0001
     or math.abs(M.x)>0.0001 or math.abs(M.y)>0.0001
 end
 function M.dimensions() return M.physical_w,M.physical_h end
@@ -173,6 +232,7 @@ function M.label() return string.format("%dx%d",M.physical_w,M.physical_h) end
 function M.to_logical(px,py)
   if type(px)~="number" or type(py)~="number"
       or M.scale_x<=0 or M.scale_y<=0 then return nil end
+  if M.turn==1 then px,py=py,M.width-px elseif M.turn==-1 then px,py=M.height-py,px end
   local x,y=(px-M.x)/M.scale_x,(py-M.y)/M.scale_y
   if x<0 or y<0 or x>=M.logical_w or y>=M.base_h then return nil end
   return x,y

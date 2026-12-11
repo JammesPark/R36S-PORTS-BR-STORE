@@ -7,11 +7,16 @@ local S = {}
 local Paths = require("core.ports_paths")
 local selected,selected2,missing_until
 local function now() return love and love.timer and love.timer.getTime() or os.time() end
+local Layout=require("core.storage_layout")
 local inspect
 local display_cache={}
 function S.invalidate() display_cache={};selected2=nil;missing_until=nil end
 local function pref()
-  local ok, value=pcall(function() return require("core.prefs").get("ports_primary") end)
+  local ok, value=pcall(function()
+    local prefs=require("core.prefs")
+    if prefs.get("ports_layout_sd1")=="auto" then return "auto" end
+    return prefs.get("ports_primary")
+  end)
   return ok and value or "auto"
 end
 function S.primary()
@@ -32,7 +37,7 @@ function S.primary()
   end
   selected=fallback or "/roms/ports";return selected
 end
-function S.path(card)
+local function legacy_path(card)
   if card=="sd1" then return S.primary() end
   if card=="sd2" then
     if selected2 then return selected2 end
@@ -49,15 +54,10 @@ function S.path(card)
     return selected2 or Paths.secondary[1]
   end
 end
-function S.card_for(path)
-  local card=Paths.card(path)
-  if card and path==S.path(card) then return card end
-end
-
 local function fsinfo(root)
   if not root or not U.is_dir(root) then return nil end
   local txt = U.capture("df -Pk " .. U.shq(root) .. " 2>/dev/null | tail -n 1") or ""
-  local dev, total, used, free, pct, mounted = txt:match("^(%S+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%S+)%s+(%S+)")
+  local dev, total, used, free, pct, mounted = txt:match("^(%S+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%S+)%s+([^\r\n]+)")
   if not dev then return nil end
   local real = U.trim(U.capture("readlink -f " .. U.shq(root) .. " 2>/dev/null") or "")
   return { device = dev, free = tonumber(free) * 1024, real = real, mount = mounted }
@@ -103,13 +103,88 @@ inspect = function(card,path,primary_path)
   return data
 end
 
+local function saved(card)
+  local value=require("core.prefs").get("ports_layout_"..card)
+  if type(value)=="string" then return value:match("^([^|]+)|([^|]+)$") end
+end
+local function describe(d,card,method)
+  d.card=card
+  d.label=card:upper()
+  d.root_real=d.root
+  d.method=method
+  local info=fsinfo(d.real)
+  d.layout_device=d.device
+  d.device=info and info.device or d.device
+  d.free=info and info.free
+  return d
+end
+local function resolve(card)
+  if card~="sd1" and card~="sd2" then return nil end
+  local games,scripts=saved(card)
+  local primary=card=="sd2" and S.get("sd1") or nil
+  if games then
+    local mapped=Layout.inspect(games,scripts)
+    if mapped and (not primary or primary.device~=mapped.device) then return describe(mapped,card,"manual") end
+    return {path=games,scripts=scripts,card=card,label=card:upper(),method="manual",reason=L("Cartão indisponível")}
+  end
+  local path=legacy_path(card)
+  local d=inspect(card,path,primary and primary.path or path)
+  if d and d.available and not (primary and primary.device==d.device) then
+    local sibling=d.root_real.."/ports_scripts"
+    if U.is_dir(sibling) then
+      local pair=Layout.inspect(d.real,sibling)
+      if not pair then d.available=false;d.readable=false;d.reason=L("Cartão indisponível");return d end
+      d.scripts=sibling;d.mount_id=pair.mount_id;d.layout_device=pair.device;d.layout_mount=pair.mount
+    else d.scripts=d.real end
+    d.method=d.scripts~=d.real and "auto:ports_scripts" or "auto:ports"
+    return d
+  end
+  if not primary or primary.readable then
+    local other=card=="sd1" and saved("sd2") or nil
+    local other_layout=other and Layout.inspect(other,other)
+    local found=Layout.auto(card,primary and primary.device or (other_layout and other_layout.device),C.PORTS_DIR)
+    if found then return describe(found,card,"auto:mount") end
+  end
+  if primary and d and primary.device==d.device then d.available=false;d.readable=false end
+  return d
+end
 function S.get(card)
   if card=="sd2" then missing_until=nil end
-  local path=S.path(card)
-  if not path then return nil end
-  return inspect(card,path,S.primary())
+  return resolve(card)
 end
-
+function S.path(card)
+  local d=S.get_cached(card)
+  return d and d.path
+end
+function S.card_for(path)
+  if type(path)~="string" then return nil end
+  local known=Paths.card(path)
+  if known and S.path(known)==path then return known end
+  if known then return nil end
+  for _,card in ipairs({"sd1","sd2"}) do if S.path(card)==path then return card end end
+end
+function S.layout(d)
+  if not d or not d.mount_id then return nil end
+  return {real=d.real,scripts=d.scripts,device=d.layout_device or d.device,
+    mount=d.layout_mount or d.mount,mount_id=d.mount_id}
+end
+function S.set_layout(card,games,scripts)
+  if card~="sd1" and card~="sd2" then return false end
+  local value="auto"
+  if games or scripts then
+    local d=Layout.inspect(games,scripts)
+    if not d then return false end
+    local peer=S.get(card=="sd1" and "sd2" or "sd1")
+    if peer and peer.readable and peer.device==d.device then return false end
+    value=games.."|"..scripts
+  end
+  local prefs=require("core.prefs")
+  local key="ports_layout_"..card
+  local old=prefs.get(key)
+  if prefs.set(key,value)==false then prefs.set(key,old);return false end
+  selected=nil;S.invalidate()
+  return true
+end
 function S.get_cached(card)
   local now=love and love.timer and love.timer.getTime() or os.time()
   local key=card;local hit=display_cache[key]
@@ -135,7 +210,9 @@ function S.select(path)
     local d=inspect("sd1",path,path)
     if not d or not d.available or not d.readable then return false end
   end
-  require("core.prefs").set("ports_primary",path)
+  local prefs=require("core.prefs")
+  if prefs.set("ports_primary",path)==false then return false end
+  if prefs.get("ports_layout_sd1") and prefs.set("ports_layout_sd1",nil)==false then return false end
   selected=nil;S.invalidate()
   return true
 end
@@ -153,7 +230,7 @@ function S.tmp_dir(path,validated)
   -- Reuse the fresh result from the same install operation; the worker
   -- independently checks device and real paths before writing.
   local d=validated
-  if not d or d.path~=path or not d.available or d.root~=Paths.root(path) then d=S.from_path(path) end
+  if not d or d.path~=path or not d.available or (not d.mount_id and d.root~=Paths.root(path)) then d=S.from_path(path) end
   return d and d.available and (d.root .. "/.r36sportsbrstore_tmp") or C.TMP_DIR
 end
 

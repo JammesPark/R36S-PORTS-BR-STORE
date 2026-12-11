@@ -58,10 +58,10 @@ function X.plan(p, selected_dir)
     return nil, L("Sem permissao para remover arquivos no ") .. card
   end
   local base = U.trim(U.capture("readlink -f " .. U.shq(dir) .. " 2>/dev/null") or "")
-  if not require("core.ports_paths").canonical_card(base) or base~=sd.real or not U.is_dir(base) then
+  if (not sd.mount_id and not require("core.ports_paths").canonical_card(base)) or base~=sd.real or not U.is_dir(base) then
     return nil, L("Caminho de instalacao nao seguro. Nada foi apagado.")
   end
-  local snap = Scan.snapshot(dir)
+  local snap = Scan.snapshot(dir,sd.scripts)
   if not snap then return nil, L("Nao foi possivel verificar os arquivos do cartao.") end
 
   local found, by = {}, "console"
@@ -78,6 +78,9 @@ function X.plan(p, selected_dir)
   end
   local record_id=p.mine_card and p.mine_record_id or (not p.mine_card and p.id or nil)
   local rec=record_id and Manifest.record_at(record_id,dir)
+  if rec and rec.scripts_dir and rec.scripts_dir~=(sd.scripts or sd.real) then
+    return nil,L("Arquivos alterados. Confira novamente antes de remover.")
+  end
   if p.mine_card and p.mine_record_id then
     local match=false
     for _,n in ipairs(rec and rec.entries or {}) do if n==p.mine_script then match=true end end
@@ -98,8 +101,19 @@ function X.plan(p, selected_dir)
     return nil, L("Nenhum script deste port foi localizado no ") .. card, { nothing = true }
   end
   local targets, set, scripts, evidence = {}, {}, {}, {}
+  local preserved, preserved_set = {}, {}
   local function add(n)
     if type(n) == "string" and snap.entries[n] and not set[n] then
+      -- The top-level EmulationStation artwork directory is shared.
+      -- Preserve it even if an old installation manifest or port.json
+      -- lists it. Never send this directory (or any of its contents) to rm.
+      if n:lower()=="images" and snap.entries[n]=="dir" then
+        if not preserved_set[n] then
+          preserved_set[n]=true
+          preserved[#preserved+1]=n
+        end
+        return
+      end
       set[n] = true
       targets[#targets + 1] = n
     end
@@ -141,6 +155,9 @@ function X.plan(p, selected_dir)
   -- Registro e metadados podem conter nomes indevidos: validar TUDO antes
   -- de mostrar a confirmacao ou criar uma thread de remocao.
   local selected_scripts={};for _,sh in ipairs(scripts) do selected_scripts[sh]=true end
+  local function target(n)
+    return require("core.storage_layout").target(base,sd.scripts,n,snap.entries[n]=="dir")
+  end
   local mts = mounts()
   for _, n in ipairs(targets) do
     if snap.by_script[n] and not selected_scripts[n] then return nil,L("Arquivo protegido ou inseguro: ")..n end
@@ -154,7 +171,7 @@ function X.plan(p, selected_dir)
         for _,name in ipairs(other.files or {}) do if type(name)=="string" and (name==n or name:sub(1,#n+1)==n.."/") then return nil,L("Arquivo protegido ou inseguro: ")..n end end
       end
     end
-    local path = base .. "/" .. n
+    local path = target(n)
     if U.exec_ok("test -L " .. U.shq(path)) then
       return nil, L("Link simbolico nao pode ser removido por esta ferramenta: ") .. n
     end
@@ -187,7 +204,7 @@ function X.plan(p, selected_dir)
   end
   local sizes = {}
   for _, n in ipairs(targets) do
-    local kb = tonumber((U.capture("timeout 4 du -sk " .. U.shq(base .. "/" .. n) .. " 2>/dev/null") or ""):match("^(%d+)"))
+    local kb = tonumber((U.capture("timeout 4 du -sk " .. U.shq(target(n)) .. " 2>/dev/null") or ""):match("^(%d+)"))
     sizes[n] = kb and kb * 1024 or nil
   end
   table.sort(targets, function(a, b)
@@ -202,8 +219,8 @@ function X.plan(p, selected_dir)
     local lp = snap.by_script[sh]
     expected = expected or (lp and (lp.gamedir or lp.refdir or lp.dir))
   end
-  return { port = p, record_id=record_id, base = base, selected_dir = dir, device=sd.device, scan = snap, targets = targets,
-    sizes = sizes, evidence = evidence, scripts = scripts, set = set,
+  return { port = p, record_id=record_id, base = base, selected_dir = dir, device=sd.device, scripts_base=sd.scripts or base, layout=Storage.layout and Storage.layout(sd), scan = snap, targets = targets,
+    sizes = sizes, evidence = evidence, scripts = scripts, set = set, preserved = preserved,
     missing_dir = not has_dir, expected_dir = expected,
     is_dir = function(n) return snap.entries[n] == "dir" end }
 end
@@ -295,7 +312,7 @@ function X.start(plan)
   end
   -- Refaça o plano imediatamente antes da exclusão; mudanças exigem nova confirmação.
   local fresh=X.plan(plan.port,plan.selected_dir)
-  if not fresh or fresh.device~=plan.device or fresh.base~=plan.base then return false end
+  if not fresh or fresh.device~=plan.device or fresh.base~=plan.base or fresh.scripts_base~=plan.scripts_base then return false end
   if plan.manual_dir then
     local name=X.check_folder(fresh,fresh.base.."/"..plan.manual_dir)
     if not name then return false end
@@ -312,9 +329,16 @@ function X.start(plan)
   local protected={}
   for n,v in pairs(C.PROTECTED_NAMES or {}) do if v then protected[n]=true end end
   for n,v in pairs(NEVER) do if v then protected[n]=true end end
-  j.thread:start({ out_channel = j.out, base = plan.base, device=plan.device, items = plan.targets, protected=protected })
+  local launchers={}
+  for _,name in ipairs(plan.targets) do
+    if not plan.is_dir(name) and name:lower():match("%.sh$") then launchers[name]=true end
+  end
+  j.thread:start({ layout=plan.layout, scripts_base=plan.scripts_base, launchers=launchers, out_channel = j.out, base = plan.base, device=plan.device, items = plan.targets, protected=protected })
   X.job = j
   U.log("excluindo:", plan.port.name, table.concat(plan.targets, ", "))
+  if #(plan.preserved or {})>0 then
+    U.log("desinstalacao: pastas compartilhadas preservadas:",table.concat(plan.preserved,", "))
+  end
   return true
 end
 

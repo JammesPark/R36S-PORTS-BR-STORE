@@ -120,7 +120,7 @@ function D.enqueue(p, opts)
       .. ((opts and opts.dest_dir == "/roms2/ports") and " • SD2"
         or ((opts and opts.dest_dir == "/roms/ports") and " • SD1" or "")),
     stages = {} }
-  local card=opts and require("core.ports_paths").card(opts.dest_dir)
+  local card=opts and (require("core.ports_paths").card(opts.dest_dir) or (opts.dest_dir and require("core.portstorage").card_for(opts.dest_dir)))
   e.card=card and card:upper() or nil
   e.op=D.op_label(opts,p.section)..(e.card and (" • "..e.card) or "")
   -- Nunca persistir caminhos locais, URLs, senhas ou permissoes de sobrescrita.
