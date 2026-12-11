@@ -118,3 +118,40 @@ jobs:
           cmp build/SHA256SUMS.txt "$RUNNER_TEMP/verify/SHA256SUMS.txt"
           cmp build/OTA-SHA256.txt "$RUNNER_TEMP/verify/OTA-SHA256.txt"
           (cd "$RUNNER_TEMP/verify" && sha256sum -c SHA256SUMS.txt && sha256sum -c OTA-SHA256.txt)
+      - name: Publicar release oficial e promover fonte validada
+        if: github.event_name == 'push' && github.ref == 'refs/heads/release/0.7.1-beta' && github.event.head_commit.message == 'release: publicar oficial 0.7.1-beta com PT-BR e SH'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = 'JammesPark/R36S-PORTS-BR-STORE'
+          test "$(python3 tools/version.py get)" = '0.7.1-beta'
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = '6da3ba2f9546795efc8e5acefc7a272a1306620e'
+          tag=v0.7.1-beta
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "::error::Release oficial ja existe; nao sobrescrever."
+            exit 1
+          fi
+          (cd build && sha256sum -c SHA256SUMS.txt && sha256sum -c OTA-SHA256.txt)
+          python3 - <<'PY'
+          from pathlib import Path
+          text=Path("CHANGELOG.md").read_text()
+          notes=text.split("## [0.7.1-beta]",1)[1].split("\n## [",1)[0]
+          Path("build/RELEASE-NOTES.md").write_text("## R36S PORTS BR STORE 0.7.1-beta\n"+notes.split("\n",1)[1]+"\nO instalador SH consulta o manifesto oficial de atualizacoes. Baseado no R36S PORT HUB, por Lag do Lira. GPL-3.0.\n")
+          PY
+          gh release create "$tag" --repo "$GH_REPO" --target "$GITHUB_SHA" --draft --latest=false --title "R36S PORTS BR STORE 0.7.1-beta" --notes-file build/RELEASE-NOTES.md build/R36SPORTSBR_STORE_*.zip build/ARIA2_ARM64_SOURCE_KIT.tar.gz build/INSTALAR_R36S_PORTS_BR_STORE.sh build/SHA256SUMS.txt build/OTA-SHA256.txt
+          mkdir -p "$RUNNER_TEMP/verify-public"
+          gh release download "$tag" --repo "$GH_REPO" --dir "$RUNNER_TEMP/verify-public"
+          cmp build/SHA256SUMS.txt "$RUNNER_TEMP/verify-public/SHA256SUMS.txt"
+          cmp build/OTA-SHA256.txt "$RUNNER_TEMP/verify-public/OTA-SHA256.txt"
+          (cd "$RUNNER_TEMP/verify-public" && sha256sum -c SHA256SUMS.txt && sha256sum -c OTA-SHA256.txt)
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = '6da3ba2f9546795efc8e5acefc7a272a1306620e'
+          gh release edit "$tag" --repo "$GH_REPO" --draft=false --prerelease=false --latest
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          gh api --method PATCH "repos/$GH_REPO/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          echo "RELEASE OFICIAL PUBLICADA: $tag ($GITHUB_SHA)"

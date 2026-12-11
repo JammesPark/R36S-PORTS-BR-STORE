@@ -55,8 +55,11 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 | Pacote | Download |
 |---|---|
 | 📄 Instalador automático (.sh) — última versão oficial com OTA | [Baixar SH](https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE/main/INSTALAR_R36S_PORTS_BR_STORE.sh) |
-| 📦 Instalação completa 0.7.0-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v0.7.0-beta/R36SPORTSBR_STORE_0.7.0-beta.zip) |
-| 🔄 Atualização manual 0.7.0-beta (pacote OTA completo) | [Baixar OTA.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v0.7.0-beta/R36SPORTSBR_STORE_0.7.0-beta_OTA.zip) |
+| 📦 Instalação completa 0.7.1-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta.zip) |
+| 🔄 Atualização manual 0.7.1-beta (pacote OTA completo) | [Baixar OTA.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta_OTA.zip) |
+| 🔧 UPDATE manual (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta_UPDATE.zip) |
+| 📄 Instalador SH da Release | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/INSTALAR_R36S_PORTS_BR_STORE.sh) |
+| Aria2 ARM64 — código-fonte | [Baixar SOURCE KIT](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/ARIA2_ARM64_SOURCE_KIT.tar.gz) |
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
 
 O SH consulta o canal oficial ativo e baixa o pacote completo com verificação de integridade. Para novas instalações e migrações de versões antigas, use o SH ou o ZIP completo. O pacote OTA.zip é destinado à atualização de instalações compatíveis. Faça backup e preserve os dados da instalação.
