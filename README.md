@@ -28,7 +28,7 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.7.0-beta — código oficial em validação; consulte o manifesto OTA para a versão publicada.
+**Status:** versão 0.7.0-beta — versão oficial BETA.
 
 ---
 
@@ -54,14 +54,14 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 
 | Pacote | Download |
 |---|---|
-| 📄 Instalador automático (.sh) — última versão oficial com OTA | Em preparação |
-| 📦 Instalação completa 0.6.6-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta.zip) |
-| 🔄 Atualização manual 0.6.6-beta | [Baixar UPDATE.zip](https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES/releases/download/v0.6.6-beta/R36SPORTSBR_STORE_0.6.6-beta_UPDATE.zip) |
+| 📄 Instalador automático (.sh) — última versão oficial com OTA | [Baixar SH](https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE/main/INSTALAR_R36S_PORTS_BR_STORE.sh) |
+| 📦 Instalação completa 0.7.0-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v0.7.0-beta/R36SPORTSBR_STORE_0.7.0-beta.zip) |
+| 🔄 Atualização manual 0.7.0-beta (pacote OTA completo) | [Baixar OTA.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v0.7.0-beta/R36SPORTSBR_STORE_0.7.0-beta_OTA.zip) |
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
 
-O ZIP completo é indicado para novas instalações e migrações. O UPDATE.zip incremental destina-se exclusivamente à base 0.6.5; para outras versões, use o ZIP completo. Faça backup e preserve os dados da instalação.
+O SH consulta o canal oficial ativo e baixa o pacote completo com verificação de integridade. Para novas instalações e migrações de versões antigas, use o SH ou o ZIP completo. O pacote OTA.zip é destinado à atualização de instalações compatíveis. Faça backup e preserve os dados da instalação.
 
-**Aviso sobre o instalador SH:** o instalador automático independente deverá consultar o canal oficial e baixar o pacote completo com verificação de integridade. Ele ainda não está disponível para download e sua execução física não foi confirmada. Até sua publicação, utilize o ZIP completo.
+A execução física do instalador SH não foi confirmada nesta revisão.
 
 A versão ativa do canal OTA é indicada no [manifesto oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json).
 
@@ -121,7 +121,7 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 
 ## 🚀 Instalação no R36S
 
-**Instalador automático:** em preparação. Até a publicação e validação do SH independente, siga a instalação manual abaixo.
+**Instalador automático:** copie o [SH](https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE/main/INSTALAR_R36S_PORTS_BR_STORE.sh) para `ports/`, conecte o console à internet e execute pelo EmulationStation.
 
 **Instalação manual:**
 
@@ -138,7 +138,7 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 4. Reinicie o EmulationStation, se necessário, e execute **R36S PORTS BR STORE** na seção Ports.
 5. Conecte o console à internet para sincronizar o catálogo.
 
-**Requisito:** runtime LÖVE 11.5 do PortMaster. A instalação utiliza uma pasta própria e não substitui o projeto-base. Na migração da 0.6.6-beta para a 0.6.7-beta, use o ZIP completo com backup, devido à mudança no nome do launcher.
+**Requisito:** runtime LÖVE 11.5 do PortMaster. A instalação utiliza uma pasta própria e não substitui o projeto-base. Para migrar de versões antigas, use o pacote completo com backup.
 
 ---
 
