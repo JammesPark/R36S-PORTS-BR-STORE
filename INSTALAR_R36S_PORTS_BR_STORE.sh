@@ -21,10 +21,13 @@ LAUNCHER_NAME=''
 # Idiomas: pt, en, es, ru. Locale nao reconhecido: ingles.
 # Ainda aceita selecao manual por --lang=pt|en|es|ru, sem solicitar teclado.
 DEST=''
+SD1_PORTS='/roms/ports /storage/roms/ports /userdata/roms/ports /storage/games-internal/roms/ports'
+SD2_PORTS='/roms2/ports /storage/roms2/ports /storage/games-external/roms/ports /run/archr/card2/ports /run/archr/roms2/ports /storage/games-external/ports'
+ALL_PORTS="$SD1_PORTS $SD2_PORTS"
 INSTALL_LANG="${R36SBR_INSTALL_LANG:-}"
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    sd1|sd2|/roms/ports|/roms2/ports) DEST="$1" ;;
+    sd1|sd2|/roms/ports|/storage/roms/ports|/userdata/roms/ports|/storage/games-internal/roms/ports|/roms2/ports|/storage/roms2/ports|/storage/games-external/roms/ports|/run/archr/card2/ports|/run/archr/roms2/ports|/storage/games-external/ports) DEST="$1" ;;
     pt|pt-BR|pt_BR|portugues|português) INSTALL_LANG=pt ;;
     en|en-US|en_US|english) INSTALL_LANG=en ;;
     es|es-ES|es_ES|espanol|español) INSTALL_LANG=es ;;
@@ -87,7 +90,7 @@ if [ "$INSTALL_LANG" = es ]; then
   TX_LOG_FOLDER='Consulta el registro en ports de la tarjeta.'
   TX_LOG_SEND='Si la pantalla se cierra, envía portsbr_instalador_ultimo.log.'
   TX_ENTER='Pulsa ENTER para volver al menú... '
-  TX_MISSING_SD='Carpeta /roms/ports no encontrada. ¿Está montada la tarjeta?'
+  TX_MISSING_SD='No se encontró una carpeta ports. Comprueba la tarjeta.'
   TX_INVALID_DEST='Destino no válido. Usa sd1 o sd2.'
   TX_SD_UNAVAILABLE='Tarjeta no disponible o de solo lectura'
   TX_MKLOG='No se pudo crear la carpeta de registros'
@@ -119,7 +122,7 @@ elif [ "$INSTALL_LANG" = pt ]; then
   TX_LOG_FOLDER='Confira o log na pasta ports do cartao.'
   TX_LOG_SEND='Se a tela fechar, envie o arquivo portsbr_instalador_ultimo.log.'
   TX_ENTER='Pressione ENTER para voltar ao menu... '
-  TX_MISSING_SD='Pasta /roms/ports nao encontrada; cartao SD desmontado?'
+  TX_MISSING_SD='Pasta ports nao encontrada nos cartoes; verifique a montagem.'
   TX_INVALID_DEST='Destino invalido. Use sd1 ou sd2.'
   TX_SD_UNAVAILABLE='SD indisponivel ou somente leitura'
   TX_MKLOG='Nao foi possivel criar pasta de logs em'
@@ -151,7 +154,7 @@ elif [ "$INSTALL_LANG" = ru ]; then
   TX_LOG_FOLDER='Журнал установки сохранён на карте памяти.'
   TX_LOG_SEND='При ошибке отправьте portsbr_instalador_ultimo.log.'
   TX_ENTER='Нажмите ENTER, чтобы выйти... '
-  TX_MISSING_SD='Папка /roms/ports не найдена.'
+  TX_MISSING_SD='Папка ports не найдена. Проверьте карту.'
   TX_INVALID_DEST='Неправильная карта памяти. Выберите sd1 или sd2.'
   TX_SD_UNAVAILABLE='Карта недоступна или защищена от записи'
   TX_MKLOG='Не удалось создать папку журнала'
@@ -183,7 +186,7 @@ else
   TX_LOG_FOLDER='Check the installer log on the SD card.'
   TX_LOG_SEND='If the screen closes, send portsbr_instalador_ultimo.log.'
   TX_ENTER='Press ENTER to return to menu... '
-  TX_MISSING_SD='/roms/ports is missing. Insert the SD card.'
+  TX_MISSING_SD='No supported ports directory found. Check the SD card.'
   TX_INVALID_DEST='Invalid destination. Use sd1 or sd2.'
   TX_SD_UNAVAILABLE='SD card missing or read-only'
   TX_MKLOG='Could not create the logs folder'
@@ -239,7 +242,7 @@ finish_installer() {
     printf '  Detalhe: %s\n' "$message"
     printf '  LOG: %s\n' "$LOG"
     printf '  %s\n' "$TX_LOG_SEND"
-    if [ -n "${DEST:-}" ] && [ -d "$DEST" ] && [ -f "$LOG" ] && [ ! -L "$DEST/portsbr_instalador_ultimo.log" ]; then
+    if [ -n "${DEST:-}" ] && [ -d "$DEST" ] && [ -f "$LOG" ] && [ "$LOG" != "$DEST/portsbr_instalador_ultimo.log" ] && [ ! -L "$DEST/portsbr_instalador_ultimo.log" ]; then
       cp "$LOG" "$DEST/portsbr_instalador_ultimo.log" 2>/dev/null || :
     fi
     if [ "$GUI" -eq 0 ] && [ -n "$DISPLAY_TARGET" ]; then
@@ -294,20 +297,32 @@ trap 'finish_installer' 0
 trap 'exit 130' 2
 trap 'exit 143' 15
 fail() { printf '\n  [%s] %s\n' "$TX_ERROR" "$*" >&2; exit 1; }
+# Match the directory from which EmulationStation launched the installer.
+# All roots mirror the official launcher. Do not create missing mounts.
+choose_ports() {
+  script_parent="$(dirname -- "$SCRIPT_PATH")"
+  for candidate in $1; do
+    if [ -d "$candidate" ] && [ -w "$candidate" ] &&
+       [ "$script_parent" = "$(readlink -f -- "$candidate" 2>/dev/null || printf '%s' "$candidate")" ]; then
+      printf '%s\n' "$candidate"; return 0
+    fi
+  done
+  for candidate in $1; do
+    if [ -d "$candidate" ] && [ -w "$candidate" ]; then
+      printf '%s\n' "$candidate"; return 0
+    fi
+  done
+  return 1
+}
 case "$DEST" in
-  '')
-    for candidate in /roms/ports /roms2/ports; do
-      if [ -d "$candidate" ] && [ "$(dirname -- "$SCRIPT_PATH")" = "$(readlink -f -- "$candidate")" ]; then DEST="$candidate"; break; fi
-    done
-    if [ -z "$DEST" ]; then
-      if [ -d /roms/ports ]; then DEST=/roms/ports
-      elif [ -d /roms2/ports ]; then DEST=/roms2/ports
-      else fail "$TX_MISSING_SD"; fi
-    fi ;;
-  sd1) DEST=/roms/ports ;;
-  sd2) DEST=/roms2/ports ;;
+  '') DEST="$(choose_ports "$ALL_PORTS")" || fail "$TX_MISSING_SD" ;;
+  sd1) DEST="$(choose_ports "$SD1_PORTS")" || fail "$TX_SD_UNAVAILABLE: SD1" ;;
+  sd2) DEST="$(choose_ports "$SD2_PORTS")" || fail "$TX_SD_UNAVAILABLE: SD2" ;;
 esac
-case "$DEST" in /roms/ports|/roms2/ports) ;; *) fail "$TX_INVALID_DEST" ;; esac
+case "$DEST" in
+  /roms/ports|/storage/roms/ports|/userdata/roms/ports|/storage/games-internal/roms/ports|/roms2/ports|/storage/roms2/ports|/storage/games-external/roms/ports|/run/archr/card2/ports|/run/archr/roms2/ports|/storage/games-external/ports) ;;
+  *) fail "$TX_INVALID_DEST" ;;
+esac
 [ -d "$DEST" ] && [ -w "$DEST" ] || fail "$TX_SD_UNAVAILABLE: $DEST"
 [ ! -L "$DEST/portsbr_instalador_ultimo.log" ] || fail "$TX_SYMLINK"
 LOG="$DEST/portsbr_instalador_ultimo.log"
@@ -316,6 +331,8 @@ if [ -f "$BOOT_LOG" ]; then cp "$BOOT_LOG" "$LOG" 2>/dev/null || :; fi
 : >> "$LOG" || fail "$TX_MKLOG: $LOG"
 exec >> "$LOG" 2>&1
 printf 'Installer log enabled: %s\n' "$LOG"
+printf 'Installer revision: 0.7.0-beta-r2 | destination: %s | script: %s\n' "$DEST" "$SCRIPT_PATH"
+printf 'System: %s\n' "$(uname -a 2>/dev/null || :)"
 command -v python3 >/dev/null 2>&1 || fail "$TX_NO_PY"
 command -v sha256sum >/dev/null 2>&1 || fail "$TX_NO_SHA"
 for folder in r36sportsbrstore; do
