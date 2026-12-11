@@ -4098,4 +4098,9 @@ return {
   ["O gerenciador de rede do sistema não está em execução. Ative o Wi-Fi nas configurações do sistema do console."] = "El gestor de red del sistema no está en ejecución. Activa el Wi-Fi en los ajustes del sistema de la consola.",
   ["Aguarde a conclusão da conexão pelo sistema."] = "Espera a que el sistema complete la conexión.",
   ["Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados."] = "Descarga la lista de ports, descripciones, carátulas, tamaños y categorías más recientes. Tus ports instalados y datos locales se conservan.",
+  ["Pasta dos jogos"] = "Carpeta de los juegos",
+  ["Pasta dos inicializadores .sh"] = "Carpeta de lanzadores .sh",
+  ["Restaurar detecção automática"] = "Restaurar la detección automática",
+  ["Escolha o cartão. Selecione as duas pastas com Y."] = "Elige la tarjeta y selecciona las dos carpetas con Y.",
+  ["Pastas de jogos e inicializadores"] = "Carpetas de juegos y lanzadores",
 }

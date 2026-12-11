@@ -18,6 +18,7 @@ MODE="$1"
 URL="${2:-}"
 UA="Mozilla/5.0 (R36SPORTSBR-STORE/BETA)"
 
+
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # Bundled binary is copied into a private executable directory: SD cards may
@@ -26,6 +27,7 @@ ARIA=""
 ARIA_ORIGIN=""
 ARIA_CA=""
 ARIA_TMP=""
+REPORT_DIR=""
 clean_aria() {
   if [ -n "$ARIA_TMP" ]; then rm -rf -- "$ARIA_TMP"; ARIA_TMP=""; fi
 }
@@ -66,7 +68,7 @@ select_aria() {
   fi
   return 1
 }
-trap clean_aria 0
+trap 'clean_aria; if [ -n "$REPORT_DIR" ]; then rm -rf -- "$REPORT_DIR"; fi' 0
 if [ "$MODE" = "aria2-status" ]; then
   if select_aria; then printf '%s\n' "$ARIA_ORIGIN"; exit 0; fi
   printf 'unavailable\n'; exit 1
@@ -120,18 +122,25 @@ finish() {
 }
 trap 'if [ -n "$CPID" ]; then kill "$CPID" 2>/dev/null; wait "$CPID" 2>/dev/null; fi; rm -f "$PIDFILE"; finish 143; exit 143' TERM INT
 
+engine() {
+  case "$RCFILE" in /tmp/r36s-*-download.*/rc) printf '%s\n' "$1" > "$RCFILE.engine";; esac
+  printf '[fetch] downloader=%s\n' "$1"
+}
+
 run_dl() {
   # Roda em segundo plano e espera, para que o PID
   # gravado seja o do curl/wget (assim o cancelamento interrompe de verdade).
   if have curl; then
+    engine curl
     if [ "$MAXT" -gt 0 ] 2>/dev/null; then MT="--max-time $MAXT"; else MT=""; fi
     if [ -s "$OUTFILE" ]; then RESUME="-C -"; else RESUME=""; fi
     # shellcheck disable=SC2086
     curl -q --proto '=https' --proto-redir '=https' -L -f -s -S --connect-timeout 20 --speed-limit 1 --speed-time 60 $MT $RESUME \
-      -A "$UA" -o "$OUTFILE" "$URL" &
+      -A "$UA" -o "$OUTFILE" "$URL" 2>/dev/null &
   elif have wget; then
+    engine wget
     # shellcheck disable=SC2086
-    wget --no-config --max-redirect=0 -q -c -T 30 -U "$UA" -O "$OUTFILE" "$URL" &
+    wget --no-config --max-redirect=0 -q -c -T 30 -U "$UA" -O "$OUTFILE" "$URL" 2>/dev/null &
   else
     finish 127
     exit 127
@@ -165,7 +174,24 @@ if [ -n "$ARIA" ]; then
     # Apply bundled OpenSSL settings only inside the child process.
     if [ "$ARIA_ORIGIN" = bundled ]; then
       ARIA_ENV="OPENSSL_CONF=/dev/null OPENSSL_MODULES=/nonexistent"
-    else ARIA_ENV=""; ARIA_EXTRA="--follow-torrent=false --follow-metalink=false"; fi
+    else
+      ARIA_ENV=""
+      # System builds may omit these protocols at compile time.
+      features=$("$ARIA" --version 2>/dev/null)
+      case "$features" in *BitTorrent*) ARIA_EXTRA="--follow-torrent=false";; esac
+      case "$features" in *Metalink*) ARIA_EXTRA="$ARIA_EXTRA --follow-metalink=false";; esac
+    fi
+    engine "aria2-$ARIA_ORIGIN"
+    # The console output can contain signed URLs. Persist only a numeric
+    # completed-byte counter; a segmented file's length is not progress.
+    REPORT_DIR=$(umask 077; mktemp -d /tmp/r36s-aria-report.XXXXXXXX) || exit 23
+    mkfifo "$REPORT_DIR/output" || exit 23
+    LC_ALL=C awk -v RS='[\r\n]' -v dest="$RCFILE.progress" '
+      match($0,/[0-9]+B?\/[0-9]+B?\(/) {
+        n=substr($0,RSTART,RLENGTH); sub(/[^0-9].*/,"",n);
+        print n > dest; close(dest)
+      }' < "$REPORT_DIR/output" &
+    reporter=$!
     env $ARIA_ENV "$ARIA" $ARIA_CA $ARIA_EXTRA --no-conf=true --enable-rpc=false \
       --check-certificate=true --no-netrc=true --file-allocation=none --enable-mmap=false \
       --auto-file-renaming=false --allow-overwrite=false --continue=false \
@@ -173,11 +199,12 @@ if [ -n "$ARIA" ]; then
       --min-split-size=8M --connect-timeout=20 --timeout=30 --lowest-speed-limit=1 \
       --max-tries=2 --retry-wait=3 --human-readable=false --enable-color=false \
       --summary-interval=1 --show-console-readout=true --download-result=hide \
-      --user-agent="$UA" --dir="$ADIR" --out=payload -- "$URL" &
+      --user-agent="$UA" --dir="$ADIR" --out=payload -- "$URL" > "$REPORT_DIR/output" 2>&1 &
     CPID=$!
     if ! printf '%s\n' "$CPID" > "$PIDFILE"; then kill -TERM "$CPID" 2>/dev/null; wait "$CPID" 2>/dev/null; finish 23; exit 23; fi
     wait "$CPID"
     RC=$?
+    wait "$reporter" || :
     CPID=""
     rm -f "$PIDFILE"
     if [ "$RC" -eq 0 ] && [ -s "$ADIR/payload" ] && [ ! -e "$ADIR/payload.aria2" ]; then

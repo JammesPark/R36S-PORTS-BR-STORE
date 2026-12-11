@@ -13,8 +13,14 @@ BR_SDL_SET=${SDL_GAMECONTROLLERCONFIG+1}; BR_SDL_ORIG="$SDL_GAMECONTROLLERCONFIG
 
 SCRIPT_REAL=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")
 SCRIPT_PARENT=$(dirname -- "$SCRIPT_REAL")
+# On split layouts the launcher lives next to the conventional data directory.
+APPLICATION_PARENT="$SCRIPT_PARENT"
+if [ "${SCRIPT_PARENT##*/}" = "ports_scripts" ] &&
+   [ -f "${SCRIPT_PARENT%/*}/ports/r36sportsbrstore/game.love" ]; then
+  APPLICATION_PARENT="${SCRIPT_PARENT%/*}/ports"
+fi
 controlfolder=""
-for pm_dir in /opt/system/Tools/PortMaster /opt/tools/PortMaster "$XDG_DATA_HOME/PortMaster" "$SCRIPT_PARENT/PortMaster" /roms/ports/PortMaster /roms2/ports/PortMaster /storage/roms/ports/PortMaster /storage/roms2/ports/PortMaster /userdata/roms/ports/PortMaster /storage/games-internal/roms/ports/PortMaster /storage/games-external/roms/ports/PortMaster /run/archr/card2/ports/PortMaster /run/archr/roms2/ports/PortMaster /storage/games-external/ports/PortMaster; do
+for pm_dir in /opt/system/Tools/PortMaster /opt/tools/PortMaster "$XDG_DATA_HOME/PortMaster" "$SCRIPT_PARENT/PortMaster" "$APPLICATION_PARENT/PortMaster" /roms/ports/PortMaster /roms2/ports/PortMaster /storage/roms/ports/PortMaster /storage/roms2/ports/PortMaster /userdata/roms/ports/PortMaster /storage/games-internal/roms/ports/PortMaster /storage/games-external/roms/ports/PortMaster /run/archr/card2/ports/PortMaster /run/archr/roms2/ports/PortMaster /storage/games-external/ports/PortMaster; do
   if [ -f "$pm_dir/control.txt" ]; then controlfolder="$pm_dir"; break; fi
 done
 controlfolder=${controlfolder:-/roms/ports/PortMaster}
@@ -35,6 +41,8 @@ SCRIPT_REAL=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || true)
 SCRIPT_PARENT=$(dirname -- "$SCRIPT_REAL")
 if [ -n "$SCRIPT_REAL" ] && [ -d "$SCRIPT_PARENT/r36sportsbrstore" ]; then
   PORTSD="$SCRIPT_PARENT"
+elif [ -f "$APPLICATION_PARENT/r36sportsbrstore/game.love" ]; then
+  PORTSD="$APPLICATION_PARENT"
 else
   PORTSD="/$directory/ports"
 fi
@@ -465,6 +473,11 @@ while true; do
     case "${PORT_META#*|}:$PORTS_REAL" in
       sd1:/roms/ports|sd1:/storage/roms/ports|sd1:/userdata/roms/ports|sd1:/storage/games-internal/roms/ports|storage:/roms/ports|storage:/storage/roms/ports|storage:/userdata/roms/ports|storage:/storage/games-internal/roms/ports|userdata:/roms/ports|userdata:/storage/roms/ports|userdata:/userdata/roms/ports|userdata:/storage/games-internal/roms/ports|archr_internal:/roms/ports|archr_internal:/storage/roms/ports|archr_internal:/userdata/roms/ports|archr_internal:/storage/games-internal/roms/ports) ;;
       sd2:/roms2/ports|sd2:/storage/games-external/roms/ports|sd2:/storage/roms2/ports|sd2:/run/archr/card2/ports|sd2:/run/archr/roms2/ports|sd2:/storage/games-external/ports|archr_external:/roms2/ports|archr_external:/storage/games-external/roms/ports|archr_external:/storage/roms2/ports|archr_external:/run/archr/card2/ports|archr_external:/run/archr/roms2/ports|archr_external:/storage/games-external/ports|storage_sd2:/roms2/ports|storage_sd2:/storage/games-external/roms/ports|storage_sd2:/storage/roms2/ports|storage_sd2:/run/archr/card2/ports|storage_sd2:/run/archr/roms2/ports|storage_sd2:/storage/games-external/ports|archr_card2:/roms2/ports|archr_card2:/storage/games-external/roms/ports|archr_card2:/storage/roms2/ports|archr_card2:/run/archr/card2/ports|archr_card2:/run/archr/roms2/ports|archr_card2:/storage/games-external/ports|archr_roms2:/roms2/ports|archr_roms2:/storage/games-external/roms/ports|archr_roms2:/storage/roms2/ports|archr_roms2:/run/archr/card2/ports|archr_roms2:/run/archr/roms2/ports|archr_roms2:/storage/games-external/ports|archr_external_root:/roms2/ports|archr_external_root:/storage/games-external/roms/ports|archr_external_root:/storage/roms2/ports|archr_external_root:/run/archr/card2/ports|archr_external_root:/run/archr/roms2/ports|archr_external_root:/storage/games-external/ports) ;;
+      mapped_sd[12]'|'*)
+        # Mapped requests carry the mount identity observed by the UI. Resolve
+        # them again after LÖVE exits, with the card still mounted.
+        PORTS_ROOT=$(sh "$GAMEDIR/bin/launcher_root.sh" "${PORT_META#*|}" "$CONFDIR/love/r36sportsbrstore/settings.txt") || PORTS_ROOT=""
+        PORTS_REAL="$PORTS_ROOT" ;;
       *) PORTS_REAL="" ;;
     esac
     if [ -L "$PORTS_ROOT" ]; then PORTS_REAL=""; fi
@@ -482,7 +495,7 @@ while true; do
       echo "[launcher] Port encerrado (codigo $?); voltando ao R36SPORTSBR STORE"
       export R36SBR_RETURN="port|$PORT_ID"
     else
-      echo "[launcher] Pedido de port ignorado (script invalido): $PORT_REQ"
+      echo "[launcher] Pedido de port ignorado (script ou cartão indisponível)"
     fi
     continue
   fi

@@ -4090,4 +4090,9 @@ return {
   ["O gerenciador de rede do sistema não está em execução. Ative o Wi-Fi nas configurações do sistema do console."] = "The system network manager is not running. Enable Wi-Fi in the console's system settings.",
   ["Aguarde a conclusão da conexão pelo sistema."] = "Wait for the system to complete the connection.",
   ["Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados."] = "Downloads the latest port list, descriptions, covers, sizes and categories. Your installed ports and local data are preserved.",
+  ["Pasta dos jogos"] = "Game data folder",
+  ["Pasta dos inicializadores .sh"] = "Launcher scripts folder (.sh)",
+  ["Restaurar detecção automática"] = "Restore automatic detection",
+  ["Escolha o cartão. Selecione as duas pastas com Y."] = "Choose the card and select both folders with Y.",
+  ["Pastas de jogos e inicializadores"] = "Game and launcher folders",
 }

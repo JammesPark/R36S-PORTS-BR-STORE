@@ -4090,4 +4090,9 @@ return {
   ["O gerenciador de rede do sistema não está em execução. Ative o Wi-Fi nas configurações do sistema do console."] = "Сетевой менеджер системы не запущен. Включите Wi-Fi в системных настройках консоли.",
   ["Aguarde a conclusão da conexão pelo sistema."] = "Дождитесь завершения подключения системой.",
   ["Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados."] = "Загружает актуальный список портов, описания, обложки, размеры и категории. Установленные порты и локальные данные сохраняются.",
+  ["Pasta dos jogos"] = "Папка игр",
+  ["Pasta dos inicializadores .sh"] = "Папка скриптов запуска .sh",
+  ["Restaurar detecção automática"] = "Восстановить автоопределение",
+  ["Escolha o cartão. Selecione as duas pastas com Y."] = "Выберите карту и укажите обе папки кнопкой Y.",
+  ["Pastas de jogos e inicializadores"] = "Папки игр и скриптов запуска",
 }

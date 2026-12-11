@@ -96,7 +96,8 @@ for _,word in ipairs({
   'local Display = require("core.display")',
   'function App.configure_display(width, height)',
   'function love.resize(w, h)',
-  'lg.draw(cv, ox, oy, 0, sx, sy)',
+  'Display.present(lg,cv,sx,sy)',
+  'Display.present(lg,output,sx*T.W/rw,sy*T.H/rh)',
   'lg.scale(Display.scale_x, Display.scale_y)',
   'Display.physical_source',
 }) do
@@ -123,3 +124,39 @@ near(D.scale_x,1);near(D.scale_y,1)
 D.detect(graphics,window,nil,nil,physical,modes({dsi}))
 assert(not D.rotated and D.label()=="720x720")
 print("Rotated DRM and SDL coordinate mapping: OK")
+
+-- Check the actual draw call, not only the old inline spelling.
+-- For each physical output, the four corners of the rendered image and
+-- a non-central interior point must match the inverse input transform.
+local fullscreen={getFullscreen=function()return true,"desktop" end,
+  getDesktopDimensions=function()return w,h end}
+local drawable={}
+local args
+local draw={draw=function(...)args={...}end}
+for _,mode in ipairs({{640,480,0},{1280,720,0},{480,640,1},
+                       {480,640,-1},{720,1280,1},{720,1280,-1}}) do
+  w,h=mode[1],mode[2]
+  local turn=mode[3]
+  D.detect(graphics,fullscreen,nil,nil,files({
+    ["/sys/class/graphics/fbcon/rotate"]=turn==-1 and "3" or "1"
+  }),none,"x11")
+  assert(D.turn==turn)
+  D.present(draw,drawable,D.scale_x,D.scale_y)
+  assert(args[1]==drawable)
+  near(args[4],turn*math.pi/2)
+  near(args[5],D.scale_x);near(args[6],D.scale_y)
+  local ox,oy=0,0
+  if w==1280 or h==1280 then ox=160 end
+  if turn==1 then near(args[2],w-oy);near(args[3],ox)
+  elseif turn==-1 then near(args[2],oy);near(args[3],h-ox)
+  else near(args[2],ox);near(args[3],oy) end
+  for _,p in ipairs({{1,1},{638,1},{1,478},{638,478},{93,71}}) do
+    local x,y=p[1]*args[5],p[2]*args[6]
+    local px=args[2]+math.cos(args[4])*x-math.sin(args[4])*y
+    local py=args[3]+math.sin(args[4])*x+math.cos(args[4])*y
+    assert(px>=0 and px<w and py>=0 and py<h)
+    local lx,ly=D.to_logical(px,py)
+    near(lx,p[1]);near(ly,p[2])
+  end
+end
+print("PASS physical presentation and inverse mapping for landscape and both portrait rotations")
