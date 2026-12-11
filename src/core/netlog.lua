@@ -22,15 +22,12 @@ local function load()
   end
 end
 
---- servidor de um endereco (sem caminho, para nao guardar links inteiros)
-local function host_of(url)
-  return tostring(url or ""):match("^%a+://([^/%?#]+)") or ""
-end
+local Privacy=require("lib.log_privacy")
 
 --- registra uma falha. what = texto curto (ja traduzido ou chave), url opcional
 function N.add(what, url, reason)
   load()
-  table.insert(N.list, 1, { time = os.time(), what = tostring(what), host = host_of(url), reason = tostring(reason or "") })
+  table.insert(N.list, 1, { time = os.time(), what = Privacy.text(what), host = Privacy.host(url), reason = Privacy.text(reason) })
   while #N.list > MAX do table.remove(N.list) end
   pcall(love.filesystem.write, FILE, json.encode(N.list))
 end

@@ -761,6 +761,7 @@ function App.configure_display(width, height)
   end
   if changed then
     U.log("video: painel fisico", Display.label(), "origem", Display.physical_source,
+      "driver",Display.driver or "?", "fullscreen",tostring(Display.fullscreen),"rotation",tostring(Display.turn),"panel",Display.native_w.."x"..Display.native_h,
       "SDL", Display.width .. "x" .. Display.height, "via", Display.source,
       "escala SDL", string.format("%.3fx%.3f",Display.scale_x,Display.scale_y),
       "viewport", string.format("%.1f,%.1f",Display.x,Display.y),
@@ -786,6 +787,10 @@ function love.load(args)
 
   -- O SDL2/KMSDRM escolhe o modo fisico; a STORE detecta o tamanho real,
   -- sem forcar 640x480 no dispositivo. O layout logico permanece 640x480.
+  if not os.getenv("R36SBR_WINDOWED") then
+    local full,mode=love.window.getFullscreen()
+    if not full or mode~="desktop" then love.window.setFullscreen(true,"desktop") end
+  end
   App.configure_display()
   require("core.resolution").boot()
 
@@ -807,7 +812,14 @@ function love.load(args)
       -- Gerenciador do PortMaster: conclui (e confere) uma operacao interrompida
       pcall(PM.recover)
       -- Verificador de compatibilidade: identifica o console uma vez (sem internet)
-      pcall(function() require("core.compat").detect() end)
+      pcall(function()
+        local e=require("core.compat").detect()
+        U.log("hardware",e.os_name or "?",e.os_version or "?",e.model or "?",e.kernel or "?",e.arch or "?")
+        for _,card in ipairs({"sd1","sd2"}) do
+          local d=PortStorage.get_cached(card)
+          if d and d.readable then U.log("storage",card,d.method,d.path,d.scripts or d.path) end
+        end
+      end)
       -- versao anterior do hub: remove o servico de LED que ela pode ter criado
       pcall(function() require("core.r36ctl").cleanup_old_led_service() end)
       -- capa/logo do hub na lista de Ports do EmulationStation (so a entrada do hub)
@@ -910,11 +922,12 @@ function App.port_script(p)
   local dir = Manifest.installed_dir(p)
   local storage=PortStorage.from_path(dir)
   if not storage or not storage.readable then return nil end
+  local scripts=storage.scripts or dir
   local found=Manifest.on_card(p,dir)
   if p.is_local then found=Manifest.found(p) end
   for _, n in ipairs(found or {}) do
     n = tostring(n)
-    if not n:find("/") and not n:find("%.%.") and n:lower():match("%.sh$") and not C.PROTECTED_NAMES[n:lower()] and U.exec_ok("test -f " .. U.shq(dir .. "/" .. n) .. " -a ! -L " .. U.shq(dir .. "/" .. n)) then
+    if not n:find("[/%c|]") and not n:find("%.%.") and n:lower():match("%.sh$") and not C.PROTECTED_NAMES[n:lower()] and U.exec_ok("test -f " .. U.shq(scripts .. "/" .. n) .. " -a ! -L " .. U.shq(scripts .. "/" .. n)) then
       return n, dir
     end
   end
@@ -963,8 +976,12 @@ function App.launch_port(p)
     os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
     local card = require("core.ports_paths").token(dir)
     local storage=PortStorage.from_path(dir)
+    if storage and storage.mount_id and storage.readable then
+      card=table.concat({"mapped_"..storage.card,storage.real,storage.scripts,
+        storage.layout_mount or storage.mount,storage.mount_id},"|")
+    end
     if not card or not storage or not storage.readable then App.toast(L("Cartão indisponível"),"warn");return end
-    if not U.write_file(C.APP_DIR .. "/conf/.run_port", script .. "|" .. tostring(p.id) .. "|" .. card .. "\n") then
+    if not U.write_file(C.APP_DIR .. "/conf/.run_port", script .. "|" .. tostring(p.id):gsub("[|%c]","") .. "|" .. card .. "\n") then
       App.toast(L("Não foi possível iniciar o jogo (pasta do app somente leitura?)."), "error")
       return
     end
@@ -1294,10 +1311,19 @@ function love.draw()
   if output and not cv then cv=require("core.resolution").logical_buffer end
   if cv then
     lg.setCanvas(cv)
+    lg.origin()
+    lg.setShader()
+    lg.setBlendMode("alpha")
     lg.clear(T.c.bg0)
     draw_scene()
     lg.setCanvas()
     Cap.after_draw(cv)
+    -- Screen composition must not inherit the logical canvas clip or shader.
+    -- In portrait, the logical scissor would cut the rotated output.
+    G.clip_reset()
+    lg.origin()
+    lg.setShader()
+    lg.setBlendMode("alpha")
     local sx, sy, ox, oy = Display.scale_x, Display.scale_y, Display.x, Display.y
     lg.clear(0, 0, 0, 1)
     lg.setColor(1, 1, 1, 1)
@@ -1309,11 +1335,12 @@ function love.draw()
       lg.draw(cv,0,0,0,rw/T.W,rh/T.H)
       lg.setCanvas()
       lg.setColor(1,1,1,1)
-      lg.draw(output,ox,oy,0,sx*T.W/rw,sy*T.H/rh)
+      Display.present(lg,output,sx*T.W/rw,sy*T.H/rh)
     else
-      lg.draw(cv, ox, oy, 0, sx, sy)
+      Display.present(lg,cv,sx,sy)
     end
     lg.push()
+    Display.orient(lg)
     lg.translate(ox, oy)
     lg.scale(sx, sy)
     draw_live_badges()
@@ -1324,6 +1351,7 @@ function love.draw()
     if Display.needs_canvas() then
       lg.clear(0, 0, 0, 1)
       lg.push()
+      Display.orient(lg)
       lg.translate(Display.x, Display.y)
       lg.scale(Display.scale_x, Display.scale_y)
       draw_scene()

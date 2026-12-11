@@ -18,7 +18,7 @@ local Installer = require("core.installer")
 
 function A.update(dt)
   local s = A.steps[A.i]
-  if not s or A.pending_shot then return end
+  if not s or A.pending_shot or A.shot_inflight then return end
   local cmd, arg = s[1], s[2]
   if cmd == "wait" then
     A.t = A.t + dt
@@ -28,6 +28,7 @@ function A.update(dt)
     A.app_action(arg)
   elseif cmd == "shot" then
     A.pending_shot = arg
+    A.shot_after = (A.frames or 0) + 2
     return
   elseif cmd == "waitfile" then
     local f = io.open(arg, "r")
@@ -309,17 +310,19 @@ end
 
 function A.after_draw()
   A.frames = (A.frames or 0) + 1
-  if A.pending_shot then
+  if A.pending_shot and A.frames >= (A.shot_after or 0) then
     local name = A.pending_shot
     A.pending_shot = nil
+    A.shot_inflight = true
     love.graphics.captureScreenshot(function(img)
       local data = img:encode("png")
-      local f = io.open(A.dir .. "/" .. name .. ".png", "wb")
-      f:write(data:getString())
-      f:close()
+      local f = assert(io.open(A.dir .. "/" .. name .. ".png", "wb"))
+      assert(f:write(data:getString()))
+      assert(f:close())
       print("[autotest] shot " .. name)
+      A.shot_inflight = false
+      A.i = A.i + 1
     end)
-    A.i = A.i + 1
   end
 end
 

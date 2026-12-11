@@ -37,7 +37,7 @@ end
 local function log(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring(select(i, ...)) end
-  print("[portmaster] " .. table.concat(t, " "))
+  print("[portmaster] " .. require("lib.log_privacy").text(table.concat(t, " ")))
   io.stdout:flush()
 end
 local function send(m) OUT:push(m) end
@@ -84,7 +84,6 @@ local function have(c) return sh("command -v " .. c .. " >/dev/null 2>&1") end
 local WORK = job.tmp_dir .. "/pm_job"
 local ZIP = WORK .. "/" .. P.ASSET
 local PART = ZIP .. ".part"
-local PIDF, RCF = WORK .. "/dl.pid", WORK .. "/dl.rc"
 local SRC = P.sources()
 
 -- ---------------------------------------------------------------------------
@@ -99,7 +98,10 @@ local function check_cancel()
 end
 
 local staging -- pasta temporaria de extracao (apagada no fim)
+local Workspace=require("core.download_workspace")
+local preserve_workspace=false
 local function cleanup()
+  if preserve_workspace or Workspace.busy(WORK) then return end
   sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
   if staging then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
 end
@@ -115,53 +117,47 @@ local function cancel_done()
   cleanup()
   send({ t = "cancelled" })
 end
-local function phase(ph, label, total) send({ t = "phase", phase = ph, label = label, total = total }) end
+local function phase(ph, label, total)
+  log("fase:",ph,label or "",total or "")
+  send({ t = "phase", phase = ph, label = label, total = total })
+end
 
 local function ask(m)
   m.t = "confirm"
   send(m)
-  while true do
+  local deadline=love.timer.getTime()+300
+  while love.timer.getTime()<deadline do
     local r = IN:demand(0.5)
     if r then
       if r.t == "answer" then return r.yes and true or false end
       if r.t == "cancel" then return false end
     end
   end
+  log("confirmacao expirada; operacao cancelada")
+  return false
 end
 
 -- ---------------------------------------------------------------------------
 -- rede
 local function fetch_small(url, out, maxt)
+  if check_cancel() or preserve_workspace then return false,"cancel" end
   os.remove(out)
-  local rcf, pidf = out .. ".rc", out .. ".pid"
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(pidf) .. " "
-    .. shq(rcf) .. " " .. tostring(maxt or 30) .. " >/dev/null 2>&1")
-  local rc = tonumber((read_all(rcf) or ""):match("%d+") or "1")
-  os.remove(rcf); os.remove(pidf)
-  return rc == 0 and (fsize(out) or 0) > 0, rc
+  local rc=require("core.pm_download_supervisor").run({
+    fetch=job.fetch_sh,url=url,out=out,maxt=maxt or 60,logfile=WORK.."/metadata.log",
+    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log
+  })
+  if rc=="active" then preserve_workspace=true end
+  return rc==0 and (fsize(out) or 0)>0,rc
 end
 
 local function fetch_big(url, out, expected)
-  os.remove(RCF); os.remove(PIDF)
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
-    .. shq(RCF) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 &")
-  local last = -1
-  while true do
-    love.timer.sleep(0.3)
-    local s = read_all(RCF)
-    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
-    if check_cancel() then
-      local pid = (read_all(PIDF) or ""):match("%d+")
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
-      return "cancel"
-    end
-    local done = fsize(out) or 0
-    if done ~= last then
-      send({ t = "progress", phase = "download", done = done, total = expected })
-      last = done
-    end
-  end
+  local result = require("core.pm_download_supervisor").run({
+    fetch=job.fetch_sh,url=url,out=out,expected=expected,engine=job.download_engine,verify_archive=true,logfile=WORK.."/fetch.log",
+    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log,
+    progress=function(done) send({t="progress",phase="download",done=done,total=expected}) end
+  })
+  if result=="active" then preserve_workspace=true end
+  return result
 end
 
 local function md5(path) return (capture("md5sum " .. shq(path) .. " 2>/dev/null"):match("^(%x+)") or ""):lower() end
@@ -323,7 +319,12 @@ end
 
 local function remote_size(ref)
   if ref.size then return ref.size end
-  local s = tonumber(capture("sh " .. shq(job.fetch_sh) .. " head " .. shq(ref.url) .. " 2>/dev/null"):match("(%d+)"))
+  -- This optional HEAD must never keep the manager waiting indefinitely.
+  -- If timeout is unavailable or the probe fails, download without a size hint.
+  local s
+  if not check_cancel() and have("timeout") then
+    s=tonumber(capture("timeout 35 sh " .. shq(job.fetch_sh) .. " head " .. shq(ref.url) .. " 2>/dev/null"):match("^(%d+)%s*$"))
+  end
   ref.size = s
   return s
 end
@@ -339,7 +340,7 @@ local function download(ref)
     if r == 23 then return "no_space_dl", tostring(r) end
     return "net_error", tostring(r)
   end
-  os.rename(PART, ZIP)
+  if not os.rename(PART, ZIP) then return "net_error", "rename" end
   return true
 end
 
@@ -374,6 +375,7 @@ local function validate_zip(ref)
   end
   if #method == 0 then return nil, "no_checksum" end
   if not sh("unzip -tqq " .. shq(ZIP) .. " >/dev/null 2>&1") then return nil, "bad_zip" end
+  log("integrity verified",table.concat(method,"+"),"ZIP CRC",s)
   local names, total = list_zip(ZIP)
   if #names == 0 then return nil, "bad_zip" end
   local set = {}
@@ -509,22 +511,18 @@ exit 0
 local SCRIPT_ROLLBACK = P.ROLLBACK_SH
 
 local function run_script(jd, body, name, total, ph)
-  write_all(jd .. "/" .. name .. ".sh", body)
+  if not write_all(jd .. "/" .. name .. ".sh",body) then return 23 end
   os.remove(jd .. "/progress"); os.remove(jd .. "/rc")
-  sh("( sh " .. shq(jd .. "/" .. name .. ".sh") .. " " .. shq(jd) .. " >" .. shq(jd .. "/" .. name .. ".log")
-    .. " 2>&1; echo $? > " .. shq(jd .. "/rc") .. " ) &")
-  local last = -1
-  while true do
-    love.timer.sleep(0.15)
-    local rc = read_all(jd .. "/rc")
-    if rc and rc:match("%d+") then
-      send({ t = "progress", phase = ph, done = total, total = total })
-      return tonumber(rc:match("%d+"))
-    end
-    local n = tonumber((read_all(jd .. "/progress") or ""):match("%d+") or "")
-    if n and n ~= last then send({ t = "progress", phase = ph, done = n, total = total }); last = n end
-    check_cancel()
-  end
+  log("script transacional iniciado:",name)
+  send({t="script_progress",path=jd.."/progress",phase=ph,total=total})
+  -- Dedicated worker waits for the actual shell exit. Do not roll back
+  -- while a transaction is still writing.
+  local status,kind,code=os.execute("sh "..shq(jd.."/"..name..".sh").." "..shq(jd).." >"..shq(jd.."/"..name..".log").." 2>&1")
+  send({t="script_progress"})
+  local rc=ok(status) and 0 or (tonumber(code) or tonumber(status) or 23)
+  log("script transacional terminou:",name,rc,kind or "")
+  if rc==0 then send({t="progress",phase=ph,done=total,total=total}) end
+  return rc
 end
 
 --- desfaz e CONFERE: so diz "restaurado" se o md5 de cada arquivo voltou
@@ -990,6 +988,7 @@ local function op_repair()
 end
 
 local OPS = { check = op_check, install = op_install, update = op_update, verify = op_verify, repair = op_repair }
+if Workspace.busy(WORK) then return fail("no_write",WORK) end
 local okrun, err = pcall(OPS[job.op] or function() fail("internal", "op") end)
 if not okrun then
   log("erro interno:", err)

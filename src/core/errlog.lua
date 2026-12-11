@@ -31,7 +31,7 @@ local function shq(s) return "'" .. tostring(s or ""):gsub("'", "'\\''") .. "'" 
 
 --- tira dados sensiveis do texto
 local function scrub(s)
-  s = tostring(s or "")
+  s = require("lib.log_privacy").text(s)
   local ok, Ftp = pcall(require, "core.ftp")
   local pass = ok and Ftp and Ftp.cfg and Ftp.cfg.pass
   if type(pass) == "string" and #pass >= 3 then s = s:gsub(pass:gsub("%p", "%%%0"), "******") end

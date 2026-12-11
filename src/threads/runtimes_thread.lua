@@ -33,7 +33,7 @@ end
 local function log(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring(select(i, ...)) end
-  print("[runtimes] " .. table.concat(t, " "))
+  print("[runtimes] " .. require("lib.log_privacy").text(table.concat(t, " ")))
   io.stdout:flush()
 end
 local function send(m) OUT:push(m) end
@@ -63,7 +63,6 @@ end
 local WORK = job.tmp_dir .. "/runtimes_job"
 local ZIP = WORK .. "/" .. job.zip_name
 local PART = ZIP .. ".part"
-local PIDF, RCF = WORK .. "/dl.pid", WORK .. "/dl.rc"
 
 local cancelled = false
 local function check_cancel()
@@ -76,7 +75,10 @@ local function check_cancel()
 end
 
 local staging -- pasta temporaria dentro de libs
+local Workspace=require("core.download_workspace")
+local preserve_workspace=false
 local function cleanup()
+  if preserve_workspace or Workspace.busy(WORK) then return end
   sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
   if staging then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
 end
@@ -93,37 +95,25 @@ end
 
 --- download bloqueante pequeno (indice/API)
 local function fetch_small(url, out, maxt)
+  if check_cancel() or preserve_workspace then return false,"cancel" end
   os.remove(out)
-  local rcf, pidf = out .. ".rc", out .. ".pid"
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(pidf) .. " "
-    .. shq(rcf) .. " " .. tostring(maxt or 60) .. " >/dev/null 2>&1")
-  local rc = tonumber((read_all(rcf) or ""):match("%d+") or "1")
-  os.remove(rcf); os.remove(pidf)
-  return rc == 0 and (fsize(out) or 0) > 0, rc
+  local rc=require("core.pm_download_supervisor").run({
+    fetch=job.fetch_sh,url=url,out=out,maxt=maxt or 60,logfile=WORK.."/metadata.log",
+    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log
+  })
+  if rc=="active" then preserve_workspace=true end
+  return rc==0 and (fsize(out) or 0)>0,rc
 end
 
 --- download grande, em segundo plano, com progresso e cancelamento
 local function fetch_big(url, out, expected, phase)
-  os.remove(RCF); os.remove(PIDF)
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
-    .. shq(RCF) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 &")
-  local last = -1
-  while true do
-    love.timer.sleep(0.3)
-    local s = read_all(RCF)
-    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
-    if check_cancel() then
-      local pid = (read_all(PIDF) or ""):match("%d+")
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
-      return "cancel"
-    end
-    local done = fsize(out) or 0
-    if done ~= last then
-      send({ t = "progress", phase = phase, done = done, total = expected })
-      last = done
-    end
-  end
+  local result = require("core.pm_download_supervisor").run({
+    fetch=job.fetch_sh,url=url,out=out,expected=expected,engine=job.download_engine,verify_archive=true,logfile=WORK.."/fetch.log",
+    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log,
+    progress=function(done) send({t="progress",phase=phase,done=done,total=expected}) end
+  })
+  if result=="active" then preserve_workspace=true end
+  return result
 end
 
 -- md5 de um arquivo (md5sum do coreutils/busybox)
@@ -133,6 +123,7 @@ end
 
 -- ---------------------------------------------------------------------------
 local function run()
+  if Workspace.busy(WORK) then return fail("no_write",WORK) end
   send({ t = "phase", phase = "check", label = L("Localizando o PortMaster") })
   cleanup()
   if not sh("mkdir -p " .. shq(WORK)) then return fail("no_write", job.tmp_dir) end
@@ -180,7 +171,8 @@ local function run()
   local INDEX = WORK .. "/ports.json"
   local got, rc = fetch_small(index_url, INDEX, 90)
   if not got then
-    if rc == 22 then return fail("index_missing", index_url) end
+    if rc=="cancel" then return cancel_done() end
+    if rc == 22 then return fail("index_missing") end
     return fail("no_internet", tostring(rc))
   end
   local text = read_all(INDEX) or ""
@@ -280,6 +272,7 @@ local function run()
   local head = f and f:read(4) or ""
   if f then f:close() end
   if head:sub(1, 2) ~= "PK" then return fail("not_zip") end
+  if not sh("unzip -tqq " .. shq(PART) .. " >/dev/null 2>&1") then return fail("bad_zip") end
   if not os.rename(PART, ZIP) then return fail("no_write", WORK) end
 
   local members = {}      -- nome do runtime -> caminho dentro do zip
@@ -375,6 +368,7 @@ local function run()
   cleanup()
   local newn, updn = 0, 0
   for _, t in ipairs(final) do if t.kind == "new" then newn = newn + 1 else updn = updn + 1 end end
+  log("integrity verified: ZIP CRC, size and MD5 of selected runtimes")
   log(string.format("concluido: %d novos, %d atualizados em %s", newn, updn, LIBS))
   send({ t = "done", new = newn, update = updn, ok = #uptodate, missing = missing, libs = LIBS })
 end

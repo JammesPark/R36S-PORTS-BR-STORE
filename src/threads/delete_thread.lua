@@ -27,6 +27,11 @@ local function mounts()
 end
 
 local function safe_base()
+  if job.layout then
+    return job.layout.real==base and job.layout.scripts==job.scripts_base
+      and require("core.storage_layout").matches(job.layout)
+  end
+  if job.scripts_base and job.scripts_base~=base then return false end
   if not require("core.ports_paths").token(base) then return false end
   if not sh("test -d " .. shq(base) .. " -a ! -L " .. shq(base)) then return false end
   local f=io.popen("df -Pk " .. shq(base) .. " 2>/dev/null | tail -n 1")
@@ -46,10 +51,11 @@ for _, name in ipairs(job.items or {}) do
   if not safe_base() or type(name) ~= "string" or name == "" or name == "." or name == ".." or name:find("/") or name:find("%c") or protected[name:lower()] then
     failed[#failed + 1] = tostring(name)
   else
-    local p = base .. "/" .. name
+    local launcher=job.launchers and job.launchers[name]
+    local p = (launcher and job.scripts_base or base) .. "/" .. name
     local cmd
     local current_mounts=mounts()
-    if not current_mounts or Safety.mounted_under(p,current_mounts) or sh("test -L " .. shq(p)) then
+    if (launcher and (not name:lower():match("%.sh$") or not sh("test -f "..shq(p)))) or not current_mounts or Safety.mounted_under(p,current_mounts) or sh("test -L " .. shq(p)) then
       failed[#failed+1]=name
     elseif sh("test -d " .. shq(p)) then
       cmd = "rm -rf -- " .. shq(p)

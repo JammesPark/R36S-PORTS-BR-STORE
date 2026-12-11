@@ -311,6 +311,10 @@ function X.downloads_rows(dl_status)
         buttons[#buttons+1]={label=L("CANCELAR")}
         App.show_dialog({title=L("Pasta de ports"),kind="info",list=true,body=L("Escolha a pasta principal. SD2 continua separado. Ports em outra pasta principal ficam ocultos até selecioná-la novamente. Nenhum arquivo será movido."),buttons=buttons,sel=#buttons})
       end },
+    {kind="action",label=L("Pastas de jogos e inicializadores").." · SD1",
+      on_a=function(scr) require("ui.storage_settings").open(scr,"sd1") end},
+    {kind="action",label=L("Pastas de jogos e inicializadores").." · SD2",
+      on_a=function(scr) require("ui.storage_settings").open(scr,"sd2") end},
     { kind = "action", label = L("Senhas de arquivos compactados"),
       desc = L("O Hub tenta sem senha, depois as senhas dos grupos de ports e o arquivo senhas.txt. Se falhar, permite digitar a senha com o teclado do console."),
       value = function()

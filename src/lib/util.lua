@@ -194,7 +194,7 @@ end
 function U.log(...)
   local parts = {}
   for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
-  local line = table.concat(parts, " ")
+  local line = require("lib.log_privacy").text(table.concat(parts, " "))
   print("[r36sbr] " .. line)
   io.stdout:flush()
   -- ultimas linhas ficam guardadas para o registro de erros (logs/)
