@@ -99,7 +99,9 @@ local function check_cancel()
 end
 
 local staging -- pasta temporaria de extracao (apagada no fim)
+local preserve_workspace=false
 local function cleanup()
+  if preserve_workspace then return end
   sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
   if staging then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
 end
@@ -142,26 +144,13 @@ local function fetch_small(url, out, maxt)
 end
 
 local function fetch_big(url, out, expected)
-  os.remove(RCF); os.remove(PIDF)
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
-    .. shq(RCF) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 &")
-  local last = -1
-  while true do
-    love.timer.sleep(0.3)
-    local s = read_all(RCF)
-    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
-    if check_cancel() then
-      local pid = (read_all(PIDF) or ""):match("%d+")
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
-      return "cancel"
-    end
-    local done = fsize(out) or 0
-    if done ~= last then
-      send({ t = "progress", phase = "download", done = done, total = expected })
-      last = done
-    end
-  end
+  local result = require("core.pm_download_supervisor").run({
+    fetch=job.fetch_sh,url=url,out=out,expected=expected,logfile=WORK.."/fetch.log",
+    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log,
+    progress=function(done) send({t="progress",phase="download",done=done,total=expected}) end
+  })
+  if result=="active" then preserve_workspace=true end
+  return result
 end
 
 local function md5(path) return (capture("md5sum " .. shq(path) .. " 2>/dev/null"):match("^(%x+)") or ""):lower() end
@@ -339,7 +328,7 @@ local function download(ref)
     if r == 23 then return "no_space_dl", tostring(r) end
     return "net_error", tostring(r)
   end
-  os.rename(PART, ZIP)
+  if not os.rename(PART, ZIP) then return "net_error", "rename" end
   return true
 end
 
