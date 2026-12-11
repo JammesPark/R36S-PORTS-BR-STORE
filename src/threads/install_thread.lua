@@ -60,6 +60,8 @@ local STAGE = WORK .. "/stage"
 local PIDF = WORK .. "/dl.pid"
 local RCF = WORK .. "/dl.rc"
 local SUPF = WORK .. "/dl.supervisor"
+local CONTROL, FINAL, WORKER
+local preserve_download=false
 local function matching_pid(file, arg)
   local pid = (read_all(file) or ""):match("^%s*(%d+)%s*$")
   if not pid or tonumber(pid) <= 1 then return nil end
@@ -67,11 +69,16 @@ local function matching_pid(file, arg)
   for item in cmd:gmatch("[^%z]+") do if item == arg or item == "--dir=" .. arg .. ".accel" then return pid end end
 end
 local function active_fetch()
-  return matching_pid(SUPF, RCF) or matching_pid(PIDF, PART)
+  return matching_pid(SUPF, RCF) or (WORKER and matching_pid(WORKER, PART)) or matching_pid(PIDF, PART)
 end
 local function stop_fetch()
-  local pid = matching_pid(SUPF, RCF) or matching_pid(PIDF, PART)
-  local signalled=pid and sh("kill -TERM " .. pid .. " 2>/dev/null") or false
+  local signalled=false
+  local worker=WORKER and matching_pid(WORKER, PART)
+  local supervisor=matching_pid(SUPF, RCF)
+  local child=matching_pid(PIDF, PART)
+  for _,pid in pairs({worker=worker,supervisor=supervisor,child=child}) do
+    if sh("kill -TERM " .. pid .. " 2>/dev/null") then signalled=true end
+  end
   for _ = 1, 50 do
     if not active_fetch() then return true,signalled end
     love.timer.sleep(0.1)
@@ -120,7 +127,8 @@ local function safe_workspace()
     and dev==job.ports_device and not require("core.install_safety").mounted_under(job.tmp_dir,mounts)
 end
 local function cleanup()
-  if not safe_workspace() or active_fetch() then return false end
+  if preserve_download or not safe_workspace() or active_fetch() then return false end
+  if CONTROL then sh("rm -rf -- " .. shq(CONTROL)); CONTROL=nil end
   if destination_ok() then return sh("rm -rf " .. shq(WORK) .. " 2>/dev/null") end
   return false
 end
@@ -394,6 +402,9 @@ local function run()
 
   -- 2) download (em segundo plano, com acompanhamento) ---------------------
   send({ t = "phase", phase = "download", total = expected })
+  CONTROL=capture("umask 077; mktemp -d /tmp/r36s-port-download.XXXXXXXX"):match("^(/tmp/r36s%-port%-download%.[%w]+)%s*$")
+  if not CONTROL then return fail("no_write","/tmp") end
+  PIDF,RCF,SUPF,FINAL,WORKER=CONTROL.."/pid",CONTROL.."/rc",CONTROL.."/supervisor",CONTROL.."/final",CONTROL.."/worker"
   os.remove(PART); os.remove(RCF); os.remove(PIDF)
   local connections=1
   if job.mode=="port" and server_size and server_size>=32*1024*1024 then
@@ -401,8 +412,18 @@ local function run()
     elseif job.download_engine=="auto" or job.download_engine=="accelerated" then connections=2 end
   end
   log("DOWNLOAD PERF: mode="..tostring(job.download_engine or "auto").." requested_connections="..connections)
-  if not sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(job.url) .. " " .. shq(PART) .. " "
-    .. shq(PIDF) .. " " .. shq(RCF) .. " 0 " .. tostring(connections) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 & echo $! > " .. shq(SUPF)) then
+  local wrapper=[[
+printf '%s\n' "$" > "$6" || exit 23
+sh "$1" get "$2" "$3" "$4" "$5" 0 "$9" &
+worker=$!
+printf '%s\n' "$worker" > "$8" || { kill "$worker"; wait "$worker"; exit 23; }
+trap 'kill -TERM "$worker" 2>/dev/null; wait "$worker"; exit 143' TERM INT
+wait "$worker"
+r=$?
+printf '%s\n' "$r" > "$7.tmp" && mv "$7.tmp" "$7"
+exit "$r"
+]]
+  if not sh("sh -c "..shq(wrapper).." r36s-port-download "..shq(job.fetch_sh).." "..shq(job.url).." "..shq(PART).." "..shq(PIDF).." "..shq(RCF).." "..shq(SUPF).." "..shq(FINAL).." "..shq(WORKER).." "..tostring(connections).." >"..shq(WORK.."/fetch.log").." 2>&1 &") then
     return fail("net_error", "could not launch download")
   end
 
@@ -410,13 +431,18 @@ local function run()
   local last_change = love.timer.getTime()
   local download_started=last_change
   local rc,full_since
-  local function status() return Recovery.status(read_all(RCF)) end
+  local function status()
+    local a,b=Recovery.status(read_all(FINAL)),Recovery.status(read_all(RCF))
+    if a~=nil and a~=0 then return a end
+    if b~=nil and b~=0 then return b end
+    return a or b
+  end
   while true do
     love.timer.sleep(0.25)
     rc=status()
     if rc~=nil then break end
     if check_cancel() then
-      if not stop_fetch() then return fail("net_error", "download process still active") end
+      if not stop_fetch() then preserve_download=true; return fail("net_error", "download process still active") end
       return cancel_done()
     end
     local now=love.timer.getTime()
@@ -444,15 +470,15 @@ local function run()
       rc=status()
       if rc~=nil then break end
       if check_cancel() then
-        if not stop_fetch() then return fail("net_error","download process still active") end
+        if not stop_fetch() then preserve_download=true; return fail("net_error","download process still active") end
         return cancel_done()
       end
       if not complete then
-        if not stop_fetch() then return fail("net_error","download process still active") end
+        if not stop_fetch() then preserve_download=true; return fail("net_error","download process still active") end
         return fail("net_error",missing_worker and "download worker ended without completion" or "timeout")
       end
       local stopped,signalled=stop_fetch()
-      if not stopped then return fail("net_error","download process still active") end
+      if not stopped then preserve_download=true; return fail("net_error","download process still active") end
       if check_cancel() then return cancel_done() end
       rc=status()
       if rc==0 then break end
@@ -476,7 +502,7 @@ local function run()
 
   -- A completion event must not win a race against cancellation or a live writer.
   if check_cancel() then
-    if not stop_fetch() then return fail("net_error","download process still active") end
+    if not stop_fetch() then preserve_download=true; return fail("net_error","download process still active") end
     return cancel_done()
   end
   if rc==0 then
@@ -484,7 +510,7 @@ local function run()
       if not active_fetch() then break end
       love.timer.sleep(0.1)
     end
-    if active_fetch() then return fail("net_error","download process still active") end
+    if active_fetch() then preserve_download=true; return fail("net_error","download process still active") end
   end
   if not safe_workspace() or not destination_ok() then return fail("no_write",job.tmp_dir) end
   got = fsize(PART) or 0
