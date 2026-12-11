@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## [0.7.1-beta] - 2026-12-11
+
+- Recuperação segura de downloads de ports e runtimes sem confirmação de conclusão; supervisão e limites de espera.
+- Reutilização do pacote íntegro após falha recuperável da instalação.
+- Desinstalação de ports internos e externos, preservando a pasta compartilhada `images`.
+- Detecção e configuração de pastas separadas de jogos e inicializadores, SD1 e SD2.
+- Melhorias de tela cheia, escala e rotação; validação real nas cinco resoluções.
+- Correções do gerenciamento do PortMaster, Aria2 nativo e proteção de informações nos logs.
+- Preservados Surge Edition, Force Nexus Light/Dark, temas oficiais e canal oficial de atualização.
+
 ## [0.7.0-beta] - 2026-12-10
 
 - 300 ports no catálogo online.

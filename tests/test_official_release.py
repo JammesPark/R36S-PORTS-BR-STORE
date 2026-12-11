@@ -3,7 +3,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 src=root/"src"
 cfg=(src/"config.lua").read_text()
-assert 'C.VERSION_NUM = "0.7.0-beta"' in cfg
+assert 'C.VERSION_NUM = "0.7.1-beta"' in cfg
 assert 'C.EXPERIMENTAL = false' in cfg
 assert 'R36S-PORTS-BR-STORE-UPDATES/main/update.json' in cfg
 assert 't.identity = "r36sportsbrstore"' in (src/"conf.lua").read_text()
@@ -15,7 +15,7 @@ if len(sys.argv)>1:
     with zipfile.ZipFile(sys.argv[1]) as z:
         assert z.testzip() is None
         m=json.loads(z.read("update_manifest.json"))
-        assert m["version"]=="0.7.0-beta"
+        assert m["version"]=="0.7.1-beta"
         assert m["name"]=="R36S PORTS BR STORE"
         assert "R36S PORTS BR STORE.sh" in z.namelist()
         for f in m["files"]:

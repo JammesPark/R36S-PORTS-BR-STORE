@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = os.environ.get("PORTS_QA_SIZE", "640x480")
-assert SIZE in ("640x480","720x720","1280x720"), SIZE
+assert SIZE in ("640x480","480x640","720x720","1280x720","720x1280"), SIZE
 WIDTH, HEIGHT = map(int,SIZE.split("x"))
 OUT = ROOT / "dist" / ("qa_i18n_runtime" if SIZE=="640x480" else "qa_i18n_"+SIZE)
 OUT.mkdir(parents=True, exist_ok=True)
@@ -25,6 +25,8 @@ SCREENS = ("menu", "sections", "store", "details", "settings", "downloads", "the
 
 def check_brand_box(name, shot, image, box):
     # Convert from the logical UI into the actual panel, including pillarboxing.
+    if WIDTH<HEIGHT:
+        shot=shot.transpose(Image.Transpose.ROTATE_90)
     width, height = shot.size
     ui_height = 640 if width == height else 480
     scale = min(width / 640, height / ui_height)
@@ -44,6 +46,15 @@ def check_brand_box(name, shot, image, box):
     blur = ImageFilter.GaussianBlur(scale)
     delta = ImageChops.difference(actual.filter(blur), expected.convert("RGB").filter(blur))
     error = max(ImageStat.Stat(delta, mask).mean)
+    if error >= 22:
+        # Keep the original assertion. Log enough geometry to distinguish
+        # misplaced output, reversed rotation, and clipping on remote runners.
+        rgb = shot.convert("RGB")
+        bbox = rgb.point(lambda v: 255 if v > 12 else 0).getbbox()
+        print("BRAND_DIAGNOSTIC", SIZE, name, "bounds", bounds, "nonblack", bbox,
+              "center", rgb.getpixel((width//2,height//2)),
+              "actual", ImageStat.Stat(actual,mask).mean,
+              "expected", ImageStat.Stat(expected.convert("RGB"),mask).mean, flush=True)
     assert error < 22, (name, shot.size, box, error)
 
 def check_brand_captures():
@@ -70,18 +81,8 @@ with tempfile.TemporaryDirectory(prefix="r36-i18n-") as tmp:
     root = Path(tmp)
     src = root / "src"
     shutil.copytree(ROOT / "src", src)
-    # Simulate the intended physical panel, not whatever DRM the runner has.
-    conf_lua=src/"conf.lua"
-    content=conf_lua.read_text(encoding="utf-8")
-    assert "    t.window.width = 640\n    t.window.height = 480" in content
-    content=content.replace("    t.window.width = 640\n    t.window.height = 480",
-                            f"    t.window.width = {WIDTH}\n    t.window.height = {HEIGHT}")
-    conf_lua.write_text(content,encoding="utf-8")
-    display=src/"core/display.lua"
-    content=display.read_text(encoding="utf-8")
-    assert content.rstrip().endswith("return M")
-    content=content.rstrip()[:-len("return M")]+f'function M.probe_physical() return {WIDTH},{HEIGHT},"QA panel" end\nreturn M\n'
-    display.write_text(content,encoding="utf-8")
+    # Xvfb supplies a real SDL desktop of the requested dimensions. Exercise
+    # production fullscreen negotiation and panel detection without overrides.
     # In unattended QA only, fail immediately rather than waiting on the
     # interactive crash screen for a controller button that never arrives.
     main=src/"main.lua"
@@ -135,6 +136,13 @@ end""",1),encoding="utf-8")
     marker = '  elseif cmd == "installoptional" then'
     assert marker in devcode
     dev.write_text(devcode.replace(marker, """
+  elseif cmd == "assertpanel" then
+    local D=require("core.display");local w,h=love.graphics.getDimensions()
+    local full,mode=love.window.getFullscreen()
+    assert(full and mode=="desktop" and w.."x"..h==arg and D.width==w and D.height==h,
+      "fullscreen mismatch "..w.."x"..h.." "..tostring(mode))
+    assert(D.label()==arg,"selected output "..arg.." but physical size "..D.label().." via "..D.physical_source)
+    assert(D.turn==(w<h and 1 or 0))
   elseif cmd == "viewfixture" then
     local V=require("core.port_view");local P=require("core.prefs");local T=require("ui.theme")
     local cur=A.app.current();assert(cur and cur.name=="store")
@@ -244,7 +252,7 @@ end""",1),encoding="utf-8")
     script = root / "commands.txt"
     commands = ["waitscreen disclaimer", "press a", "waitscreen menu", "wait 0.3"]
     expected = []
-    commands += ["assertstate pt-BR voltage menu", "assertwifisettings"]
+    commands += ["assertpanel "+SIZE,"assertstate pt-BR voltage menu", "assertwifisettings"]
     # Validate the actual optional installation path; fresh installs contain neither theme.
     commands += ["installoptional "+id for id in OPTIONAL] + ["wait 0.2"]
     for theme in THEMES:
@@ -362,13 +370,30 @@ end""",1),encoding="utf-8")
     script.write_text("\n".join(commands) + "\n", encoding="utf-8")
     env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(data),
                XDG_CONFIG_HOME=str(root / "config"), XDG_CACHE_HOME=str(root / "cache"),
-               R36SBR_WINDOWED="1", R36SBR_AUTOTEST=str(script), PORTS_QA_SIZE=SIZE,
+               R36SBR_AUTOTEST=str(script), PORTS_QA_SIZE=SIZE,
                PORTHUB_SHOTDIR=str(OUT), R36SBR_PORTS_DIR=str(ports),
                R36SBR_DIR=str(app), ALSOFT_DRIVERS="null",
                SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1")
+    env.pop("R36SBR_WINDOWED", None)
+    command=["love",str(src)]
+    if WIDTH<HEIGHT:
+        # SDL desktop fullscreen needs the EWMH window-manager handshake.
+        # Bare Xvfb produced clipped portrait frames despite correct canvas pixels.
+        command=["sh","-c",'''
+set -eu
+openbox >"$2" 2>&1 &
+wm=$!
+trap 'kill "$wm" 2>/dev/null || true' EXIT
+for i in $(seq 1 50); do
+  if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id # 0x'; then break; fi
+  sleep .1
+done
+xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id # 0x'
+love "$1"
+''',"qa",str(src),str(root/"openbox.log")]
     try:
         result = subprocess.run(
-            ["xvfb-run", "-a", "-s", f"-screen 0 {WIDTH}x{HEIGHT}x24", "love", str(src)],
+            ["xvfb-run", "-a", "-s", f"-screen 0 {WIDTH}x{HEIGHT}x24", *command],
             env=env, cwd=root, capture_output=True, text=True, timeout=900)
     except subprocess.TimeoutExpired as exc:
         print(exc.stdout or "")
@@ -394,9 +419,12 @@ end""",1),encoding="utf-8")
                       ("aurora_fullbleed_landscape",(87,108,46))):
         with Image.open(OUT/(name+".png")) as raw:
             image=raw.convert("RGB")
-            scale=min(WIDTH/640,HEIGHT/(640 if WIDTH==HEIGHT else 480))
-            ox=int((WIDTH-640*scale)/2)
-            oy=0 if WIDTH==HEIGHT else int((HEIGHT-480*scale)/2)
+            if WIDTH<HEIGHT:
+                image=image.transpose(Image.Transpose.ROTATE_90)
+            w,h=image.size
+            scale=min(w/640,h/(640 if w==h else 480))
+            ox=int((w-640*scale)/2)
+            oy=0 if w==h else int((h-480*scale)/2)
             for lx,ly in ((48,114),(174,114),(48,226),(174,226),(53,272)):
                 x,y=round(ox+lx*scale),round(oy+ly*scale)
                 samples=[image.getpixel((x+dx,y+dy)) for dx in (-1,0,1) for dy in (-1,0,1)]

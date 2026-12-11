@@ -3,7 +3,7 @@
 Baseado no R36S PORT HUB, por Lag do Lira.
 https://github.com/liralflsti-wq/r36s-port-hub
 
-**Status:** versão 0.7.0-beta
+**Status:** versão 0.7.1-beta
 
 Central de ports e ferramentas para R36S. Catálogo online com 300 ports no lançamento.
 

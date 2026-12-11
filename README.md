@@ -28,7 +28,7 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.7.0-beta — versão oficial BETA.
+**Status:** versão 0.7.1-beta — versão oficial BETA.
 
 ---
 

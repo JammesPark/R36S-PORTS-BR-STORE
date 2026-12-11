@@ -1,13 +1,13 @@
 name: Validar e empacotar R36SPORTSBR STORE
 on:
   push:
-    branches: [main]
+    branches: [main, release/0.7.1-beta]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.repository.private == false && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/0.7.1-beta')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends luajit zip unzip love xvfb xauth lua-socket
+          sudo apt-get install -y --no-install-recommends luajit zip unzip love xvfb xauth lua-socket aria2 openbox x11-utils e2fsprogs
           python3 -m pip install --timeout 20 --retries 3 Pillow playwright==1.56.0
           python3 -m playwright install chromium
           python3 -c 'from PIL import Image; import playwright.sync_api'
@@ -40,6 +40,11 @@ jobs:
           for t in catalog_source_privacy catalog_i18n catalog_reconnect 0619_catalog cover_focus cover_memory_budget cover_recovery archr_wifi library_native_paths display_auto 0615_download_queue 0615_ports_paths ratings i18n_switch i18n_install_errors install_safety install_transaction archives_060 sort_060 frame_sections_navigation frame_icon_dispatch port_view_modes; do
             luajit "tests/test_$t.lua"
           done
+      - name: Recuperacao e desinstalacao com HTTPS e cartoes reais
+        run: |
+          set -euo pipefail
+          python3 tests/test_official71_io.py
+          python3 tests/test_archive_security.py
       - name: Aria2 ARM64 e QA real em 640x480
         run: |
           set -euo pipefail
@@ -48,6 +53,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/aria2"
           (cd "$RUNNER_TEMP/aria2" && sha256sum -c aria2c-arm64.sha256)
           python3 tools/aria2/test_https.py "$RUNNER_TEMP/aria2/aria2c-arm64"
+          python3 tools/aria2/test_native.py "$RUNNER_TEMP/aria2/aria2c-arm64" "$(command -v aria2c)"
           echo "ARIA2_BUNDLE_DIR=$RUNNER_TEMP/aria2" >> "$GITHUB_ENV"
           LP_NUM_THREADS=2 PORTS_QA_SIZE=640x480 python3 tools/qa_i18n_runtime.py
           python3 tools/prepare_optional_themes.py --final
@@ -56,14 +62,19 @@ jobs:
           set -euo pipefail
           LP_NUM_THREADS=2 PORTS_QA_SIZE=720x720 python3 tools/qa_i18n_runtime.py
           LP_NUM_THREADS=2 PORTS_QA_SIZE=1280x720 python3 tools/qa_i18n_runtime.py
+      - name: QA real em paineis verticais
+        run: |
+          set -euo pipefail
+          LP_NUM_THREADS=2 PORTS_QA_SIZE=480x640 python3 tools/qa_i18n_runtime.py
+          LP_NUM_THREADS=2 PORTS_QA_SIZE=720x1280 python3 tools/qa_i18n_runtime.py
       - name: Codecs ARM64 e ZIP oficial
         run: |
           bash tools/build-love-compat.sh "$RUNNER_TEMP/love-compat"
           LOVE_COMPAT_DIR="$RUNNER_TEMP/love-compat" sh tools/build.sh
-          python3 tests/test_official_release.py build/R36SPORTSBR_STORE_0.7.0-beta.zip
-          python3 tools/aria2/verify_bundle.py build/R36SPORTSBR_STORE_0.7.0-beta.zip
-          python3 tools/verify_love_compat.py build/R36SPORTSBR_STORE_0.7.0-beta.zip
-          sha256sum build/R36SPORTSBR_STORE_0.7.0-beta.zip | tee build/SHA256SUMS.txt
+          python3 tests/test_official_release.py build/R36SPORTSBR_STORE_0.7.1-beta.zip
+          python3 tools/aria2/verify_bundle.py build/R36SPORTSBR_STORE_0.7.1-beta.zip
+          python3 tools/verify_love_compat.py build/R36SPORTSBR_STORE_0.7.1-beta.zip
+          sha256sum build/R36SPORTSBR_STORE_0.7.1-beta.zip | tee build/SHA256SUMS.txt
       - name: Preparar instalador, UPDATE manual, OTA e fontes Aria2
         shell: bash
         run: |
@@ -98,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GH_REPO" = 'JammesPark/R36S-PORTS-BR-STORE'
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/${GITHUB_REF_NAME}" --jq .object.sha)" = "$GITHUB_SHA"
           tag="build-$(python3 tools/version.py get)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           (cd build && sha256sum -c SHA256SUMS.txt && sha256sum -c OTA-SHA256.txt)
           gh release create "$tag" --repo "$GH_REPO" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Build oficial em validacao" --notes "Pacotes temporarios para verificacao; nao representa OTA ativa." build/R36SPORTSBR_STORE_*.zip build/ARIA2_ARM64_SOURCE_KIT.tar.gz build/INSTALAR_R36S_PORTS_BR_STORE.sh build/SHA256SUMS.txt build/OTA-SHA256.txt

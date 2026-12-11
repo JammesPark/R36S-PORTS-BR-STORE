@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as tmp:
     s=s.replace("/roms2/ports",str(root/"ports2")).replace("/roms/ports",str(ports))
     copy=root/"test-installer.sh";copy.write_text(s)
     subprocess.run(["sh","-n",str(copy)],check=True)
-    version="0.7.0-beta"
+    version="0.7.1-beta"
     url=f"https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v{version}/{full.name}"
     feed={"version":version,"status":"published","package_url":url,"package_sha256":digest(full),"package_size":full.stat().st_size}
     (root/"feed.json").write_text(json.dumps(feed))
