@@ -9,6 +9,7 @@ local Catalog = require("core.catalog")
 local Covers = require("core.covers")
 local Manifest = require("core.manifest")
 local Cats = require("core.categories")
+local Lang = require("core.port_language")
 local PortRow = require("ui.portrow")
 local CG = require("ui.covergrid")
 local Favorites = require("core.favorites")
@@ -58,8 +59,11 @@ function S:build_tabs()
     end
   else
     tabs[1] = { id = "all", section = self.section, label = L("Todos") }
+    if self.section=="games" then
+      for _,f in ipairs(Lang.filters()) do tabs[#tabs+1]={id="cat:"..f.id,section="games",label=f.name} end
+    end
     for _, c in ipairs(Catalog.categories) do
-      if c.section == self.section then
+      if c.section == self.section and not Lang.is_filter(c.id) then
         tabs[#tabs + 1] = { id = "cat:" .. c.id, section = self.section, label = c.name }
       end
     end
@@ -187,7 +191,7 @@ function S:draw_tabs()
 end
 
 function S:hide_category()
-  return self.filter and self.filter:sub(1,4) == "cat:"
+  return self.filter and self.filter:sub(1,4) == "cat:" and not Lang.is_filter(self.filter:sub(5))
 end
 
 function S:draw_list()

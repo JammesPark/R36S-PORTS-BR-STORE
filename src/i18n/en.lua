@@ -4095,4 +4095,13 @@ return {
   ["Restaurar detecção automática"] = "Restore automatic detection",
   ["Escolha o cartão. Selecione as duas pastas com Y."] = "Choose the card and select both folders with Y.",
   ["Pastas de jogos e inicializadores"] = "Game and launcher folders",
+  ["Português BR"] = "Brazilian Portuguese",
+  ["PT-BR · Dublados"] = "PT-BR · Dubbed",
+  ["PT-BR · Legendados"] = "PT-BR · Subtitled",
+  ["Idioma do jogo"] = "Game language",
+  ["Dublado e legendado PT-BR"] = "PT-BR dubbed and subtitled",
+  ["Dublagem parcial PT-BR"] = "Partial PT-BR dubbing",
+  ["Dublado PT-BR"] = "PT-BR dubbed",
+  ["Legendado PT-BR"] = "PT-BR subtitled",
+  ["Português BR (tipo não informado)"] = "Brazilian Portuguese (type unspecified)",
 }

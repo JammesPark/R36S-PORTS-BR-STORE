@@ -4095,4 +4095,13 @@ return {
   ["Restaurar detecção automática"] = "Восстановить автоопределение",
   ["Escolha o cartão. Selecione as duas pastas com Y."] = "Выберите карту и укажите обе папки кнопкой Y.",
   ["Pastas de jogos e inicializadores"] = "Папки игр и скриптов запуска",
+  ["Português BR"] = "Португальский (Бразилия)",
+  ["PT-BR · Dublados"] = "PT-BR · Озвучка",
+  ["PT-BR · Legendados"] = "PT-BR · Субтитры",
+  ["Idioma do jogo"] = "Язык игры",
+  ["Dublado e legendado PT-BR"] = "Озвучка и субтитры PT-BR",
+  ["Dublagem parcial PT-BR"] = "Частичная озвучка PT-BR",
+  ["Dublado PT-BR"] = "Озвучка PT-BR",
+  ["Legendado PT-BR"] = "Субтитры PT-BR",
+  ["Português BR (tipo não informado)"] = "Португальский BR (тип не указан)",
 }

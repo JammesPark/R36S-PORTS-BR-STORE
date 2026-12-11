@@ -13,6 +13,7 @@ local Favorites = require("core.favorites")
 local Ratings = require("core.ratings")
 local Downloads = require("core.downloads")
 local Cats = require("core.categories")
+local Lang = require("core.port_language")
 local Icons = require("ui.icons")
 
 local S = {}
@@ -73,6 +74,8 @@ function S:layout()
   local function item(k, v)
     for i, l in ipairs(G.wrap(T.f.body, k .. ": " .. v, DW - 40)) do LN[#LN + 1] = { t = l, bullet = i == 1, k = i == 1 and k or nil } end
   end
+  local language=Lang.label(p)
+  if language then head(L("Idioma do jogo"));para(language);LN[#LN+1]={t=""} end
   -- compatibilidade (resumo; detalhes com Y)
   self.compat = (not p.builtin) and Compat.evaluate(p) or nil
   if self.compat then
@@ -117,6 +120,7 @@ function S:layout()
   -- NEON GRID: descricao e observacoes (as informacoes ficam na grade ao lado)
   local NL = {}
   local function npara(t) for _, l in ipairs(G.wrap(T.f.body, t, NW - 28)) do NL[#NL + 1] = { t = l } end end
+  if language then NL[#NL+1]={t=L("Idioma do jogo"),h=true};npara(language);NL[#NL+1]={t=""} end
   NL[#NL + 1] = { t = L("DESCRIÇÃO"), h = true }
   npara(desc ~= "" and desc or L("Sem descrição."))
   if self.compat then

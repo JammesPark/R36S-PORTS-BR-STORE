@@ -11,6 +11,7 @@ local G = require("ui.gfx")
 local U = require("lib.util")
 local Catalog = require("core.catalog")
 local Cats = require("core.categories")
+local Lang = require("core.port_language")
 local PortRow = require("ui.portrow")
 local Favorites = require("core.favorites")
 
@@ -59,7 +60,7 @@ function S:search(keep)
     for _, p in ipairs(source) do
       local n = norm(p.name)
       local pos = n:find(q, 1, true)
-      if pos and (not self.section or p.section==self.section) and (not self.genre or p.category_id==self.genre) then
+      if pos and (not self.section or p.section==self.section) and (not self.genre or Lang.matches(p,self.genre)) then
         res[#res + 1] = { p = p, rank = (pos == 1 or n:sub(pos - 1, pos - 1) == " ") and 0 or 1 }
       end
     end
@@ -197,7 +198,8 @@ function S:action(act)
   end
   if act=="l2" then
     local choices={{label=L("Todos"),scope="all"},{label=L("Instalados"),scope="installed"},{label=L("Favoritos"),scope="favs"}}
-    for _,c in ipairs(Catalog.categories) do if c.section=="games" then choices[#choices+1]={label=c.name,scope="all",genre=c.id,section="games"} end end
+    for _,f in ipairs(Lang.filters()) do choices[#choices+1]={label=f.name,scope="all",genre=f.id,section="games"} end
+    for _,c in ipairs(Catalog.categories) do if c.section=="games" and not Lang.is_filter(c.id) then choices[#choices+1]={label=c.name,scope="all",genre=c.id,section="games"} end end
     self.scope_choices=choices;self.scope_sel=1
     return
   end

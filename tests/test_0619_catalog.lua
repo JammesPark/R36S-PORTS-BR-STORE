@@ -71,7 +71,7 @@ for _, section in ipairs({"games","tools","missing"}) do
   local actual=C.filter("cat:"..category.id,nil,section)
   local expected={}
   for _,p in ipairs(C.ports) do
-   if p.section==section and p.category_id==category.id then expected[#expected+1]=p end
+   if p.section==section and require("core.port_language").matches(p,category.id) then expected[#expected+1]=p end
   end
   if category.id~="testes_de_controles" then
    assert(#actual==#expected)

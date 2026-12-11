@@ -7,6 +7,7 @@ local json = require("lib.json")
 local U = require("lib.util")
 local C = require("config")
 local Cats = require("core.categories")
+local Lang = require("core.port_language")
 
 local Catalog = {
   ports = {},          -- lista normalizada
@@ -130,6 +131,7 @@ local function normalize_port(raw, idx, cat_names)
   p.category = L(p.category_key)
   -- area da loja: "games" (Ports de Jogos) ou "tools" (Utilitarios & Ferramentas)
   p.section = Cats.section_of(str(raw.section or raw.area or raw.type or raw.tipo), p.category_id)
+  p.pt_br = Lang.normalize(raw)
 
   p.size = U.parse_size(raw.size_bytes or raw.sizeBytes or raw.size or raw.tamanho)
   p.size_label = str(raw.size_label)
@@ -217,9 +219,16 @@ function Catalog.parse(text)
   for _, p in ipairs(res.ports) do
     local k = p.section .. "|" .. p.category_id
     counts[k] = (counts[k] or 0) + 1
+    for _,id in ipairs({Lang.ALL,Lang.DUB,Lang.SUB}) do
+      if Lang.matches(p,id) then local key="games|"..id;counts[key]=(counts[key] or 0)+1 end
+    end
   end
   local cats, seen = {}, {}
   for _, sec in ipairs(Cats.SECTIONS) do
+    if sec.id=="games" then
+      cats[#cats+1]={id=Lang.ALL,name="PT-BR",name_key="PT-BR",section="games",icon="generic",virtual=true,count=counts["games|"..Lang.ALL] or 0}
+      seen["games|"..Lang.ALL]=true
+    end
     for _, c in ipairs(Cats.LIST) do
       if c.section == sec.id then
         cats[#cats + 1] = { id = c.id, name = c.name, name_key = c._i18n_source.name, section = sec.id, icon = c.icon,
@@ -271,6 +280,9 @@ local function apply(res, source)
     local index=Catalog.by_section_category[p.section]
     if not index then index={};Catalog.by_section_category[p.section]=index end
     append(index,p.category_id,p)
+    for _,id in ipairs({Lang.ALL,Lang.DUB,Lang.SUB}) do
+      if Lang.matches(p,id) and id~=p.category_id then append(Catalog.by_category,id,p);append(index,id,p) end
+    end
   end
   Catalog.by_id = res.by_id
   Catalog.categories = res.categories
@@ -471,7 +483,7 @@ function Catalog.filter(filter, status_fn, section)
     elseif keep and filter == "installed" then
       keep = status_fn and status_fn(p) ~= "none"
     elseif keep and filter and filter:sub(1, 4) == "cat:" then
-      keep = p.category_id == filter:sub(5)
+      keep = Lang.matches(p,filter:sub(5))
     end
     if keep then out[#out + 1] = p end
   end

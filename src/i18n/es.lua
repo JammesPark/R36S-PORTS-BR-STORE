@@ -4103,4 +4103,13 @@ return {
   ["Restaurar detecção automática"] = "Restaurar la detección automática",
   ["Escolha o cartão. Selecione as duas pastas com Y."] = "Elige la tarjeta y selecciona las dos carpetas con Y.",
   ["Pastas de jogos e inicializadores"] = "Carpetas de juegos y lanzadores",
+  ["Português BR"] = "Portugués BR",
+  ["PT-BR · Dublados"] = "PT-BR · Doblados",
+  ["PT-BR · Legendados"] = "PT-BR · Subtitulados",
+  ["Idioma do jogo"] = "Idioma del juego",
+  ["Dublado e legendado PT-BR"] = "Doblado y subtitulado PT-BR",
+  ["Dublagem parcial PT-BR"] = "Doblaje parcial PT-BR",
+  ["Dublado PT-BR"] = "Doblado PT-BR",
+  ["Legendado PT-BR"] = "Subtitulado PT-BR",
+  ["Português BR (tipo não informado)"] = "Portugués BR (tipo no indicado)",
 }
