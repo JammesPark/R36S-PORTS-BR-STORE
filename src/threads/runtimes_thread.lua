@@ -76,7 +76,9 @@ local function check_cancel()
 end
 
 local staging -- pasta temporaria dentro de libs
+local preserve_workspace=false
 local function cleanup()
+  if preserve_workspace then return end
   sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
   if staging then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
 end
@@ -104,26 +106,13 @@ end
 
 --- download grande, em segundo plano, com progresso e cancelamento
 local function fetch_big(url, out, expected, phase)
-  os.remove(RCF); os.remove(PIDF)
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
-    .. shq(RCF) .. " >" .. shq(WORK .. "/fetch.log") .. " 2>&1 &")
-  local last = -1
-  while true do
-    love.timer.sleep(0.3)
-    local s = read_all(RCF)
-    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
-    if check_cancel() then
-      local pid = (read_all(PIDF) or ""):match("%d+")
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
-      return "cancel"
-    end
-    local done = fsize(out) or 0
-    if done ~= last then
-      send({ t = "progress", phase = phase, done = done, total = expected })
-      last = done
-    end
-  end
+  local result = require("core.pm_download_supervisor").run({
+    fetch=job.fetch_sh,url=url,out=out,expected=expected,logfile=WORK.."/fetch.log",
+    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log,
+    progress=function(done) send({t="progress",phase=phase,done=done,total=expected}) end
+  })
+  if result=="active" then preserve_workspace=true end
+  return result
 end
 
 -- md5 de um arquivo (md5sum do coreutils/busybox)
@@ -280,6 +269,7 @@ local function run()
   local head = f and f:read(4) or ""
   if f then f:close() end
   if head:sub(1, 2) ~= "PK" then return fail("not_zip") end
+  if not sh("unzip -tqq " .. shq(PART) .. " >/dev/null 2>&1") then return fail("bad_zip") end
   if not os.rename(PART, ZIP) then return fail("no_write", WORK) end
 
   local members = {}      -- nome do runtime -> caminho dentro do zip
