@@ -1,0 +1,58 @@
+name: Validar correcao do instalador 0.7.0-beta
+on:
+  push:
+    branches: ['fix/installer-paths-070']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.ref == 'refs/heads/fix/installer-paths-070'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Sintaxe e downloads publicos
+        run: |
+          set -euo pipefail
+          sh -n INSTALAR_R36S_PORTS_BR_STORE.sh
+          mkdir -p "$RUNNER_TEMP/installer"
+          cp INSTALAR_R36S_PORTS_BR_STORE.sh "$RUNNER_TEMP/installer/"
+          cd "$RUNNER_TEMP/installer"
+          curl -fLsS --retry 3 -o R36SPORTSBR_STORE_0.7.0-beta.zip https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.0-beta/R36SPORTSBR_STORE_0.7.0-beta.zip
+          curl -fLsS --retry 3 -o R36SPORTSBR_STORE_0.7.0-beta_UPDATE.zip https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.0-beta/R36SPORTSBR_STORE_0.7.0-beta_UPDATE.zip
+          echo '45dd9f8253fed47c9c8da94ae92b7950b8e77a57fa6f26f884af0e72fb3e90de  R36SPORTSBR_STORE_0.7.0-beta.zip' | sha256sum -c -
+          echo 'e3139972aed01b81979f98a49475d2442ab776583bdbfd2fa8d9693ef13f429f  R36SPORTSBR_STORE_0.7.0-beta_UPDATE.zip' | sha256sum -c -
+      - name: Regressao de instalacao e rejeicao de arquivos invalidos
+        run: |
+          python3 tests/test_online_installer.py "$RUNNER_TEMP/installer/R36SPORTSBR_STORE_0.7.0-beta.zip"
+      - name: Instalar com manifesto real em caminhos nativos simulados
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,os,re,tempfile,subprocess,zipfile,hashlib
+          paths=['/roms/ports','/roms2/ports','/storage/roms/ports','/storage/roms2/ports','/userdata/roms/ports','/storage/games-internal/roms/ports','/storage/games-external/roms/ports','/run/archr/card2/ports','/run/archr/roms2/ports','/storage/games-external/ports']
+          original=pathlib.Path('INSTALAR_R36S_PORTS_BR_STORE.sh').read_text()
+          with tempfile.TemporaryDirectory() as tmp:
+              root=pathlib.Path(tmp)
+              mapping={p:str(root/('mount'+str(i))/'ports') for i,p in enumerate(paths)}
+              pattern=re.compile('|'.join(map(re.escape,sorted(paths,key=len,reverse=True))))
+              script=pattern.sub(lambda m:mapping[m.group()],original)
+              env=dict(os.environ,R36SBR_INSTALLER_TEST='1')
+              # Explicit destination and launch-path autodetection on different firmware layouts.
+              for i,args in [(0,['sd1']), (1,['sd2']), (2,[]), (4,[]), (5,[]), (6,[]), (7,[]), (8,[]), (9,[]), (3,['sd2'])]:
+                  path=pathlib.Path(mapping[paths[i]])
+                  path.mkdir(parents=True)
+                  sh=path/'INSTALAR_R36S_PORTS_BR_STORE.sh'
+                  sh.write_text(script)
+                  r=subprocess.run(['sh',str(sh),*args,'--lang=pt'],env=env,timeout=100)
+                  log=path/'portsbr_instalador_ultimo.log'
+                  if r.returncode!=0 and log.exists(): print(log.read_text(errors='replace'))
+                  assert r.returncode==0,paths[i]
+                  game=path/'r36sportsbrstore/game.love'
+                  assert game.is_file() and (path/'R36S PORTS BR STORE.sh').is_file()
+                  assert 'destination: '+str(path) in log.read_text()
+                  print('PASS live feed and destination',paths[i],flush=True)
+          PY
