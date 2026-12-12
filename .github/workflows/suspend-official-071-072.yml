@@ -1,0 +1,46 @@
+name: Suspender releases oficiais 0.7.1 e 0.7.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/suspend-official-071-072.yml']
+permissions:
+  contents: write
+jobs:
+  suspend:
+    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.head_commit.message == 'ops: suspender releases 0.7.1 e 0.7.2'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retirar releases publicas preservando tags e arquivos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = 'JammesPark/R36S-PORTS-BR-STORE'
+          for pair in '478977663:v0.7.1-beta' '479062144:v0.7.2-beta'; do
+            id=${pair%:*}
+            tag=${pair#*:}
+            release=$(gh api "repos/$GH_REPO/releases/$id")
+            test "$(jq -r .tag_name <<<"$release")" = "$tag"
+          done
+          failed=0
+          for id in 478977663 479062144; do
+            release=$(gh api "repos/$GH_REPO/releases/$id")
+            before=$(jq -c '[.assets[].id]|sort' <<<"$release")
+            tag=$(jq -r .tag_name <<<"$release")
+            title=$(jq -r '.name // .tag_name' <<<"$release")
+            body=$(jq -r '.body // ""' <<<"$release")
+            warning='DISTRIBUICAO SUSPENSA: nao instalar nem atualizar. Investigacao de estabilidade em andamento. Nenhum downgrade automatico.'
+            if [[ "$title" != SUSPENSA* ]]; then title="SUSPENSA — $title"; fi
+            if [[ "$body" != "$warning"* ]]; then body=$(printf '%s\n\n%s' "$warning" "$body"); fi
+            if ! gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=true -f name="$title" -f body="$body" --jq '{tag_name,draft}' ; then
+              gh api --method PATCH "repos/$GH_REPO/releases/$id" -F prerelease=true -f name="$title" -f body="$body" --jq '{tag_name,draft,prerelease}' || true
+              failed=1
+            fi
+            after=$(gh api "repos/$GH_REPO/releases/$id")
+            test "$(jq -r .tag_name <<<"$after")" = "$tag"
+            test "$(jq -c '[.assets[].id]|sort' <<<"$after")" = "$before"
+            if [[ "$(jq -r .draft <<<"$after")" != true ]]; then failed=1; fi
+          done
+          test "$failed" = 0
