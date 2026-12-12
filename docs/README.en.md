@@ -1,3 +1,5 @@
+**WARNING: Distribution suspended. Do not install or update to 0.7.1-beta or 0.7.2-beta. OTA is disabled pending investigation. No automatic downgrade.**
+
 <p align="center"><img src="images/logo_oficial.webp" alt="R36S PORTS BR STORE" width="340"></p>
 <h1 align="center">R36S PORTS BR STORE</h1>
 <p align="center"><a href="../README.md">Português</a> · English · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a></p>

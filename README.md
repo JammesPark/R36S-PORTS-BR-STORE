@@ -3,7 +3,7 @@
 </p>
 <p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
 <p align="center">
-  <a href="https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases"><img alt="Versão oficial" src="https://img.shields.io/github/v/release/JammesPark/R36S-PORTS-BR-STORE?include_prereleases&style=for-the-badge&color=2563eb&label=Vers%C3%A3o"></a>
+  <img alt="Distribuição suspensa" src="https://img.shields.io/badge/Distribui%C3%A7%C3%A3o-SUSPENSA-b91c1c?style=for-the-badge">
   <img alt="Consoles testados: R36S e R36H" src="https://img.shields.io/badge/Consoles-R36S%20%7C%20R36H-0891b2?style=for-the-badge">
   <img alt="Sistemas de referência e em validação" src="https://img.shields.io/badge/Sistemas-dArkOSRE%20%7C%20dArkOS%20%7C%20dArkOSen%20%7C%20ArkOS%20%7C%20ArchR%20%7C%20AmberELEC-ffdc49?style=for-the-badge">
   <img alt="Resolução 640x480" src="https://img.shields.io/badge/Interface-640%C3%97480-ffdc49?style=for-the-badge">
@@ -28,7 +28,10 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.7.2-beta — versão oficial BETA.
+**Status: distribuição suspensa — 0.7.1-beta e 0.7.2-beta.**
+
+> [!WARNING]
+> Não instale nem atualize para essas versões. Há relatos de falhas de downloads e instalação, além de um relato de console que não inicializa (causa ainda não confirmada). Faça backup antes de qualquer recuperação. Não haverá downgrade automático. A distribuição será retomada após validação de estabilidade.
 
 ---
 
@@ -53,15 +56,10 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 ## ⬇️ Downloads
 
 <!-- OFFICIAL_DOWNLOADS:BEGIN -->
-| Pacote | Download |
-| --- | --- |
-| 📦 Instalação completa 0.7.2-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2-beta/R36SPORTSBR_STORE_0.7.2-beta.zip) |
-| 🔧 UPDATE manual 0.7.2-beta (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2-beta/R36SPORTSBR_STORE_0.7.2-beta_UPDATE.zip) |
-| 📄 Instalador SH 0.7.2-beta | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2-beta/INSTALAR_R36S_PORTS_BR_STORE.sh) |
-| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
+**Downloads oficiais temporariamente suspensos.** Os links de ZIP completo, UPDATE e SH foram retirados desta página até a conclusão da investigação.
 <!-- OFFICIAL_DOWNLOADS:END -->
 
-O SH consulta o canal oficial ativo e baixa o pacote completo com verificação de integridade. Para novas instalações e migrações de versões antigas, use o SH ou o ZIP completo. O ZIP completo também é utilizado pela atualização OTA. O UPDATE.zip é destinado à atualização manual de instalações compatíveis. Faça backup e preserve os dados da instalação.
+O canal OTA está suspenso. Não execute o instalador SH nem aplique pacotes dessas versões durante a investigação.
 
 A execução física do instalador SH não foi confirmada nesta revisão.
 
@@ -122,6 +120,8 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 ---
 
 ## 🚀 Instalação no R36S
+
+**Procedimento temporariamente suspenso.** As instruções abaixo são mantidas apenas como referência; não execute enquanto a distribuição estiver bloqueada.
 
 **Instalador automático:** copie o instalador SH indicado na seção Downloads para `ports/`, conecte o console à internet e execute pelo EmulationStation.
 
