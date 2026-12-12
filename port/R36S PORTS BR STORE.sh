@@ -9,6 +9,10 @@ XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 XDG_DATA_HOME_ORIG="$XDG_DATA_HOME"
 # ambiente original do sistema (usado ao iniciar um port pelo hub)
 BR_LD_SET=${LD_LIBRARY_PATH+1}; BR_LD_ORIG="$LD_LIBRARY_PATH"
+# Preserve the native firmware library environment for Wi-Fi subprocesses.
+export R36SBR_NATIVE_LD_CAPTURED=1
+export R36SBR_NATIVE_LD_SET="$BR_LD_SET"
+export R36SBR_NATIVE_LD_PATH="$BR_LD_ORIG"
 BR_SDL_SET=${SDL_GAMECONTROLLERCONFIG+1}; BR_SDL_ORIG="$SDL_GAMECONTROLLERCONFIG"
 
 SCRIPT_REAL=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")

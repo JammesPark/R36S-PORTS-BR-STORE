@@ -3,14 +3,26 @@
 -- Radio/mux enable/disable remain under the firmware's own UI.
 local U = require("lib.util")
 local A = {}
-local function has(cmd) return U.exec_ok("command -v " .. cmd .. " >/dev/null 2>&1") end
+-- Use the firmware environment, not the libraries selected for the LÖVE runtime.
+local function native(cmd)
+  local original=os.getenv("R36SBR_NATIVE_LD_PATH")
+  local prefix=""
+  if os.getenv("R36SBR_NATIVE_LD_CAPTURED")=="1" then
+    prefix=os.getenv("R36SBR_NATIVE_LD_SET")=="1"
+      and ("export LD_LIBRARY_PATH="..U.shq(original or "").."; ")
+      or "unset LD_LIBRARY_PATH; "
+  end
+  return prefix.."export PATH=/usr/bin:/usr/sbin:/bin:/sbin:$PATH; "..cmd
+end
+local function has(cmd) return U.exec_ok(native("command -v " .. cmd .. " >/dev/null 2>&1")) end
 function A.available()
-  -- The detailed IWD helper distinguishes ArchR's stack from older wifictl
-  -- variants (e.g. JELOS). Require the native client and bounded commands.
-  return has("wifictl") and has("iwctl") and has("iwd_get-networks") and has("timeout")
+  -- The native helper is called by wifictl via its absolute path on ArchR.
+  -- Accept it even when the launcher's PATH does not expose it.
+  return has("wifictl") and has("iwctl") and has("timeout")
+    and (has("iwd_get-networks") or U.exec_ok("test -x /usr/bin/iwd_get-networks"))
 end
 local function run(cmd)
-  local out = U.capture("{ LC_ALL=C " .. cmd .. "; } 2>&1; echo \"__EXIT:$?\"") or ""
+  local out = U.capture(native("{ LC_ALL=C " .. cmd .. "; } 2>&1; echo \"__EXIT:$?\"")) or ""
   local rc = tonumber(out:match("__EXIT:(%d+)%s*$"))
   out = out:gsub("__EXIT:%d+%s*$", ""):gsub("\27%[[%d;?]*[ -/]*[@-~]", ""):gsub("\r", "")
   return out, rc
@@ -50,8 +62,8 @@ function A.parse_scan(out)
   return list
 end
 function A.status()
-  local st={backend="archr",available=true,running=U.exec_ok("pidof iwd >/dev/null 2>&1"),dns={},connected=false}
-  local out=U.capture("ls -1 /sys/class/net 2>/dev/null") or ""
+  local st={backend="archr",available=true,running=U.exec_ok(native("pidof iwd >/dev/null 2>&1")),dns={},connected=false}
+  local out=U.capture(native("ls -1 /sys/class/net 2>/dev/null")) or ""
   for name in out:gmatch("[^\n]+") do if iface_ok(name) then st.iface=name;break end end
   if not st.iface or not st.running then return st end
   local q=U.shq(st.iface)
@@ -65,7 +77,7 @@ function A.status()
     if ssid then st.connection=U.trim(ssid) end
     if st.radio==nil and st.dev_state then st.radio=true end
   end
-  local ip=U.capture("ip -4 -o addr show dev "..q.." 2>/dev/null") or ""
+  local ip=U.capture(native("ip -4 -o addr show dev "..q.." 2>/dev/null")) or ""
   st.ip=ip:match("inet%s+(%d+%.%d+%.%d+%.%d+)/")
   if st.ip and (st.ip:match("^127%.") or st.ip=="0.0.0.0" or st.ip:match("^169%.254%.")) then st.ip=nil end
   st.connected=st.dev_state=="connected" and st.ip~=nil
@@ -76,11 +88,18 @@ end
 function A.scan(iface)
   if not iface_ok(iface) then return nil,"noadapter" end
   local out,rc=run("timeout -k 2 45 wifictl scanlist --detail")
-  if rc~=0 then return nil,"ArchR: scan failed ("..tostring(rc or "?")..")" end
   local list=A.parse_scan(out)
-  -- Older firmware may return plain SSIDs rather than the requested detail.
-  if #list==0 and U.trim(out)~="" then return nil,"ArchR: detailed scan unsupported" end
-  return list
+  if rc==0 and (#list>0 or U.trim(out)=="") then return list end
+  -- A broken wrapper or an older wrapper returning plain names must not
+  -- turn secured networks into open networks. Ask the native detailed
+  -- helper directly after a bounded scan, retaining security metadata.
+  local _,sc=iw("station "..U.shq(iface).." scan")
+  if sc~=0 then return nil,"ArchR: scan failed ("..tostring(sc or "?")..")" end
+  love.timer.sleep(2)
+  out,rc=run("timeout -k 1 15 iwd_get-networks --detail")
+  list=A.parse_scan(out)
+  if rc==0 and (#list>0 or U.trim(out)=="") then return list end
+  return nil,"ArchR: detailed scan unavailable"
 end
 -- Read only KnownNetwork properties from IWD's D-Bus ObjectManager using the
 -- ravel module bundled with ArchR. No access to saved password files.
@@ -136,7 +155,7 @@ function A.connect(net,opts)
   -- result does not reliably expose the subprocess exit status.
   local rcfile=os.tmpname()
   local cmd="IFS= read -r ssid; IFS= read -r psk; timeout -k 3 180 wifictl connect \"$ssid\" \"$psk\" >/dev/null 2>&1; printf '%s' \"$?\" > "..U.shq(rcfile)
-  local p=io.popen(cmd,"w")
+  local p=io.popen(native(cmd),"w")
   if not p then os.remove(rcfile);return {state="failed"} end
   local ok=pcall(function() assert(p:write(ssid,"\n",psk,"\n")) end)
   pcall(function() p:close() end);psk=nil

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## [0.7.2-beta] - 2026-12-11
+
+- Corrigido o ambiente nativo do gerenciador Wi-Fi ArchR e adicionada busca alternativa com metadados de segurança.
+- Mantidos NetworkManager, recuperação de downloads, SD1/SD2 e categoria PT-BR.
+- ZIP completo utilizado também na OTA, sem pacote OTA duplicado; preservados UPDATE manual, instalador SH e fontes Aria2.
+
 ## [0.7.1-beta] - 2026-12-11
 
 - Recuperação segura de downloads de ports e runtimes sem confirmação de conclusão; supervisão e limites de espera.

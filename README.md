@@ -28,7 +28,7 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.7.1-beta — versão oficial BETA.
+**Status:** versão 0.7.2-beta — versão oficial BETA.
 
 ---
 
@@ -55,9 +55,9 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 <!-- OFFICIAL_DOWNLOADS:BEGIN -->
 | Pacote | Download |
 | --- | --- |
-| 📦 Instalação completa 0.7.1-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta.zip) |
-| 🔧 UPDATE manual 0.7.1-beta (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta_UPDATE.zip) |
-| 📄 Instalador SH 0.7.1-beta | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/INSTALAR_R36S_PORTS_BR_STORE.sh) |
+| 📦 Instalação completa 0.7.2-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2-beta/R36SPORTSBR_STORE_0.7.2-beta.zip) |
+| 🔧 UPDATE manual 0.7.2-beta (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2-beta/R36SPORTSBR_STORE_0.7.2-beta_UPDATE.zip) |
+| 📄 Instalador SH 0.7.2-beta | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2-beta/INSTALAR_R36S_PORTS_BR_STORE.sh) |
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
 <!-- OFFICIAL_DOWNLOADS:END -->
 
