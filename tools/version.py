@@ -25,6 +25,38 @@ SEMVER = re.compile(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-beta|-exp\.[1-9
 STATUS = re.compile(r'(?m)^(\*\*Status:\*\*\s*versão\s+)(\S+)')
 
 
+
+# A pagina principal deve apresentar apenas os tres downloads da mesma Release.
+DOWNLOAD_BEGIN = "<!-- OFFICIAL_DOWNLOADS:BEGIN -->"
+DOWNLOAD_END = "<!-- OFFICIAL_DOWNLOADS:END -->"
+RELEASE_ROOT = "https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download"
+HISTORY_URL = "https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases"
+
+
+def download_table(version):
+    url = f"{RELEASE_ROOT}/v{version}/"
+    return "\n".join([
+        DOWNLOAD_BEGIN,
+        "| Pacote | Download |",
+        "| --- | --- |",
+        f"| 📦 Instalação completa {version} (com OTA) | [Baixar ZIP]({url}R36SPORTSBR_STORE_{version}.zip) |",
+        f"| 🔧 UPDATE manual {version} (arquivos da loja) | [Baixar UPDATE.zip]({url}R36SPORTSBR_STORE_{version}_UPDATE.zip) |",
+        f"| 📄 Instalador SH {version} | [Baixar SH]({url}INSTALAR_R36S_PORTS_BR_STORE.sh) |",
+        f"| 🗂️ Versões anteriores | [Histórico oficial]({HISTORY_URL}) |",
+        DOWNLOAD_END,
+    ])
+
+
+def sync_downloads(doc, version):
+    if doc.count(DOWNLOAD_BEGIN) != 1 or doc.count(DOWNLOAD_END) != 1:
+        raise ValueError("README.md: marcadores da tabela oficial ausentes ou duplicados")
+    start = doc.index(DOWNLOAD_BEGIN)
+    end = doc.index(DOWNLOAD_END) + len(DOWNLOAD_END)
+    if end <= start:
+        raise ValueError("README.md: marcadores da tabela oficial fora de ordem")
+    return doc[:start] + download_table(version) + doc[end:]
+
+
 def current():
     text = CONFIG.read_text(encoding="utf-8")
     labels = list(LABEL.finditer(text))
@@ -44,6 +76,9 @@ def check():
         matches = list(STATUS.finditer(doc))
         if len(matches) != 1 or matches[0].group(2) != value:
             raise ValueError(f"{path}: status nao coincide com a versao {value}")
+    readme = READMES[0].read_text(encoding="utf-8")
+    if sync_downloads(readme, value) != readme:
+        raise ValueError("README.md: ZIP completo, UPDATE e SH devem apontar para a mesma Release " + value)
     log = CHANGELOG.read_text(encoding="utf-8")
     if f"## [{value}]" not in log:
         raise ValueError(f"CHANGELOG.md: falta a versao {value}")
@@ -79,7 +114,10 @@ def bump(kind, note):
     doc_versions = []
     for path in READMES:
         doc = path.read_text(encoding="utf-8")
-        doc_versions.append((path, STATUS.sub(lambda m: m.group(1) + new, doc)))
+        doc = STATUS.sub(lambda m: m.group(1) + new, doc)
+        if path == READMES[0]:
+            doc = sync_downloads(doc, new)
+        doc_versions.append((path, doc))
     log = CHANGELOG.read_text(encoding="utf-8")
     if f"## [{new}]" in log:
         raise ValueError(f"CHANGELOG.md ja contem {new}")

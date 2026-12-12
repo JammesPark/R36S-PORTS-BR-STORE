@@ -52,17 +52,16 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 
 ## ⬇️ Downloads
 
+<!-- OFFICIAL_DOWNLOADS:BEGIN -->
 | Pacote | Download |
-|---|---|
-| 📄 Instalador automático (.sh) — última versão oficial com OTA | [Baixar SH](https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE/main/INSTALAR_R36S_PORTS_BR_STORE.sh) |
+| --- | --- |
 | 📦 Instalação completa 0.7.1-beta (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta.zip) |
-| 🔄 Atualização manual 0.7.1-beta (pacote OTA completo) | [Baixar OTA.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta_OTA.zip) |
-| 🔧 UPDATE manual (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta_UPDATE.zip) |
-| 📄 Instalador SH da Release | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/INSTALAR_R36S_PORTS_BR_STORE.sh) |
-| Aria2 ARM64 — código-fonte | [Baixar SOURCE KIT](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/ARIA2_ARM64_SOURCE_KIT.tar.gz) |
+| 🔧 UPDATE manual 0.7.1-beta (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/R36SPORTSBR_STORE_0.7.1-beta_UPDATE.zip) |
+| 📄 Instalador SH 0.7.1-beta | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.1-beta/INSTALAR_R36S_PORTS_BR_STORE.sh) |
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
+<!-- OFFICIAL_DOWNLOADS:END -->
 
-O SH consulta o canal oficial ativo e baixa o pacote completo com verificação de integridade. Para novas instalações e migrações de versões antigas, use o SH ou o ZIP completo. O pacote OTA.zip é destinado à atualização de instalações compatíveis. Faça backup e preserve os dados da instalação.
+O SH consulta o canal oficial ativo e baixa o pacote completo com verificação de integridade. Para novas instalações e migrações de versões antigas, use o SH ou o ZIP completo. O ZIP completo também é utilizado pela atualização OTA. O UPDATE.zip é destinado à atualização manual de instalações compatíveis. Faça backup e preserve os dados da instalação.
 
 A execução física do instalador SH não foi confirmada nesta revisão.
 
@@ -124,7 +123,7 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 
 ## 🚀 Instalação no R36S
 
-**Instalador automático:** copie o [SH](https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE/main/INSTALAR_R36S_PORTS_BR_STORE.sh) para `ports/`, conecte o console à internet e execute pelo EmulationStation.
+**Instalador automático:** copie o instalador SH indicado na seção Downloads para `ports/`, conecte o console à internet e execute pelo EmulationStation.
 
 **Instalação manual:**
 

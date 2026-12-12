@@ -1,5 +1,7 @@
 # Publicação de atualizações — R36SPORTSBR STORE
 
+> **Regra vigente para os próximos lançamentos oficiais:** siga [AGENTS.md](../AGENTS.md). Os três links do README principal (ZIP completo, UPDATE e SH) são sincronizados por `tools/version.py bump` e conferidos por `tools/version.py check`. O ZIP completo também serve à OTA; não anunciar pacote OTA separado. O texto abaixo documenta o fluxo histórico inicial e não substitui essas regras atuais.
+
 **Repositório de desenvolvimento (privado):** `JammesPark/R36SPORTSBR-STORE-HUB`  
 **Repositório de distribuição (público):** https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES  
 **Feed de atualizações:** https://raw.githubusercontent.com/JammesPark/R36SPORTSBR-STORE-UPDATES/main/update.json
