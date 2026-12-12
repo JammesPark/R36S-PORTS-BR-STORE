@@ -11,9 +11,13 @@ with tempfile.TemporaryDirectory() as tmp:
     s=s.replace("/roms2/ports",str(root/"ports2")).replace("/roms/ports",str(ports))
     copy=root/"test-installer.sh";copy.write_text(s)
     subprocess.run(["sh","-n",str(copy)],check=True)
-    version="0.7.1-beta"
+    with zipfile.ZipFile(full) as z:
+        manifest=json.loads(z.read("update_manifest.json"))
+    version=manifest["version"]
+    expected_version=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).resolve().parents[1]/"tools/version.py"),"get"],text=True).strip()
+    assert version==expected_version and full.name==f"R36SPORTSBR_STORE_{version}.zip"
     url=f"https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v{version}/{full.name}"
-    feed={"version":version,"status":"published","package_url":url,"package_sha256":digest(full),"package_size":full.stat().st_size}
+    feed={"version":version,"status":"published","url":url,"sha256":digest(full),"size":full.stat().st_size,"full_url":url,"full_sha256":digest(full),"full_size":full.stat().st_size}
     (root/"feed.json").write_text(json.dumps(feed))
     fake=root/"curl"
     fake.write_text("""#!/usr/bin/env python3
@@ -40,8 +44,12 @@ else: sys.exit('Unexpected URL '+url)
     marker=app/"conf"/"keep";marker.write_text("preserve")
     before=digest(game)
     run();run(True)
+    # Older feeds used package_* aliases; continue accepting them.
+    legacy={"version":version,"status":"published","package_url":url,"package_sha256":digest(full),"package_size":full.stat().st_size}
+    (root/"feed.json").write_text(json.dumps(legacy))
+    run()
     assert marker.read_text()=="preserve" and digest(game)==before
-    feed["package_sha256"]="0"*64
+    feed["sha256"]="0"*64
     (root/"feed.json").write_text(json.dumps(feed))
     bad=subprocess.run(["sh",str(copy),"sd1","--lang=pt"],env=env,timeout=90)
     assert bad.returncode!=0 and digest(game)==before and marker.read_text()=="preserve"
