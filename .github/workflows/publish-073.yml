@@ -1,0 +1,77 @@
+name: R36S PORTS STORE 0.7.3 Oficial
+on:
+  push:
+    branches: [release/0.7.3]
+permissions:
+  contents: write
+concurrency: official-073
+jobs:
+  release:
+    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.head_commit.message == 'release: validar e publicar 0.7.3'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: e435dd3a2476b824c0039da246e97d23b4149253
+      BASE: 2dc3a9c4556be9f225b931ce6d1d2cb967b3e53f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Regressão de fila, runtimes e versão
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$SOURCE" HEAD -- src port README.md CHANGELOG.md INSTALAR_R36S_PORTS_BR_STORE.sh
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$BASE"
+          if gh release view v0.7.3 >/dev/null 2>&1; then exit 1; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.4 luajit unzip
+          python3 tools/version.py check
+          for f in src/main.lua src/core/downloads.lua src/core/runtimes.lua src/ui/overlay.lua src/ui/screens/downloads.lua src/threads/runtimes_thread.lua src/core/runtime_zip.lua src/core/runtime_transfer.lua src/config.lua; do luac5.4 -p "$f"; luajit -b "$f" /dev/null; done
+          bash tests/exp114.sh
+          bash tests/exp115.sh
+          lua5.4 tests/test_0615_download_queue.lua
+          luajit tests/test_0615_download_queue.lua
+      - name: Montar o pacote e testar instalação e restauração com o atualizador 0.7.2
+        run: |
+          set -euo pipefail
+          gh release download v0.7.2 --pattern 'R36S-PORTS-STORE-0.7.2.zip' --dir "$RUNNER_TEMP"
+          old="$RUNNER_TEMP/R36S-PORTS-STORE-0.7.2.zip"
+          python3 tools/release_073.py "$old" dist
+          sh -n dist/INSTALAR_R36S_PORTS_BR_STORE.sh
+          root="$RUNNER_TEMP/sd"
+          unzip -q "$old" -d "$root/ports"
+          app="$root/ports/r36sportsbrstore"
+          unzip -q "$app/game.love" -d "$RUNNER_TEMP/client"
+          mkdir -p "$app/tmp" "$app/conf"
+          echo preserved > "$app/conf/probe"
+          original=$(sha256sum "$app/game.love")
+          full="$PWD/dist/R36S-PORTS-STORE-0.7.3.zip"
+          lua5.4 tests/test_ota_worker.lua "$RUNNER_TEMP/client" "$root" "$full" "$(sha256sum "$full" | cut -d ' ' -f1)"
+          test "$original" = "$(sha256sum "$app/game.love")"
+          grep -qx preserved "$app/conf/probe"
+      - name: Fontes Aria2 e somas
+        run: |
+          set -euo pipefail
+          mkdir kit
+          cp -r tools/aria2 kit/recipe
+          cp port/r36sportsbrstore/licenses/ARIA2-*.txt port/r36sportsbrstore/bin/aria2c-arm64.sha256 kit/
+          curl -fsSL --retry 3 --proto '=https' https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.xz -o kit/aria2-1.37.0.tar.xz
+          echo '60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b  kit/aria2-1.37.0.tar.xz' | sha256sum -c -
+          tar czf dist/ARIA2_ARM64_SOURCE_KIT.tar.gz -C kit .
+          (cd dist && sha256sum *.zip *.sh *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Conferir os arquivos enviados e publicar a Release
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$BASE"
+          printf '%s\n\n' 'Pacotes completo, popular e runtimes individuais do PortMaster com leitura alternativa de ZIP, progresso em segundo plano, pausa e retomada.' 'Na 0.7.2 Oficial, pressione SELECT. Nas versões beta, faça backup e use o ZIP completo. O teste físico da 0.7.3 no ROCKNIX está pendente.' 'Baseado no R36S PORT HUB, por Lag do Lira.' > notes.md
+          gh release create v0.7.3 --target "$SOURCE" --draft --latest=false --title 'R36S PORTS STORE 0.7.3 Oficial' --notes-file notes.md dist/*
+          gh release download v0.7.3 --dir verify
+          (cd verify && sha256sum -c ../dist/SHA256SUMS.txt)
+          gh release edit v0.7.3 --draft=false --prerelease=false --latest
+          gh release download v0.7.3 --dir public
+          (cd public && sha256sum -c ../dist/SHA256SUMS.txt)
+          gh release view v0.7.3 --json isDraft,isPrerelease,tagName,assets --jq '{draft:.isDraft,pre:.isPrerelease,tag:.tagName,assets:[.assets[]|{name,size,digest}]}'
+          stat -c 'OTA_BYTES=%s' public/R36S-PORTS-STORE-0.7.3.zip
