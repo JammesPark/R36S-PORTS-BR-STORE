@@ -33,7 +33,7 @@ A geração de incrementais não habilita, por si só, atualizações remotas no
 
 ## Geradores de hardware, BIOS e artes — adaptados (0.0.7-beta)
 
-Os seis scripts recuperados foram adaptados, sem modificar as funções existentes na STORE. As cópias originais estão em `docs/preservacao/original/tools/` (Lag do Lira, GPL-3.0).
+Os seis scripts recuperados foram adaptados, sem modificar as funções existentes na STORE. As cópias originais foram preservadas em arquivo histórico separado (Lag do Lira, GPL-3.0); os scripts adaptados continuam disponíveis neste repositório.
 
 **Requisitos no computador:** Python 3.9+ (recomendado Python 3.11+), Pillow somente para as artes, arquivos DTB de projetos de firmware que você tenha obtido legitimamente. Os scripts não usam a rede e não clonam repositórios.
 
@@ -69,7 +69,7 @@ python3 tools/mkart.py --out build/generated-assets/art
 
 Saídas: `cover.png` (640×480) e `fanart.png` (1280×720), utilizando a logo existente em `r36sportsbrstore/logo.png`. Isso não altera o tema nem substitui imagens já aprovadas.
 
-Testes isolados, inclusive um DTB sintético e validação de destinos protegidos:
+Testes isolados, inclusive um DTB sintético e validação de destinos protegidos (execute em uma branch de release com a pasta `tests/` disponível):
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
@@ -77,5 +77,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 ## Ferramentas preservadas e não ativadas automaticamente
 
-- `docs/preservacao/publicar-desativado.sh`: manipula publicação/lançamentos e URLs do projeto original; exige redesenho seguro antes de usar no nosso repositório.
+- O publicador legado desativado foi arquivado com a documentação histórica; não faz parte do fluxo oficial vigente.
 - Os scripts adaptados de hardware/BIOS/artes são **ferramentas offline de desenvolvimento**: não executam automaticamente no console nem substituem arquivos da STORE. A aplicação continua com as bases já aprovadas.

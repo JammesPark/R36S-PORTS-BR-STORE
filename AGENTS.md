@@ -6,3 +6,5 @@
 - Antes de ativar OTA e promover a página principal, confirmar que a Release aprovada contém os três arquivos públicos com nomes, versão e integridade corretos. Não divulgar links que ainda não existem. Conferir novamente a página principal, a Release e o feed após publicar.
 - A partir da próxima versão oficial, não gerar `_OTA.zip` redundante: o feed `url` e `full_url` devem apontar para o mesmo ZIP completo, com o mesmo tamanho e SHA-256, e a versão interna do manifesto deve ser exatamente a anunciada pelo feed. Preservar segurança, backup, dados locais e compatibilidade. Manter o UPDATE manual e o kit de fontes Aria2.
 - Não alterar ROM STORE nem publicar versões Experimental no canal oficial. Preservar o crédito "Baseado no R36S PORT HUB, por Lag do Lira" e GPL-3.0.
+
+- A `main` pública não inclui a suíte de testes histórica. Antes de preparar uma nova branch de release, recuperar a suíte compatível do arquivo privado ou de uma branch de release anterior, atualizar os testes para o código da entrega e conferir todos os caminhos exigidos pelos workflows. Não dispensar testes nem modificar branches de releases já publicadas.

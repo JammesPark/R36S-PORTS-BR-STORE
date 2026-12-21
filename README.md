@@ -225,7 +225,6 @@ O aplicativo consulta o canal oficial de distribuição. Os pacotes publicados i
 ```text
 src/                 Código Lua/LÖVE, temas e recursos
 port/r36sportsbrstore/      Arquivos da instalação
-tests/                Testes automatizados
 tools/                Build e ferramentas auxiliares
 docs/                 Documentação e histórico
 .github/              GitHub Actions
@@ -235,6 +234,8 @@ port/r36sportsbrstore/licenses/  Licenças de terceiros
 Para gerar o pacote: `sh tools/build.sh`.
 
 Para verificar a consistência do versionamento: `python3 tools/version.py check`.
+
+A suíte de testes das versões publicadas permanece nas respectivas branches de release. O material histórico e as cópias de trabalho foram arquivados separadamente; a `main` concentra o código-fonte, a distribuição, os recursos e a documentação atuais.
 
 ---
 
