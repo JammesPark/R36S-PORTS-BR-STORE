@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.ref == 'refs/heads/release/0.7.4' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: publicar correção aprovada 0.7.4')
+    if: >-
+      github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.ref == 'refs/heads/release/0.7.4' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: publicar correção aprovada 0.7.4')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
