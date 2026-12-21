@@ -1,0 +1,94 @@
+name: Publicar R36S PORTS STORE 0.7.2
+on:
+  push:
+    branches: [release/0.7.2]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-072-official
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.ref == 'refs/heads/release/0.7.2' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: stage approved 0.7.2 archive')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OLD_MAIN: ae05449be09a2e375c61ed42df45100d7c1303b6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify staged archive and build release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$OLD_MAIN"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/release/0.7.2" --jq .object.sha)" = "$GITHUB_SHA"
+          if gh release view v0.7.2 >/dev/null 2>&1; then echo 'Release already exists; no overwrite'; exit 1; fi
+          mapfile -t parts < <(find .release-input -maxdepth 1 -type f -name 'part.*' | LC_ALL=C sort)
+          test "${#parts[@]}" -eq 47
+          cat "${parts[@]}" > "$RUNNER_TEMP/approved.zip"
+          echo '7bff1b6f58522c6742ac32022f5fa12baf6ad75f7ca21f2a539164944cadc921  '"$RUNNER_TEMP/approved.zip" | sha256sum -c -
+          python3 tools/prepare_release_072.py "$RUNNER_TEMP/approved.zip" "$RUNNER_TEMP/release"
+          python3 tools/version.py check
+          (cd "$RUNNER_TEMP/release" && sha256sum -c SHA256SUMS.txt)
+          bash -n INSTALAR_R36S_PORTS_BR_STORE.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lua5.3 unzip
+          LUA=lua5.3 python3 tests/validate_072_package.py "$RUNNER_TEMP/release/R36S-PORTS-STORE-0.7.2.zip"
+          # Check the exact tested inner LOVE application remained unchanged.
+          python3 - "$RUNNER_TEMP/approved.zip" "$RUNNER_TEMP/release/R36S-PORTS-STORE-0.7.2.zip" <<'PY'
+          import sys, zipfile, json, hashlib
+          with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2]) as b:
+              assert a.read('r36sportsbrstore/game.love') == b.read('r36sportsbrstore/game.love')
+              m=json.loads(b.read('update_manifest.json'))
+              assert m['distribution']=='official' and m['channel']=='official'
+              assert {n.split('/')[0] for n in b.namelist()}=={'r36sportsbrstore','R36S PORTS BR STORE.sh','update_manifest.json'}
+              for f in m['files']:
+                  assert hashlib.sha256(b.read(f['path'])).hexdigest()==f['sha256']
+          PY
+      - name: Commit verified complete source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rm -r .release-input
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'release: R36S PORTS STORE 0.7.2 official source'
+          git push origin HEAD:release/0.7.2
+          git rev-parse HEAD > "$RUNNER_TEMP/source-commit"
+      - name: Create and verify draft release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          {
+            printf 'R36S PORTS STORE 0.7.2 Oficial.\n\n'
+            printf 'Baseado no R36S PORT HUB, por Lag do Lira. Desenvolvedor James Park - Lukaz Alves.\n\n'
+            printf 'Use o ZIP completo para migrar de versões beta; faça backup antes. A OTA usa esse mesmo ZIP, sem chave. Migração de registros antigos e OTA ponta a ponta ainda requerem teste físico adicional.\n\nSHA-256:\n'
+            cat SHA256SUMS.txt
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create v0.7.2 --repo "$GH_REPO" --target "$(cat "$RUNNER_TEMP/source-commit")" --draft --latest=false --title 'R36S PORTS STORE 0.7.2 Oficial' --notes-file "$RUNNER_TEMP/notes.md" R36S-PORTS-STORE-0.7.2.zip R36S-PORTS-STORE-0.7.2-UPDATE.zip INSTALAR_R36S_PORTS_BR_STORE.sh
+          mkdir "$RUNNER_TEMP/verified"
+          gh release download v0.7.2 --repo "$GH_REPO" --dir "$RUNNER_TEMP/verified"
+          (cd "$RUNNER_TEMP/verified" && sha256sum -c "$RUNNER_TEMP/release/SHA256SUMS.txt")
+          test "$(gh release view v0.7.2 --repo "$GH_REPO" --json assets --jq '.assets | length')" = 3
+      - name: Publish release and promote source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$OLD_MAIN"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/release/0.7.2" --jq .object.sha)" = "$(cat "$RUNNER_TEMP/source-commit")"
+          gh release edit v0.7.2 --repo "$GH_REPO" --draft=false --prerelease=false --latest
+          mkdir "$RUNNER_TEMP/public"
+          for f in R36S-PORTS-STORE-0.7.2.zip R36S-PORTS-STORE-0.7.2-UPDATE.zip INSTALAR_R36S_PORTS_BR_STORE.sh; do
+            curl --fail --location --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 150 --proto '=https' "https://github.com/$GH_REPO/releases/download/v0.7.2/$f" -o "$RUNNER_TEMP/public/$f"
+          done
+          (cd "$RUNNER_TEMP/public" && sha256sum -c "$RUNNER_TEMP/release/SHA256SUMS.txt")
+          git push origin HEAD:main
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$(cat "$RUNNER_TEMP/source-commit")"
+          cat "$RUNNER_TEMP/release/update.json"
+          echo 'Official release verified; OTA feed awaiting coordinator activation.'
