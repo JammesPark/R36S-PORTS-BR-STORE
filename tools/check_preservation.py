@@ -17,6 +17,8 @@ def main():
     required = set(data["protected_existing_files"])
     required.update(data["restored_original_files"])
     required.update(data.get("additional_protected_files", []))
+    # Remocoes documentais autorizadas e registradas na auditoria.
+    required.difference_update(data.get("approved_removed_files", []))
     bad = sorted(p for p in required if not (ROOT / p).is_file())
     if bad:
         raise SystemExit("Arquivos protegidos ausentes:\n" + "\n".join(bad))

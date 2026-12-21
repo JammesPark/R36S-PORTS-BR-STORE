@@ -557,5 +557,13 @@
     "src/catalog/lira_catalog_original.json",
     "docs/preservacao/original/publicar.sh",
     "docs/preservacao/original/import-source.yml"
+  ],
+  "approved_removed_files": [
+    "docs/images/capa.png",
+    "docs/images/configuracoes.png",
+    "docs/images/loja.png",
+    "docs/images/loja_temas.png",
+    "docs/images/menu.png",
+    "docs/images/portmaster.png"
   ]
 }

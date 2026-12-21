@@ -252,3 +252,14 @@
 Os seis scripts de desenvolvimento que estavam recuperados em sua forma original receberam interfaces de execução atualizadas. Antes de alterá-los, suas versões completas foram arquivadas em `docs/preservacao/original/tools/`. Os geradores atualizados salvam resultados somente em pastas de desenvolvimento por padrão, sem modificar `game/` ou `r36sportsbrstore/`.
 
 São eles: `fdtparse.py`, `fdt2.py`, `fdt3.py`, `mkconsoledb.py`, `mkbiosdb.py` e `mkart.py`. As bases ativas, logos, capas, cores de tema e regras de SD1/SD2 não foram alteradas. Testes de geração são executados pelo GitHub Actions.
+
+## Limpeza autorizada das capturas antigas (2026-12-21)
+
+As seis capturas históricas do R36S PORT HUB listadas abaixo foram removidas da árvore atual da `main`, por solicitação do mantenedor. O registro da recuperação original continua preservado no histórico do Git; os créditos, a licença e os recursos do aplicativo permanecem intactos. A logo atual e as imagens em `docs/images/atual/` não foram alteradas.
+
+- `docs/images/capa.png`
+- `docs/images/configuracoes.png`
+- `docs/images/loja.png`
+- `docs/images/loja_temas.png`
+- `docs/images/menu.png`
+- `docs/images/portmaster.png`
