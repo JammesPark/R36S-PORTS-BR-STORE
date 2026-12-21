@@ -1,0 +1,204 @@
+--- main.lua
++++ main.lua
+@@ -651,6 +651,10 @@
+     App.toast(L("Pause ou cancele o download e aguarde o encerramento antes de sair."),"warn")
+     return
+   end
++  if Runtimes.busy() then
++    App.toast(L("Aguarde a operação atual terminar."), "warn")
++    return
++  end
+   -- operacao do PortMaster: nao sai no meio (gravacao com backup) nem a interrompe sem aviso
+   if PM.busy() then
+     App.toast(L("Aguarde a operação do PortMaster terminar (ou cancele-a em Gerenciar PortMaster)."), "warn")
+@@ -725,7 +729,7 @@
+   local cur = App.current()
+   if ShortcutGuard.protected_screen(cur) then return end -- keep confirmations and first-use flow visible
+   -- janelas que pedem uma resposta (dialogos, confirmacoes, exclusao, runtimes)
+-  if App.dialog or Uninstall.job or Runtimes.job then
++  if App.dialog or Uninstall.job or (Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel)) then
+     if from_start then App.toast(L("Responda a mensagem na tela antes de abrir os downloads."), "info") end
+     return
+   end
+@@ -842,7 +846,7 @@
+     Overlay.install_action(App, act)
+     return
+   end
+-  if Runtimes.job then
++  if Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel) then
+     Overlay.runtimes_action(App, act)
+     return
+   end
+@@ -1348,9 +1352,9 @@
+     local nxt = Downloads.pump(can_start_download)
+     if nxt and nxt.state == "error" then App.toast(L("Falha: ") .. nxt.name .. L(" - veja a Central de Downloads."), "error") end
+   end
+-  local rt_busy = Runtimes.job and not Runtimes.job.finished
+   Runtimes.update()
+-  if rt_busy and Runtimes.job and Runtimes.job.finished and not App.itest then
++  if Runtimes.job and Runtimes.job.confirm then Runtimes.job.background = false end
++  if Runtimes.job and Runtimes.job.finished and not App.itest and not App.dialog then
+     Overlay.on_runtimes_finished(App, Runtimes.job)
+   end
+   -- Gerenciador do PortMaster (confirmacoes aparecem em qualquer tela)
+@@ -1434,7 +1438,7 @@
+   end
+   -- paineis de progresso (instalar, runtimes, desinstalar): posicoes fixas
+   if Installer.job then T.with_base_fonts(Overlay.draw_install, App, Installer.job) end
+-  if Runtimes.job then T.with_base_fonts(Overlay.draw_runtimes, App, Runtimes.job) end
++  if Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel) then T.with_base_fonts(Overlay.draw_runtimes, App, Runtimes.job) end
+   if Uninstall.job then T.with_base_fonts(Overlay.draw_uninstall, App, Uninstall.job) end
+   pcall(function() require("ui.assistant").draw_corner() end)
+   if App.dialog then Overlay.draw_dialog(App, App.dialog) end
+@@ -1527,7 +1531,7 @@
+ love.keyreleased = Input.keyreleased
+ 
+ function love.quit()
+-  if es_theme_busy() then App.quitting=false;return true end
++  if es_theme_busy() or Runtimes.busy() then App.quitting=false;return true end
+   -- Keep SDL quit gestures out of tests, but allow the deliberate tool handoff.
+   if Installer.busy() then
+     App.quitting=false
+--- ui/overlay.lua
++++ ui/overlay.lua
+@@ -590,7 +590,7 @@
+ local RT_PHASE = { check = 1, download = 2, validate = 3, extract = 3, install = 4 }
+ 
+ function O.draw_runtimes(app, j)
+-  if j.finished then return end
++  if j.finished or (j.background and not j.confirm and not j.ask_cancel) then return end
+   dim_screen(0.7)
+   local w, h = 540, 268
+   local x, y = (T.W - w) / 2, (T.H - h) / 2 - 10
+@@ -654,9 +654,14 @@
+   G.text_fit(T.f.small, detail, x + 24, by + 50, w - 48, T.c.dim)
+ 
+   local hint = j.cancelling and L("Cancelando...") or L("Não desligue o console durante a atualização.")
+-  G.text(T.f.small, hint, x + 24, y + h - 30, j.cancelling and T.c.yellow or T.c.faint)
++  local can_background = j.phase == "download" and not j.confirm and not j.ask_cancel and not j.cancelling
++  G.text_fit(T.f.small, hint, x + 24, y + h - (can_background and 51 or 30), can_background and w - 48 or w - 140, j.cancelling and T.c.yellow or T.c.faint)
++  if can_background then
++    G.button_icon("y", x + 24, y + h - 32)
++    G.text_fit(T.f.small, L("Segundo plano"), x + 46, y + h - 30, w / 2 - 55, T.c.dim)
++  end
+   if not j.cancelling and j.phase ~= "install" then
+-    local lw = T.f.small:getWidth("Cancelar")
++    local lw = T.f.small:getWidth(L("Cancelar"))
+     local bx = x + w - 24 - lw - 22
+     G.button_icon("b", bx, y + h - 32)
+     G.text(T.f.small, L("Cancelar"), bx + 22, y + h - 30, T.c.dim)
+@@ -710,6 +715,12 @@
+     elseif act == "b" then j.ask_cancel = nil end
+     return
+   end
++  if act == "y" and j.phase == "download" and not j.cancelling then
++    j.background = true
++    j.was_background = true
++    app.toast(L("Download em segundo plano. Pressione START para acompanhar."), "info")
++    return
++  end
+   if act == "b" and not j.cancelling and j.phase ~= "install" then
+     j.ask_cancel, j.ask_cancel_sel = true, 2
+   end
+--- ui/screens/downloads.lua
++++ ui/screens/downloads.lua
+@@ -11,6 +11,7 @@
+ local G = require("ui.gfx")
+ local U = require("lib.util")
+ local Downloads = require("core.downloads")
++local Runtimes = require("core.runtimes")
+ local Catalog = require("core.catalog")
+ local Covers = require("core.covers")
+ local Icons = require("ui.icons")
+@@ -27,10 +28,30 @@
+ }
+ local STAGE_LABEL = { download = L("DOWNLOAD"), extract = L("EXTRAÇÃO"), install = L("INSTALAÇÃO") }
+ 
++local function display_list()
++  local j = Runtimes.job
++  if not j or not j.background or j.finished then return Downloads.list end
++  local list = {}
++  local phase = j.phase
++  local stage = phase == "install" and 3 or ((phase == "validate" or phase == "extract") and 2 or 1)
++  local stages = {}
++  for i,k in ipairs(Downloads.STAGES) do
++    stages[k] = {state=i<stage and "ok" or i==stage and "active" or "pending"}
++  end
++  -- This row reflects the live, independent PortMaster job, not a queue entry.
++  local name = j.selected_name or (j.mode == "popular" and L("Pacote popular") or L("Pacote completo"))
++  list[1] = {runtime=true, job=j, name=L("Runtimes").." • "..name,
++    op="PortMaster", section="tools", phase=phase,
++    state=stage==3 and "installing" or stage==2 and "extracting" or "downloading",
++    done=j.done or 0,total=j.total,speed=j.speed,eta=j.eta,stages=stages}
++  for _,e in ipairs(Downloads.list) do list[#list+1]=e end
++  return list
++end
++
+ function S:enter() self.sel, self.scroll = 1, 0 end
+ 
+ function S:clamp()
+-  local n = #Downloads.list
++  local n = #display_list()
+   self.sel = U.clamp(self.sel, 1, math.max(1, n))
+   if self.sel <= self.scroll then self.scroll = self.sel - 1 end
+   if self.sel > self.scroll + VISIBLE then self.scroll = self.sel - VISIBLE end
+@@ -44,6 +65,8 @@
+ 
+ --- linha de numeros reais da etapa atual / resultado final
+ local function detail_line(e)
++  if e.runtime and e.phase=="validate" then return L("Verificando o pacote") end
++  if e.runtime and e.phase=="extract" then return L("Validando runtimes (md5)") end
+   if e.state=="paused" then
+     return I18N.tr(e.error or "Parcial preservada").." • "..U.format_bytes(e.done or 0).." / "..U.format_bytes(e.total or 0)
+   end
+@@ -92,7 +115,7 @@
+     elseif s == "fail" then c, txt = T.c.red, L("FALHOU")
+     elseif s == "cancel" then c, txt = T.c.faint, L("PARADA")
+     else c, txt = T.c.faint, "—" end
+-    label = STAGE_LABEL[k]
++    label = e.runtime and k=="extract" and L("Validação") or STAGE_LABEL[k]
+     G.rect(sx, y, sw, 18, T.c.bg0, 4)
+     if s == "active" and st.pct then G.rect(sx, y, sw * st.pct / 100, 18, c, 4, 0.35) end
+     if s == "ok" then G.rect(sx, y, sw, 18, c, 4, 0.18) end
+@@ -103,12 +126,12 @@
+ end
+ 
+ function S:draw()
+-  local active = Downloads.active()
++  local active = Downloads.active() or (Runtimes.job and Runtimes.job.background and not Runtimes.job.finished)
+   local right = active and L("1 em andamento") or L("nada em andamento")
+   local w = Downloads.waiting_count()
+   if w > 0 then right = right .. string.format(L("  •  %d na fila"), w) end
+   G.header(L("Downloads em segundo plano"), right)
+-  local list = Downloads.list
++  local list = display_list()
+   if #list == 0 then
+     G.panel(12, LIST_Y + 4, T.W - 24, 380, { bg = T.c.bg1 })
+     G.text(T.f.pix16, L("NENHUM DOWNLOAD"), 12, LIST_Y + 150, T.c.dim, "center", T.W - 24)
+@@ -168,7 +191,9 @@
+   end
+   local sel = list[self.sel]
+   local hints = { { "dpad", L("Navegar") } }
+-  if sel and sel.state=="paused" then
++  if sel and sel.runtime then
++    hints[#hints+1]={"a",L("Ver progresso")}
++  elseif sel and sel.state=="paused" then
+     hints[#hints+1]={"a","Retomar"}
+     hints[#hints+1]={"y","Cancelar"}
+   elseif sel and sel.job and sel.record and sel.job.phase=="download" then
+@@ -185,12 +210,14 @@
+ end
+ 
+ function S:action(act)
+-  local list = Downloads.list
++  local list = display_list()
+   local n = #list
+   local e = list[self.sel]
+   if act == "up" and n > 0 then self.sel = math.max(1, self.sel - 1)
+   elseif act == "down" and n > 0 then self.sel = math.min(n, self.sel + 1)
+   elseif act == "b" then App.pop()
++  elseif e and e.runtime and (act=="a" or act=="y") then
++    if act=="a" then e.job.background=false end -- B na janela original cancela com confirmação
+   elseif act=="y" and e and e.job and e.ext then
+     if e.cancel_fn and (not e.can_cancel or e.can_cancel()) then
+       App.show_dialog({title=L("Cancelar download?"),kind="warn",body=e.name,sel=2,buttons={{label=L("CANCELAR"),fn=function() Downloads.cancel(e) end},{label=L("VOLTAR")}}})
