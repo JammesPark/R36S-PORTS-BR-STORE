@@ -3,7 +3,7 @@
 </p>
 <p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
 <p align="center">
-  <img alt="Versão oficial" src="https://img.shields.io/badge/Vers%C3%A3o-0.7.3-16a34a?style=for-the-badge">
+  <img alt="Versão oficial" src="https://img.shields.io/badge/Vers%C3%A3o-0.7.4-16a34a?style=for-the-badge">
   <img alt="Consoles testados: R36S e R36H" src="https://img.shields.io/badge/Consoles-R36S%20%7C%20R36H-0891b2?style=for-the-badge">
   <img alt="Sistemas de referência e em validação" src="https://img.shields.io/badge/Sistemas-ArkOS%20%7C%20ArchR%20%7C%20ROCKNIX%20%7C%20AmberELEC%20%7C%20PAN4%20%7C%20dArkOS-ffdc49?style=for-the-badge">
   <img alt="Resolução 640x480" src="https://img.shields.io/badge/Interface-640%C3%97480-ffdc49?style=for-the-badge">
@@ -28,12 +28,12 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status:** versão 0.7.3 Oficial
+**Status:** versão 0.7.4 Oficial
 
-Na 0.7.2 Oficial, use **SELECT** para atualizar. Durante o download de runtimes, **Y** envia a transferência para segundo plano. Abra a Central com **START**, use **Y** para pausar e **A** para retomar. A pausa fica disponível durante o download, antes da instalação.
+Use **SELECT** para atualizar. Durante o download de runtimes, **Y** envia a transferência para segundo plano. Abra a Central com **START** e pressione **A** para reabrir a janela de progresso. A fila de ports é independente. A 0.7.3 foi suspensa por regressão de downloads.
 
 > [!IMPORTANT]
-> As versões 0.7.1-beta e 0.7.2-beta permanecem suspensas. Para migrar, faça backup e use o ZIP completo 0.7.3. A recuperação de registros antigos exige confirmação dos cartões originais. A migração física e a OTA ponta a ponta ainda requerem validação adicional.
+> As versões 0.7.1-beta, 0.7.2-beta e 0.7.3 permanecem suspensas. Para migrar, faça backup e use o ZIP completo 0.7.4. A recuperação de registros antigos exige confirmação dos cartões originais. A migração física e a OTA ponta a ponta ainda requerem validação adicional.
 
 ---
 
@@ -47,7 +47,7 @@ Desenvolvida em Lua e LÖVE 11.5, com resolução lógica de 640×480, oferece t
 
 ## ⚠️ Aviso importante
 
-**Versão oficial 0.7.3.** A validação física desta atualização de runtimes ainda está pendente. Algumas funções e combinações de sistemas operacionais ainda precisam de validação adicional. Relatos de problemas, sugestões e contribuições da comunidade são bem-vindos.
+**Versão oficial 0.7.4.** Os testes físicos do pacote de correção foram aprovados; a OTA ponta a ponta permanece em validação. Algumas funções e combinações de sistemas operacionais ainda precisam de validação adicional. Relatos de problemas, sugestões e contribuições da comunidade são bem-vindos.
 
 Este é um projeto independente, feito pela comunidade. Não somos autores, proprietários ou representantes dos jogos, ports, temas e demais conteúdos de terceiros. A licença do aplicativo não autoriza automaticamente seu acesso ou redistribuição. Respeite os direitos autorais e utilize apenas arquivos para os quais tenha autorização.
 
@@ -60,13 +60,13 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 <!-- OFFICIAL_DOWNLOADS:BEGIN -->
 | Pacote | Download |
 | --- | --- |
-| 📦 Instalação completa 0.7.3 (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.3/R36S-PORTS-STORE-0.7.3.zip) |
-| 🔧 UPDATE manual 0.7.3 (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.3/R36S-PORTS-STORE-0.7.3-UPDATE.zip) |
-| 📄 Instalador SH 0.7.3 | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.3/INSTALAR_R36S_PORTS_BR_STORE.sh) |
+| 📦 Instalação completa 0.7.4 (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.4/R36S-PORTS-STORE-0.7.4.zip) |
+| 🔧 UPDATE manual 0.7.4 (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.4/R36S-PORTS-STORE-0.7.4-UPDATE.zip) |
+| 📄 Instalador SH 0.7.4 | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.4/INSTALAR_R36S_PORTS_BR_STORE.sh) |
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
 <!-- OFFICIAL_DOWNLOADS:END -->
 
-A OTA pública está habilitada no manifesto para a versão 0.7.3 e usa o mesmo ZIP completo da instalação, sem chave de testador. A primeira migração das versões beta deve ser manual. Os hashes SHA-256 dos três arquivos constam na [Release 0.7.3](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/tag/v0.7.3).
+A OTA pública está habilitada no manifesto para a versão 0.7.4 e usa o mesmo ZIP completo da instalação, sem chave de testador. A primeira migração das versões beta deve ser manual. Os hashes SHA-256 dos três arquivos constam na [Release 0.7.4](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/tag/v0.7.4).
 
 A execução física do instalador SH não foi confirmada nesta revisão; prefira o ZIP completo se houver dúvida.
 
@@ -81,7 +81,7 @@ A versão ativa do canal OTA é indicada no [manifesto oficial](https://github.c
 | <img src="docs/images/atual/surge-menu.png" width="320" alt="Tela inicial do Surge Edition"> | <img src="docs/images/atual/forcesith-menu.png" width="320" alt="Tela inicial do Force Nexus — Dark"> |
 | Surge Edition integrado; Rebel Edition é o padrão | Vermelho e preto, menu com atalhos |
 
-O Rebel Edition é o tema padrão da instalação 0.7.3. Surge Edition e Force Nexus — Light/Dark também estão integrados. As imagens acima são referências de temas; a interface pode variar conforme a versão.
+O Rebel Edition é o tema padrão da instalação 0.7.4. Surge Edition e Force Nexus — Light/Dark também estão integrados. As imagens acima são referências de temas; a interface pode variar conforme a versão.
 
 Temas adicionais podem ser consultados em **Configurações → Temas → Baixar novos temas**, conforme compatibilidade e disponibilidade do serviço. Veja [Temas](docs/TEMAS.md).
 
@@ -195,9 +195,9 @@ As funções específicas aparecem no rodapé da interface. O mapeamento pode va
 | **ArkOS** | Testes físicos na Experimental: downloads, instalação, desinstalação e troca de idioma. |
 | **ROCKNIX** | Testes físicos na Experimental: navegação, áudio e downloads; gerenciamento PortMaster requer validação adicional. |
 | **PAN4** | Testes parciais na Experimental; controles variam por aparelho. |
-| **EmuELEC** | Compatibilidade física da 0.7.3 não confirmada. |
+| **EmuELEC** | Compatibilidade física da 0.7.4 não confirmada. |
 
-Requisito de execução: runtime LÖVE 11.5. Os testes físicos dos modelos R36S e R36H não implicam aprovação de todos os firmwares ou de todas as versões. Os resultados da Experimental são referências de compatibilidade, não certificação física integral da 0.7.3 Oficial.
+Requisito de execução: runtime LÖVE 11.5. Os testes físicos dos modelos R36S e R36H não implicam aprovação de todos os firmwares ou de todas as versões. Os resultados da Experimental são referências de compatibilidade, não certificação física integral da 0.7.4 Oficial.
 
 Ao relatar problemas, informe modelo do aparelho, firmware, versão da loja, cartão de destino e logs. Não é garantida compatibilidade integral com todos os sistemas.
 

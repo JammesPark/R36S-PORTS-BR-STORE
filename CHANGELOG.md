@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## [0.7.4] - 2026-12-21
+
+- Corrige a regressão de downloads da 0.7.3 com a base estável 0.7.2. Runtimes em segundo plano com Y e progresso na Central; download de ports e runtimes independentes.
+
 ## [0.7.3] - 2026-12-21
 
 - Runtimes do PortMaster: leitura alternativa de ZIP no ROCKNIX, janela de progresso, segundo plano, pausa e retomada pela Central de Downloads, inclusive após reiniciar a loja. O Aria2 usa múltiplas conexões quando o pacote e a rede permitem. A loja verifica os arquivos antes da instalação.

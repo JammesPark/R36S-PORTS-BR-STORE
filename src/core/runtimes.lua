@@ -150,23 +150,6 @@ local function speed(j, now)
   end
 end
 
-function R.modal()
-  local j=R.job
-  return j and (not j.dl or j.confirm or j.ask_cancel or (j.dl.runtime and not j.background))
-end
-
-local function sync(j)
-  if not j.dl then return end
-  if j.finished and j.result=="error" and j.dl.runtime then
-    local n,size=require("core.runtime_transfer").saved(j.dl.runtime)
-    if n then j.result,j.done,j.total="paused",n,size end
-  end
-  local phase=j.phase
-  if phase=="validate" or phase=="check" then phase="verify" end
-  if phase~="download" then j.speed,j.eta=nil,nil end
-  require("core.downloads").ext_sync(j.dl,j,phase,j.result)
-end
-
 function R.update()
   local j = R.job
   if not j or j.finished then return end
@@ -174,7 +157,6 @@ function R.update()
   if err then
     U.log("thread de runtimes falhou:", err)
     j.finished, j.result, j.error = true, "error", R.error_text("internal")
-    sync(j)
     return
   end
   local m = j.out_ch:pop()
@@ -198,12 +180,9 @@ function R.update()
     elseif m.t == "error" then
       j.finished, j.result, j.error_code = true, "error", m.code
       j.error = R.error_text(m.code, m.detail)
-    elseif m.t=="paused" then
-      j.finished,j.result,j.done,j.total,j.error=true,"paused",m.done,m.total,m.detail
     elseif m.t == "cancelled" then
       j.finished, j.result = true, "cancelled"
     end
-    sync(j)
     m = j.out_ch:pop()
   end
 end

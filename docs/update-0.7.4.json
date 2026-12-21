@@ -1,0 +1,23 @@
+{
+  "channel": "official",
+  "status": "published",
+  "enabled": true,
+  "app_id": "r36sportsbrstore",
+  "version": "0.7.4",
+  "url": "https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.4/R36S-PORTS-STORE-0.7.4.zip",
+  "size": 24264018,
+  "sha256": "2b6358d2d52046a25dbfcf3fe2841914759babf05ce82af5a8a5a37abf03e94c",
+  "full_url": "https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.4/R36S-PORTS-STORE-0.7.4.zip",
+  "full_size": 24264018,
+  "full_sha256": "2b6358d2d52046a25dbfcf3fe2841914759babf05ce82af5a8a5a37abf03e94c",
+  "package_url": "https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.4/R36S-PORTS-STORE-0.7.4.zip",
+  "package_size": 24264018,
+  "package_sha256": "2b6358d2d52046a25dbfcf3fe2841914759babf05ce82af5a8a5a37abf03e94c",
+  "min_version": "0.7.2",
+  "notes": "Base 0.7.2 aprovada, runtimes em segundo plano e correção da regressão de downloads. Backup recomendado.",
+  "suspended_versions": [
+    "0.7.1-beta",
+    "0.7.2-beta",
+    "0.7.3"
+  ]
+}

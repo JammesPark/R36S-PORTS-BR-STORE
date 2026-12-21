@@ -457,12 +457,6 @@ function App.show_runtime_report(report)
 end
 
 function App.update_runtimes(mode,name)
-  if mode=="all" or mode=="individual" or mode=="popular" then
-    local ok,msg=require("core.runtime_transfer").enqueue(Downloads,mode,name)
-    if not ok then App.toast(msg,"warn")
-    elseif Downloads.active() or not can_start_download() then App.open_downloads() end
-    return
-  end
   if es_theme_busy() or Installer.busy() or Runtimes.busy() or PM.busy() or Uninstall.busy() or Update.busy() then App.toast(L("Aguarde a operação atual terminar."), "warn"); return end
   if not mode then
     local catalog=require("core.runtime_catalog").items()
@@ -653,8 +647,12 @@ end
 function App.quit(force)
   local pending = App.power_pending
   App.power_pending = nil
-  if Installer.busy() or (Runtimes.busy() and Runtimes.job.dl) then
+  if Installer.busy() then
     App.toast(L("Pause ou cancele o download e aguarde o encerramento antes de sair."),"warn")
+    return
+  end
+  if Runtimes.busy() then
+    App.toast(L("Aguarde a operação atual terminar."), "warn")
     return
   end
   -- operacao do PortMaster: nao sai no meio (gravacao com backup) nem a interrompe sem aviso
@@ -731,9 +729,7 @@ function App.open_downloads(from_start)
   local cur = App.current()
   if ShortcutGuard.protected_screen(cur) then return end -- keep confirmations and first-use flow visible
   -- janelas que pedem uma resposta (dialogos, confirmacoes, exclusao, runtimes)
-  local rt=Runtimes.job
-  if rt and rt.dl and not (App.dialog or rt.confirm or rt.ask_cancel) then rt.background=true end
-  if App.dialog or Uninstall.job or Runtimes.modal() then
+  if App.dialog or Uninstall.job or (Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel)) then
     if from_start then App.toast(L("Responda a mensagem na tela antes de abrir os downloads."), "info") end
     return
   end
@@ -850,7 +846,7 @@ local function on_action(act)
     Overlay.install_action(App, act)
     return
   end
-  if Runtimes.modal() then
+  if Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel) then
     Overlay.runtimes_action(App, act)
     return
   end
@@ -1353,12 +1349,12 @@ function love.update(dt)
     local screen=App.current()
     require("core.statistics").update(screen and screen.name=="details")
     if screen and screen.name=="menu" then require("core.esthemes").check_home() end
-    local nxt = not App.dialog and not es_theme_busy() and Downloads.pump(can_start_download)
+    local nxt = Downloads.pump(can_start_download)
     if nxt and nxt.state == "error" then App.toast(L("Falha: ") .. nxt.name .. L(" - veja a Central de Downloads."), "error") end
   end
-  local rt_busy = Runtimes.job and not Runtimes.job.finished
   Runtimes.update()
-  if rt_busy and Runtimes.job and Runtimes.job.finished and not App.itest then
+  if Runtimes.job and Runtimes.job.confirm then Runtimes.job.background = false end
+  if Runtimes.job and Runtimes.job.finished and not App.itest and not App.dialog then
     Overlay.on_runtimes_finished(App, Runtimes.job)
   end
   -- Gerenciador do PortMaster (confirmacoes aparecem em qualquer tela)
@@ -1442,7 +1438,7 @@ local function draw_scene()
   end
   -- paineis de progresso (instalar, runtimes, desinstalar): posicoes fixas
   if Installer.job then T.with_base_fonts(Overlay.draw_install, App, Installer.job) end
-  if Runtimes.modal() then T.with_base_fonts(Overlay.draw_runtimes, App, Runtimes.job) end
+  if Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel) then T.with_base_fonts(Overlay.draw_runtimes, App, Runtimes.job) end
   if Uninstall.job then T.with_base_fonts(Overlay.draw_uninstall, App, Uninstall.job) end
   pcall(function() require("ui.assistant").draw_corner() end)
   if App.dialog then Overlay.draw_dialog(App, App.dialog) end
@@ -1535,8 +1531,7 @@ love.keypressed = Input.keypressed
 love.keyreleased = Input.keyreleased
 
 function love.quit()
-  if Runtimes.busy() and Runtimes.job.dl then App.quitting=false;return true end
-  if es_theme_busy() then App.quitting=false;return true end
+  if es_theme_busy() or Runtimes.busy() then App.quitting=false;return true end
   -- Keep SDL quit gestures out of tests, but allow the deliberate tool handoff.
   if Installer.busy() then
     App.quitting=false

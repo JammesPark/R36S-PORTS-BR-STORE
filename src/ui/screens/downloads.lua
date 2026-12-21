@@ -11,6 +11,7 @@ local T = require("ui.theme")
 local G = require("ui.gfx")
 local U = require("lib.util")
 local Downloads = require("core.downloads")
+local Runtimes = require("core.runtimes")
 local Catalog = require("core.catalog")
 local Covers = require("core.covers")
 local Icons = require("ui.icons")
@@ -27,10 +28,30 @@ local STATE = {
 }
 local STAGE_LABEL = { download = L("DOWNLOAD"), extract = L("EXTRAÇÃO"), install = L("INSTALAÇÃO") }
 
+local function display_list()
+  local j = Runtimes.job
+  if not j or not j.background or j.finished then return Downloads.list end
+  local list = {}
+  local phase = j.phase
+  local stage = phase == "install" and 3 or ((phase == "validate" or phase == "extract") and 2 or 1)
+  local stages = {}
+  for i,k in ipairs(Downloads.STAGES) do
+    stages[k] = {state=i<stage and "ok" or i==stage and "active" or "pending"}
+  end
+  -- This row reflects the live, independent PortMaster job, not a queue entry.
+  local name = j.selected_name or (j.mode == "popular" and L("Pacote popular") or L("Pacote completo"))
+  list[1] = {runtime=true, job=j, name=L("Runtimes").." • "..name,
+    op="PortMaster", section="tools", phase=phase,
+    state=stage==3 and "installing" or stage==2 and "extracting" or "downloading",
+    done=j.done or 0,total=j.total,speed=j.speed,eta=j.eta,stages=stages}
+  for _,e in ipairs(Downloads.list) do list[#list+1]=e end
+  return list
+end
+
 function S:enter() self.sel, self.scroll = 1, 0 end
 
 function S:clamp()
-  local n = #Downloads.list
+  local n = #display_list()
   self.sel = U.clamp(self.sel, 1, math.max(1, n))
   if self.sel <= self.scroll then self.scroll = self.sel - 1 end
   if self.sel > self.scroll + VISIBLE then self.scroll = self.sel - VISIBLE end
@@ -44,6 +65,8 @@ local function port_of(e) return e.port or (e.pid and Catalog.by_id[e.pid]) end
 
 --- linha de numeros reais da etapa atual / resultado final
 local function detail_line(e)
+  if e.runtime and e.phase=="validate" then return L("Verificando o pacote") end
+  if e.runtime and e.phase=="extract" then return L("Validando runtimes (md5)") end
   if e.state=="paused" then
     return I18N.tr(e.error or "Parcial preservada").." • "..U.format_bytes(e.done or 0).." / "..U.format_bytes(e.total or 0)
   end
@@ -92,7 +115,7 @@ local function draw_stages(e, x, y, w)
     elseif s == "fail" then c, txt = T.c.red, L("FALHOU")
     elseif s == "cancel" then c, txt = T.c.faint, L("PARADA")
     else c, txt = T.c.faint, "—" end
-    label = STAGE_LABEL[k]
+    label = e.runtime and k=="extract" and L("Validação") or STAGE_LABEL[k]
     G.rect(sx, y, sw, 18, T.c.bg0, 4)
     if s == "active" and st.pct then G.rect(sx, y, sw * st.pct / 100, 18, c, 4, 0.35) end
     if s == "ok" then G.rect(sx, y, sw, 18, c, 4, 0.18) end
@@ -103,12 +126,12 @@ local function draw_stages(e, x, y, w)
 end
 
 function S:draw()
-  local active = Downloads.active()
+  local active = Downloads.active() or (Runtimes.job and Runtimes.job.background and not Runtimes.job.finished)
   local right = active and L("1 em andamento") or L("nada em andamento")
   local w = Downloads.waiting_count()
   if w > 0 then right = right .. string.format(L("  •  %d na fila"), w) end
   G.header(L("Downloads em segundo plano"), right)
-  local list = Downloads.list
+  local list = display_list()
   if #list == 0 then
     G.panel(12, LIST_Y + 4, T.W - 24, 380, { bg = T.c.bg1 })
     G.text(T.f.pix16, L("NENHUM DOWNLOAD"), 12, LIST_Y + 150, T.c.dim, "center", T.W - 24)
@@ -168,10 +191,12 @@ function S:draw()
   end
   local sel = list[self.sel]
   local hints = { { "dpad", L("Navegar") } }
-  if sel and sel.state=="paused" then
+  if sel and sel.runtime then
+    hints[#hints+1]={"a",L("Ver progresso")}
+  elseif sel and sel.state=="paused" then
     hints[#hints+1]={"a","Retomar"}
     hints[#hints+1]={"y","Cancelar"}
-  elseif sel and sel.job and (sel.record or sel.runtime) and sel.job.phase=="download" then
+  elseif sel and sel.job and sel.record and sel.job.phase=="download" then
     hints[#hints+1]={"y","Pausar"}
     hints[#hints+1]={"a","Progresso"}
   elseif sel and sel.job then
@@ -185,14 +210,14 @@ function S:draw()
 end
 
 function S:action(act)
-  local list = Downloads.list
+  local list = display_list()
   local n = #list
   local e = list[self.sel]
   if act == "up" and n > 0 then self.sel = math.max(1, self.sel - 1)
   elseif act == "down" and n > 0 then self.sel = math.min(n, self.sel + 1)
   elseif act == "b" then App.pop()
-  elseif act=="y" and e and e.job and e.runtime and e.job.phase=="download" then
-    Downloads.pause(e)
+  elseif e and e.runtime and (act=="a" or act=="y") then
+    if act=="a" then e.job.background=false end -- B na janela original cancela com confirmação
   elseif act=="y" and e and e.job and e.ext then
     if e.cancel_fn and (not e.can_cancel or e.can_cancel()) then
       App.show_dialog({title=L("Cancelar download?"),kind="warn",body=e.name,sel=2,buttons={{label=L("CANCELAR"),fn=function() Downloads.cancel(e) end},{label=L("VOLTAR")}}})
@@ -205,8 +230,6 @@ function S:action(act)
     App.show_dialog({title=L("Cancelar download?"),kind="warn",sel=2,
       body=L("Excluir apenas a transferência parcial de ")..e.name.."?",
       buttons={{label="EXCLUIR",fn=function() if Downloads.cancel(e)==false then App.toast(L("Aguarde a transferência encerrar"),"warn") end end},{label="VOLTAR"}}})
-  elseif act=="a" and e and e.job and e.runtime then
-    e.job.background=false
   elseif act == "a" and e and e.job and e.ext then
     -- operacao externa (Gerenciador do PortMaster ou BIOS): abre a tela dela
     App.push(e.opts and e.opts.screen or "pmmanager",e.pid and e.pid:match("^es%-theme:") and {download_key=e.pid:sub(10)} or nil)

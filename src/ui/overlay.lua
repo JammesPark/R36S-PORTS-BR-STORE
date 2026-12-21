@@ -590,8 +590,7 @@ local RT_STEPS = { L("Verificação"), L("Download"), L("Validação"), L("Insta
 local RT_PHASE = { check = 1, download = 2, validate = 3, extract = 3, install = 4 }
 
 function O.draw_runtimes(app, j)
-  if j.dl and j.phase=="download" and not j.confirm then return O.draw_install(app,j) end
-  if j.finished then return end
+  if j.finished or (j.background and not j.confirm and not j.ask_cancel) then return end
   dim_screen(0.7)
   local w, h = 540, 268
   local x, y = (T.W - w) / 2, (T.H - h) / 2 - 10
@@ -655,9 +654,14 @@ function O.draw_runtimes(app, j)
   G.text_fit(T.f.small, detail, x + 24, by + 50, w - 48, T.c.dim)
 
   local hint = j.cancelling and L("Cancelando...") or L("Não desligue o console durante a atualização.")
-  G.text(T.f.small, hint, x + 24, y + h - 30, j.cancelling and T.c.yellow or T.c.faint)
+  local can_background = j.phase == "download" and not j.confirm and not j.ask_cancel and not j.cancelling
+  G.text_fit(T.f.small, hint, x + 24, y + h - (can_background and 51 or 30), can_background and w - 48 or w - 140, j.cancelling and T.c.yellow or T.c.faint)
+  if can_background then
+    G.button_icon("y", x + 24, y + h - 32)
+    G.text_fit(T.f.small, L("Segundo plano"), x + 46, y + h - 30, w / 2 - 55, T.c.dim)
+  end
   if not j.cancelling and j.phase ~= "install" then
-    local lw = T.f.small:getWidth("Cancelar")
+    local lw = T.f.small:getWidth(L("Cancelar"))
     local bx = x + w - 24 - lw - 22
     G.button_icon("b", bx, y + h - 32)
     G.text(T.f.small, L("Cancelar"), bx + 22, y + h - 30, T.c.dim)
@@ -711,9 +715,10 @@ function O.runtimes_action(app, act)
     elseif act == "b" then j.ask_cancel = nil end
     return
   end
-  if act=="y" and j.dl and j.phase=="download" and not j.cancelling then
-    j.background=true
-    app.toast(L("Download em segundo plano. Pressione START para acompanhar."),"info")
+  if act == "y" and j.phase == "download" and not j.cancelling then
+    j.background = true
+    j.was_background = true
+    app.toast(L("Download em segundo plano. Pressione START para acompanhar."), "info")
     return
   end
   if act == "b" and not j.cancelling and j.phase ~= "install" then
@@ -722,12 +727,6 @@ function O.runtimes_action(app, act)
 end
 
 function O.on_runtimes_finished(app, j)
-  if j.result=="paused" then
-    Runtimes.clear()
-    app.update_free_space()
-    app.toast(j.error or L("Download pausado • A na Central para retomar"),"info")
-    return
-  end
   app.update_free_space()
   -- runtimes mudaram: a compatibilidade dos ports e refeita na proxima consulta
   pcall(function() require("core.compat").invalidate() end)

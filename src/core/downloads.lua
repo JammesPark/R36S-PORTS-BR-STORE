@@ -68,7 +68,6 @@ function D.load()
   if D.loaded then return end
   D.loaded = true
   Partial.load(D)
-  require("core.runtime_transfer").restore(D)
   local ok, text = pcall(love.filesystem.read, FILE)
   if not (ok and text) then return end
   local d = json.decode(text)
@@ -137,7 +136,7 @@ function D.enqueue_external(info, start)
   local pos=1
   for i,o in ipairs(D.list) do if o.state=="waiting" or o.job then pos=i+1 end end
   table.insert(D.list,pos,e)
-  return true,nil,e
+  return true,nil
 end
 
 --- Inicia o proximo da fila quando nada mais estiver ocupando o console.
@@ -232,7 +231,6 @@ function D.on_finished(j)
   if j.result=="paused" then
     e.state,e.error,e.done,e.phase="paused",j.error,j.done,"download"
     e.total=j.total or e.dl_total
-    if e.runtime then e.dl_t0,e.dl_t1=nil,nil end
     e.stages.download={state="active",pct=D.percent(e)}
     return
   end
@@ -294,14 +292,13 @@ end
 --- Cancela: tira da fila (aguardando) ou interrompe o download ativo
 function D.pause(e)
   local j=e.job
-  if (e.record or e.runtime) and j and not j.finished and not j.cancelling and j.phase=="download" and not j.pausing then
+  if e.record and j and not j.finished and not j.cancelling and j.phase=="download" and not j.pausing then
     j.pausing=true
     j.in_ch:push({t="pause"})
   end
 end
 function D.resume(e)
   if e.state~="paused" or e.job then return end
-  if e.runtime then e.start_fn=e.restart_runtime end
   local ok,msg=Partial.check(e)
   if not ok then e.error=msg;return false,msg end
   e.state,e.error,e.started,e.dl_t0,e.dl_t1="waiting",nil,nil,nil,nil
@@ -310,7 +307,6 @@ function D.resume(e)
 end
 function D.cancel(e)
   if e.state == "waiting" or e.state=="paused" then
-    if e.runtime and not e.drop_runtime() then return false end
     if not e.ext and not Partial.drop(e) then return false end
     e.start_fn=nil
     e.state = "cancelled"
@@ -366,7 +362,7 @@ function D.ext_progress(e, phase, done, total, speed, eta)
   e.phase = (phase == "download" or phase == "verify" or phase == "extract") and phase or "install"
   e.done, e.total = done or 0, total
   if phase == "backup" or phase == "validate" or phase == "verify" then e.total = nil end
-  if (phase == "download" or phase == "apply" or phase=="install" or phase=="extract") and total and total > 0 then
+  if (phase == "download" or phase == "apply") and total and total > 0 then
     st.pct = math.floor(U.clamp((done or 0) / total, 0, 1) * 100)
   end
   if phase == "download" and total and total > 0 then e.dl_total = total end
@@ -377,9 +373,7 @@ end
 
 function D.ext_sync(e, j, phase, result)
   if not e or not e.job then return end
-  if j.finished and result=="paused" then
-    D.on_finished({download_entry=e,result=result,error=j.error,done=j.done,total=j.total})
-  elseif j.finished then
+  if j.finished then
     D.ext_finish(e,result or "error",j.error)
   else
     D.ext_progress(e,phase or j.phase,j.done,j.total,j.speed,j.eta)

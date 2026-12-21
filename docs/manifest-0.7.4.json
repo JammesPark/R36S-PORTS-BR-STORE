@@ -1,0 +1,223 @@
+{
+  "format": 1,
+  "app_id": "r36sportsbrstore",
+  "install_dir": "r36sportsbrstore",
+  "channel": "official",
+  "phase": 3,
+  "ota_enabled": true,
+  "distribution": "official",
+  "upstream_commit": "7eb58520187d8d6bc992b80d05e617829d167e10",
+  "name": "R36S PORTS STORE",
+  "type": "full",
+  "version": "0.7.4",
+  "version_label": "0.7.4",
+  "date": "2026-12-21",
+  "description": "0.7.4: base estável 0.7.2, runtimes em segundo plano com Y e acompanhamento na Central. Corrige regressão de downloads da 0.7.3.",
+  "files": [
+    {
+      "path": "R36S PORTS BR STORE.sh",
+      "size": 27568,
+      "sha256": "5370d372017ccd9051cba08d9ad725d3fce7f557b310a88135bbc154998f39a3"
+    },
+    {
+      "path": "r36sportsbrstore/LEIA-ME-FASE1.txt",
+      "size": 627,
+      "sha256": "f04d79a87697f68a91c6f7a064327e8e589ef962891e5aee557223ca42e93c8c"
+    },
+    {
+      "path": "r36sportsbrstore/PHASE1.txt",
+      "size": 138,
+      "sha256": "543eaca99b401d24a2235de103eb26f83c2d6ffa44cf85b68870307094f31042"
+    },
+    {
+      "path": "r36sportsbrstore/bin/7zzs",
+      "size": 3121928,
+      "sha256": "2f9b4ffcdc83eedb737a95bbdb04ab7f4805f8ad92aaef32ccc6b2bf32883209"
+    },
+    {
+      "path": "r36sportsbrstore/bin/aria2c-arm64",
+      "size": 8218368,
+      "sha256": "092208d490b641d92fa37ea05381306080d77f3107f09eb6145ac3ce4e1a232c"
+    },
+    {
+      "path": "r36sportsbrstore/bin/aria2c-arm64.sha256",
+      "size": 79,
+      "sha256": "79f3d856c3401a299fdc5198842b9634b39333008178cfb25c91e3404bfafcd2"
+    },
+    {
+      "path": "r36sportsbrstore/bin/es_theme_apply.sh",
+      "size": 4231,
+      "sha256": "53f31afc82b886a727d4f53032536dbfdf0001c3f8c53cf5a6ab5fcaf3ec6089"
+    },
+    {
+      "path": "r36sportsbrstore/bin/fetch.sh",
+      "size": 18624,
+      "sha256": "6d50a02ff1807c40069795bf13282b23703cae7ed0dfdd4ceeec13271dec3528"
+    },
+    {
+      "path": "r36sportsbrstore/bin/firmware_ids.tsv",
+      "size": 619,
+      "sha256": "0f5bf38eee2ee79837573a29614fbecd8d00583d2669813ef0ef98cc41217b47"
+    },
+    {
+      "path": "r36sportsbrstore/bin/log_privacy.awk",
+      "size": 1679,
+      "sha256": "45326d5d2054540b5685f158f9a538fdad2feed30fa0f793c28319c53eb47932"
+    },
+    {
+      "path": "r36sportsbrstore/bin/preflight.sh",
+      "size": 1526,
+      "sha256": "243542489a4a1193aec0b0fbc48247e5aefcd007d5e340f79d394feb392bc80d"
+    },
+    {
+      "path": "r36sportsbrstore/bin/session-arm64",
+      "size": 1008,
+      "sha256": "799668bcb8444c6dd2d9a293a757819d16377e0dcf5f3a5f0c5e8269fd32b22e"
+    },
+    {
+      "path": "r36sportsbrstore/bin/target_handoff.sh",
+      "size": 3962,
+      "sha256": "242dcd5b8a6d4005991683de690105184aa7b583cb42dbdc751a6a008705ace5"
+    },
+    {
+      "path": "r36sportsbrstore/cover.png",
+      "size": 180133,
+      "sha256": "132f9da61d96be3c703fa14aa3f30345d6995c629942aa077684e5c7e930458a"
+    },
+    {
+      "path": "r36sportsbrstore/fanart.png",
+      "size": 178852,
+      "sha256": "a5b99ffd4731c4c431b4d160cbe4615cd15bb2cb0412028e5fefc9641c76279b"
+    },
+    {
+      "path": "r36sportsbrstore/game.love",
+      "size": 18520943,
+      "sha256": "21837c17cc91032f3ad6cd652acd730f71d624de8c08139cc171ea30ed2859df"
+    },
+    {
+      "path": "r36sportsbrstore/gameinfo.xml",
+      "size": 545,
+      "sha256": "979179c21f69228088f280d7f22a75c343fc819667124fdcc96b879d184e793b"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/7-Zip-License.txt",
+      "size": 6029,
+      "sha256": "1790374e5352329cedb46ee3808930a88e9ca2f08b82b10fcf5cf605d2c301b1"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/ARIA2-BUILD.txt",
+      "size": 6006,
+      "sha256": "66c59b9b83146f74fe4f28ecf59abaf911b719f56231ecb77d4f0cb22d919d7c"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/ARIA2-COPYING.txt",
+      "size": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/LICENSE.Inter.txt",
+      "size": 6267,
+      "sha256": "781ffde332be9bdb6ccc527e6ccd6d6a586f3960c2d598b5580b8c7d1ae53d66"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/LICENSE.R36S-PORT-HUB.txt",
+      "size": 2845,
+      "sha256": "622204d49e45722d061ea30d39bed571972f1b730fb7d2f4c6dbe2c20e2e0dd9"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/LICENSE.love2d.txt",
+      "size": 72878,
+      "sha256": "781f3b7254c9a5b721b88c2ff2f61bdb0de5868117f9eb74a394f28ae04caab9"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/LICENSE.luaqrcode.md",
+      "size": 1542,
+      "sha256": "589ed758767cd7bad07510a9bcae16a1b482c022845db1b8dca2838ff33af378"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/OFL-AtkinsonHyperlegible.txt",
+      "size": 4352,
+      "sha256": "f32d22b3908fcad2c86a74000614ec22e6a7f66ea7e867e616026a27aebdc143"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/OFL-Barlow.txt",
+      "size": 4377,
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/OFL-ChakraPetch.txt",
+      "size": 4396,
+      "sha256": "13831d02389d917d22fcfa6c79f98f8acbf61d230add0e73a4d4dc5f3bfb9e56"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/OFL-Kanit.txt",
+      "size": 4383,
+      "sha256": "eb998cc5a685b240cdb46a0b5747e70334c8c57bbd7b1f6b044d75719358df67"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/OFL-PressStart2P.txt",
+      "size": 4413,
+      "sha256": "705960c3281a5765ecc0b59bd4ed7ca59eed165748076bc2fc3e8fdbfeb944b0"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/OFL-TitilliumWeb.txt",
+      "size": 4523,
+      "sha256": "c0562e066174197902a4a10606673d189f067970ef89c6013943b9cf182aadbc"
+    },
+    {
+      "path": "r36sportsbrstore/licenses/UFL-Ubuntu.txt",
+      "size": 4673,
+      "sha256": "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002"
+    },
+    {
+      "path": "r36sportsbrstore/logo.png",
+      "size": 12243,
+      "sha256": "517a68d5f84f91b82f890ad9d8ed884ebcaf130cb978751eb6abe7941f0ddb21"
+    },
+    {
+      "path": "r36sportsbrstore/runtime-files.sha256",
+      "size": 3431,
+      "sha256": "4175de7a309c1d39ae843fd7437058e0f81a2507b18eb9694e8a8afb4c93dae0"
+    },
+    {
+      "path": "r36sportsbrstore/tools/R36S_Analog_Tester.sh",
+      "size": 1918,
+      "sha256": "e61641ed27454f5e2e9f57947d4b5751d01e638eb75f8b125662ccc922238100"
+    },
+    {
+      "path": "r36sportsbrstore/tools/converter_gravacao.html",
+      "size": 7829,
+      "sha256": "b8a97d19fc2a2a5f608bc59ae7c2fd479d1733b794f785929e38f35ad58d93fc"
+    },
+    {
+      "path": "r36sportsbrstore/tools/r36s_analog_tester/LEIA-ME.txt",
+      "size": 2620,
+      "sha256": "0626794e1ccc410584389f29dcb593433957f2e28a9f874591b5a9e6323494af"
+    },
+    {
+      "path": "r36sportsbrstore/tools/r36s_analog_tester/fonte_menu.bin",
+      "size": 47808,
+      "sha256": "1a2112ebf7ab85d10c624bb079b5d0344a4385616019a695f18c823dc08d4694"
+    },
+    {
+      "path": "r36sportsbrstore/tools/r36s_analog_tester/logo_menu.bin",
+      "size": 56427,
+      "sha256": "94310f8f6d075732145c53192af56d27e563d092ee22fb784e2029f673f04428"
+    },
+    {
+      "path": "r36sportsbrstore/tools/r36s_analog_tester/r36s_analog_tester.py",
+      "size": 65864,
+      "sha256": "caae5c6c1adc8ccd121221f6c913dbf951c9321497e99f87ba6b29f83f4987ff"
+    },
+    {
+      "path": "r36sportsbrstore/tools/r36s_analog_tester/ui_imagens.bin",
+      "size": 228752,
+      "sha256": "989581ead0cab9a2b020a2486746fc96890dff93bf538ce401392c59bac3337a"
+    }
+  ],
+  "revision": 2,
+  "min_version": "0.7.2",
+  "base_source_commit": "37e8e58e82664f07a6b7ae4c69fce475fe7d6aab",
+  "base_sha256": "c00efd5f4955a976809400a1b7167937e35f1a981b3d0b001fcf3e04dc9dab9f",
+  "source_commit": "95cc4103fe3ce1ec9aeeaedbf291abeae721f074"
+}
