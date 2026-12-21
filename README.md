@@ -61,7 +61,7 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 | 📦 Instalação completa 0.7.2 (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2/R36S-PORTS-STORE-0.7.2.zip) |
 | 🔧 UPDATE manual 0.7.2 (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2/R36S-PORTS-STORE-0.7.2-UPDATE.zip) |
 | 📄 Instalador SH 0.7.2 | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2/INSTALAR_R36S_PORTS_BR_STORE.sh) |
-| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
+| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
 <!-- OFFICIAL_DOWNLOADS:END -->
 
 A OTA pública usa o mesmo ZIP completo da instalação, sem chave de testador. O primeiro salto das versões beta deve ser manual.
