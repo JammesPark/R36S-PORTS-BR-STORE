@@ -32,13 +32,13 @@ local ROW_X, ROW_W = 12, 616
 local PANEL_W = 236
 
 local SHORTCUTS = {
-  { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+  { id = "library", label = L("Biblioteca"), icon = "library" },
   { id = "store", label = L("Conteúdo"), icon = "set_store" },
-  { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
+  { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
   { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
   { id = "categories", label = L("Categorias"), icon = "set_grid" },
   { id = "downloads", label = L("Downloads"), icon = "set_downloads" },
-  { id = "settings", label = L("Configurações"), icon = "ferramentas_de_sistema" },
+  { id = "settings", label = L("Configurações"), icon = "settings" },
   { id = "about", label = L("Sobre"), icon = "set_about" },
 }
 
@@ -48,15 +48,15 @@ local function panel_items()
     list[#list + 1] = { id = "update", label = L("Atualizar o hub agora"), icon = "set_updates", hot = true }
   end
   local base = {
-    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+    { id = "library", label = L("Biblioteca de jogos"), icon = "library" },
     { id = "store", label = L("Central de Conteúdo"), icon = "set_store" },
     { id = "categories", label = L("Categorias"), icon = "set_grid" },
-    { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
+    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
     { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
     { id = "downloads", label = L("Central de Downloads"), icon = "set_downloads" },
     { id = "news", label = L("Novidades"), icon = "news" },
     { id = "themes", label = L("Temas"), icon = "set_appearance" },
-    { id = "settings", label = L("Configurações"), icon = "ferramentas_de_sistema" },
+    { id = "settings", label = L("Configurações"), icon = "settings" },
     { id = "about", label = L("Sobre o Projeto"), icon = "set_about" },
     { id = "exit", label = C.OS_MODE and L("Energia") or L("Sair"), icon = "set_exit" },
   }
@@ -133,6 +133,9 @@ local function ensure(self)
     self.dash_dirty = true
   end
   if self.dash_dirty or not self.d_recent then refresh(self) end
+  -- biblioteca: procura os jogos uma vez em segundo plano (contador do atalho)
+  local Lib = require("core.library")
+  if not Lib.scanned and Lib.state == "idle" and Lib.cfg_path() then Lib.scan() end
 end
 
 --- item mostrado na area de destaque: o cartao escolhido nas fileiras,
@@ -167,10 +170,8 @@ local function draw_header(S, self)
   G.rect(0, HEAD_H, T.W, 1, T.c.line)
   G.rect(0, HEAD_H, 180, 1, T.c.accent, 0, 0.9)
   G.rect(180, HEAD_H, 90, 1, T.c.accent2, 0, 0.6)
-  local lw = G.logo(12, 1, "header")
-  local title_x = math.max(190, 12 + lw + 30)
-  G.text(T.f.pix8, C.OS_MODE and "R36 HUB OS" or "NEON GRID", title_x, 9, T.c.accent)
-  G.text(T.f.pix8, C.VERSION, title_x, 22, T.c.faint)
+  local lw = G.logo(12, 3, "header")
+  G.text(T.f.pix8, C.VERSION, 12 + lw + 10, 22, T.c.faint)
   -- direita: hora, data, bateria, Wi-Fi
   local Clock = require("core.clock")
   local clock = Clock.time()
@@ -187,7 +188,7 @@ local function draw_header(S, self)
   local wx = dx - 12 - bw - 26
   S.wifi_icon(wx, 10, wc, off)
   -- aviso de versao nova (faixa deslizante), entre o nome e o Wi-Fi
-  self:draw_update_notice(wx - 10, title_x + T.f.pix8:getWidth(C.VERSION) + 14, 9)
+  self:draw_update_notice(wx - 10, 12 + lw + 10 + T.f.pix8:getWidth(C.VERSION) + 14, 9)
 end
 
 local function draw_hero(S, self)
@@ -196,7 +197,7 @@ local function draw_hero(S, self)
   G.panel(x, y, w, h, { bg = T.c.bg1 })
   if on then glow_frame(x, y, w, h, T.c.accent, 8) end
   local p, kind = hero_item(self)
-  local label = kind == "card" and L("SELECIONADO") or L("EM DESTAQUE")
+  local label = kind == "card" and L("SELECIONADO") or L("Adicionados recentes")
   G.text(T.f.pix8, label, x + 14, y + 10, kind == "card" and T.c.accent2 or T.c.accent)
   local n = self.featured and #self.featured or 0
   if kind == "featured" and n > 1 then
@@ -204,7 +205,7 @@ local function draw_hero(S, self)
     G.text(T.f.pix8, s, x + w - 14 - T.f.pix8:getWidth(s), y + 10, T.c.faint)
   end
   if not p then
-    G.text(T.f.body, L("Nenhum destaque no catálogo."), x, y + h / 2 - 8, T.c.dim, "center", w)
+    G.text(T.f.body, L("Sem adições recentes"), x, y + h / 2 - 8, T.c.dim, "center", w)
     return
   end
   -- troca de destaque: entra com fade curto (leve)
@@ -275,6 +276,9 @@ local function draw_tiles(self)
     local extra
     if it.id == "favorites" then extra = tostring(Favorites.count())
     elseif it.id == "installed" then extra = tostring(require("core.scan").count)
+    elseif it.id == "library" then
+      local Lib = require("core.library")
+      extra = Lib.scanned and tostring(Lib.total_games()) or nil
     elseif it.id == "downloads" then
       local n = require("core.downloads").waiting_count()
       extra = n > 0 and tostring(n) or nil

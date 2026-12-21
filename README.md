@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/images/logo_oficial.webp" alt="R36S PORTS BR STORE — identidade da loja" width="340">
+  <img src="docs/images/logo_oficial.webp" alt="R36S PORTS STORE — identidade da loja" width="340">
 </p>
 <p align="center"><strong>Sua central de ports para o R36S</strong><br>Jogos, PortMaster, downloads e ferramentas diretamente no console.</p>
 <p align="center">
-  <img alt="Distribuição suspensa" src="https://img.shields.io/badge/Distribui%C3%A7%C3%A3o-SUSPENSA-b91c1c?style=for-the-badge">
+  <img alt="Versão oficial" src="https://img.shields.io/badge/Vers%C3%A3o-0.7.2-16a34a?style=for-the-badge">
   <img alt="Consoles testados: R36S e R36H" src="https://img.shields.io/badge/Consoles-R36S%20%7C%20R36H-0891b2?style=for-the-badge">
   <img alt="Sistemas de referência e em validação" src="https://img.shields.io/badge/Sistemas-dArkOSRE%20%7C%20dArkOS%20%7C%20dArkOSen%20%7C%20ArkOS%20%7C%20ArchR%20%7C%20AmberELEC-ffdc49?style=for-the-badge">
   <img alt="Resolução 640x480" src="https://img.shields.io/badge/Interface-640%C3%97480-ffdc49?style=for-the-badge">
@@ -28,16 +28,16 @@
   <a href="docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-dc2626?style=flat-square"></a>
 </p>
 
-**Status: distribuição suspensa — 0.7.1-beta e 0.7.2-beta.**
+**Status:** versão 0.7.2 Oficial
 
-> [!WARNING]
-> Não instale nem atualize para essas versões. Há relatos de falhas de downloads e instalação, além de um relato de console que não inicializa (causa ainda não confirmada). Faça backup antes de qualquer recuperação. Não haverá downgrade automático. A distribuição será retomada após validação de estabilidade.
+> [!IMPORTANT]
+> As versões 0.7.1-beta e 0.7.2-beta permanecem suspensas. Para migrar, faça backup e use o ZIP completo 0.7.2. A recuperação de registros antigos exige confirmação dos cartões originais. A migração física e a OTA ponta a ponta ainda requerem validação adicional.
 
 ---
 
 ## 💡 Sobre o projeto
 
-A **R36S PORTS BR STORE** é um aplicativo independente desenvolvido para os consoles portáteis R36S e R36H. Reúne catálogo de ports, busca, favoritos, downloads, instalação em SD1 ou SD2, gerenciamento de jogos instalados e ferramentas do sistema em uma interface navegável pelos controles físicos do console.
+A **R36S PORTS STORE** é um aplicativo independente desenvolvido para os consoles portáteis R36S e R36H. Reúne catálogo de ports, busca, favoritos, downloads, instalação em SD1 ou SD2, gerenciamento de jogos instalados e ferramentas do sistema em uma interface navegável pelos controles físicos do console.
 
 Desenvolvida em Lua e LÖVE 11.5, com resolução lógica de 640×480, oferece temas e quatro idiomas. O projeto tem origem no R36S PORT HUB, de Lag do Lira, e mantém sua própria identidade, catálogo e canal de distribuição.
 
@@ -56,12 +56,17 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 ## ⬇️ Downloads
 
 <!-- OFFICIAL_DOWNLOADS:BEGIN -->
-**Downloads oficiais temporariamente suspensos.** Os links de ZIP completo, UPDATE e SH foram retirados desta página até a conclusão da investigação.
+| Pacote | Download |
+| --- | --- |
+| 📦 Instalação completa 0.7.2 (com OTA) | [Baixar ZIP](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2/R36S-PORTS-STORE-0.7.2.zip) |
+| 🔧 UPDATE manual 0.7.2 (arquivos da loja) | [Baixar UPDATE.zip](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2/R36S-PORTS-STORE-0.7.2-UPDATE.zip) |
+| 📄 Instalador SH 0.7.2 | [Baixar SH](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v0.7.2/INSTALAR_R36S_PORTS_BR_STORE.sh) |
+| 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases) |
 <!-- OFFICIAL_DOWNLOADS:END -->
 
-O canal OTA está suspenso. Não execute o instalador SH nem aplique pacotes dessas versões durante a investigação.
+A OTA pública usa o mesmo ZIP completo da instalação, sem chave de testador. O primeiro salto das versões beta deve ser manual.
 
-A execução física do instalador SH não foi confirmada nesta revisão.
+A execução física do instalador SH não foi confirmada nesta revisão; prefira o ZIP completo se houver dúvida.
 
 A versão ativa do canal OTA é indicada no [manifesto oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json).
 
@@ -72,7 +77,7 @@ A versão ativa do canal OTA é indicada no [manifesto oficial](https://github.c
 | Surge Edition | Force Nexus — Dark |
 |:---:|:---:|
 | <img src="docs/images/atual/surge-menu.png" width="320" alt="Tela inicial do Surge Edition"> | <img src="docs/images/atual/forcesith-menu.png" width="320" alt="Tela inicial do Force Nexus — Dark"> |
-| Tema padrão integrado: grafite e verde elétrico, menu em blocos | Vermelho e preto, menu com atalhos |
+| Surge Edition integrado; Rebel Edition é o padrão | Vermelho e preto, menu com atalhos |
 
 A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**, conforme a versão instalada.
 
@@ -88,7 +93,7 @@ A interface permite personalização e instalação de temas opcionais pelo menu
 | 💾 | **SD1/SD2** | Escolha do cartão de destino e identificação de armazenamento. |
 | ⬇️ | **Downloads** | Fila, acompanhamento de progresso e instalação. |
 | 📊 | **Ranking e novidades** | Telas de descoberta e ranking, conforme dados disponíveis. |
-| 👍 | **Avaliações** | Avaliação de ports, com registro local na versão documentada. |
+| 👍 | **Avaliações** | Avaliação por 0–5 estrelas, sincronizada com o ranking e contagens online. |
 | 🧩 | **PortMaster** | Gerenciamento e consulta de runtimes e componentes. |
 | 🎨 | **Temas** | Personalização da interface e seleção de temas. |
 | ⚙️ | **Configurações** | Preferências de interface, catálogo, áudio e sistema. |
@@ -121,7 +126,7 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 
 ## 🚀 Instalação no R36S
 
-**Procedimento temporariamente suspenso.** As instruções abaixo são mantidas apenas como referência; não execute enquanto a distribuição estiver bloqueada.
+**Faça backup antes da instalação.** Preserve os dados do console.
 
 **Instalador automático:** copie o instalador SH indicado na seção Downloads para `ports/`, conecte o console à internet e execute pelo EmulationStation.
 
@@ -134,10 +139,11 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
    ```text
    ports/
    ├── R36S PORTS BR STORE.sh
+   ├── update_manifest.json
    └── r36sportsbrstore/
    ```
 
-4. Reinicie o EmulationStation, se necessário, e execute **R36S PORTS BR STORE** na seção Ports.
+4. Reinicie o EmulationStation, se necessário, e execute **R36S PORTS STORE** na seção Ports.
 5. Conecte o console à internet para sincronizar o catálogo.
 
 **Requisito:** runtime LÖVE 11.5 do PortMaster. A instalação utiliza uma pasta própria e não substitui o projeto-base. Para migrar de versões antigas, use o pacote completo com backup.
@@ -244,4 +250,4 @@ Baseado no **R36S PORT HUB, por [Lag do Lira](https://youtube.com/@lagdolira)**.
 
 Código sob GNU GPL-3.0, conforme [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) e avisos de terceiros. A licença do aplicativo não concede direitos sobre jogos, ports, capas ou outros conteúdos de terceiros. Utilize somente arquivos para os quais tenha direito de acesso, download e distribuição.
 
-<p align="center"><strong>R36S PORTS BR STORE</strong><br>Desenvolvimento colaborativo para a comunidade retrô.</p>
+<p align="center"><strong>R36S PORTS STORE</strong><br>Desenvolvimento colaborativo para a comunidade retrô.</p>

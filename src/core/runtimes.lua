@@ -10,12 +10,14 @@ local R = { job = nil, seq = 0 }
 local ERRORS = {
   no_pm = L("PortMaster não encontrado no console.\nInstale o PortMaster antes de atualizar os runtimes."),
   no_write = L("Sem permissão para gravar em: %s"),
+  storage_unconfirmed = L("Destino físico dos runtimes não confirmado (%s). Nenhum novo runtime será gravado. Consulte o log."),
+  recovery_required = L("O destino mudou ou a restauração falhou. Preserve o backup em %s e consulte o log antes de tentar novamente."),
   missing_tool = L("Ferramenta do sistema ausente: %s"),
   no_internet = L("Sem conexão com a internet. Verifique o Wi-Fi e tente de novo."),
   index_missing = L("O índice de runtimes não foi encontrado no servidor."),
   bad_index = L("O índice de runtimes recebido é inválido."),
   no_space = L("Espaço insuficiente no cartão SD."),
-  net_error = L("A conexão caiu durante o download. Tente de novo (o download continua de onde parou)."),
+  net_error = L("A conexão caiu durante o download. Verifique o Wi-Fi e tente novamente."),
   size_mismatch = L("Download incompleto: o tamanho do pacote não confere."),
   not_zip = L("O arquivo baixado não é um ZIP válido."),
   bad_zip = L("O pacote de runtimes está corrompido."),
@@ -24,7 +26,6 @@ local ERRORS = {
   nothing_in_zip = L("O pacote não contém os runtimes que precisam ser atualizados."),
   checksum = L("Arquivo corrompido no pacote (md5 não confere): %s"),
   install_failed = L("Falha ao instalar %s. O backup foi restaurado; os runtimes antigos continuam funcionando."),
-  restore_pending = L("Falha ao restaurar os runtimes. O backup foi preservado para recuperação."),
   internal = L("Erro interno na atualização dos runtimes."),
 }
 
@@ -43,6 +44,46 @@ end
 
 function R.busy() return R.job ~= nil and not R.job.finished end
 
+-- Inventário local: nunca inicia worker, rede, instalação ou gravação.
+function R.inventory()
+  local pm = require("core.environment").pm_paths()[1]
+  local available, present = false, {}
+  if pm then
+    local dir = pm .. "/libs"
+    local q = U.shq(dir)
+    local listing = U.capture("if test -d "..q.." && test -r "..q.." && test -x "..q.."; then ls -1A "..q.." 2>/dev/null && printf '\n/__LIST_OK__/\n'; elif test -d "..U.shq(pm).." && test -r "..U.shq(pm).." && test -x "..U.shq(pm).." && ! test -e "..q.." && ! test -L "..q.."; then printf '/__LIST_OK__/\n'; fi") or ""
+    for n in listing:gmatch("[^\r\n]+") do
+      if n == "/__LIST_OK__/" then available = true else present[n] = true end
+    end
+  end
+  local rows, counts = {}, {installed=0,missing=0,invalid=0,unknown=0}
+  for _,item in ipairs(require("core.runtime_catalog").items()) do
+    if item.mode == "individual" then
+      local state = "unknown"
+      if available then
+        if not present[item.name] then state = "missing"
+        else
+          local path = pm.."/libs/"..item.name
+          -- Reject special files and symlinks; do not open FIFOs or devices.
+          if U.exec_ok("test -f "..U.shq(path).." && ! test -L "..U.shq(path)) then
+            local f = io.open(path,"rb")
+            if f then
+              local head = f:read(4)
+              local size = f:seek("end")
+              f:close()
+              state = head=="hsqs" and size and size>=96 and "installed" or "invalid"
+            end
+          else state="invalid" end
+        end
+      end
+      item.state=state
+      counts[state]=counts[state]+1
+      rows[#rows+1]=item
+    end
+  end
+  return rows,counts,pm
+end
+
 --- URL do pacote: runtimes_url.txt (opcional) > config.lua
 local function urls()
   local zip, index = C.RUNTIMES_ZIP_URL, C.RUNTIMES_INDEX_URL
@@ -57,38 +98,46 @@ local function urls()
   return zip, index
 end
 
-local function start(entry)
+local function start_operation(mode,name)
   if R.busy() then return false, L("A atualização dos runtimes já está em andamento.") end
   R.seq = R.seq + 1
-  local zip, index = urls()
+  mode=mode or "all"
+  local zip,index=urls()
+  local filename=C.RUNTIMES_ZIP_NAME
+  local auto=C.RUNTIMES_AUTO_LATEST and not U.read_file(C.APP_DIR .. "/runtimes_url.txt")
+  if mode~="all" and mode~="recover" and mode~="verify" then
+    local selected=require("core.runtime_catalog").resolve(mode,name)
+    if not selected then return false,L("Operação não disponível.") end
+    zip,index,filename,auto=selected.url,selected.index,selected.name,false
+  end
   local j = {
-    phase = "check", label = "", done = 0, total = nil, speed = 0, eta = nil, samples = {},
+    mode=mode, selected_name=name, phase = "check", label = "", done = 0, total = nil, speed = 0, eta = nil, samples = {},
     finished = false, result = nil, confirm = nil,
     out = "hub_rt_out_" .. R.seq, inn = "hub_rt_in_" .. R.seq,
   }
   j.out_ch = love.thread.getChannel(j.out)
   j.in_ch = love.thread.getChannel(j.inn)
   j.out_ch:clear(); j.in_ch:clear()
-  local dirs = {}
-  for _, d in ipairs(C.PORTMASTER_DIRS) do if d and d ~= "" then dirs[#dirs + 1] = d end end
+  local dirs = require("core.environment").pm_paths()
   j.thread = love.thread.newThread("threads/runtimes_thread.lua")
   j.thread:start({ lang = require("lib.i18n").lang,
     out_channel = j.out, in_channel = j.inn,
-    zip_url = zip, index_url = index, zip_name = C.RUNTIMES_ZIP_NAME, arch = C.RUNTIMES_ARCH,
-    auto_latest = C.RUNTIMES_AUTO_LATEST, api_url = C.RUNTIMES_API_URL or "",
-    pm_dirs = dirs, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, download_engine=require("core.prefs").get("download_engine") or "auto", margin = C.SPACE_MARGIN,
+    zip_url = zip, index_url = index, zip_name = filename, arch = C.RUNTIMES_ARCH, mode=mode, individual=mode=="individual" and name or nil,
+    auto_latest = auto, api_url = C.RUNTIMES_API_URL or "",
+    pm_dirs = dirs, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN,
   })
-  j.dl=entry
-  j.background=true
   R.job = j
   U.log("atualizacao de runtimes iniciada:", zip)
   return true
 end
 
-function R.start()
-  local D=require("core.downloads")
-  return D.enqueue_external({pid="portmaster-runtimes",name="PortMaster / Runtimes",section="runtimes",op=L("Atualizar runtimes"),
-    opts={screen="pmmanager",runtimes=true},cancel=R.cancel,can_cancel=function() return R.busy() and R.job.phase~="install" end},start)
+function R.start(mode,name)
+  local ok,result,err=pcall(start_operation,mode,name)
+  if not ok then
+    U.log("runtimes: falha ao iniciar",tostring(result))
+    return false,L("Não foi possível iniciar a verificação dos runtimes. Consulte o log.")
+  end
+  return result,err
 end
 
 local function speed(j, now)
@@ -101,7 +150,7 @@ local function speed(j, now)
   end
 end
 
-local function update_job()
+function R.update()
   local j = R.job
   if not j or j.finished then return end
   local err = j.thread:getError()
@@ -134,18 +183,7 @@ local function update_job()
     elseif m.t == "cancelled" then
       j.finished, j.result = true, "cancelled"
     end
-    if j.dl and (m.t=="phase" or m.t=="progress") then
-      require("core.downloads").ext_progress(j.dl,j.phase=="validate" and "verify" or j.phase,j.done,j.total,j.phase=="download" and j.speed or nil,j.phase=="download" and j.eta or nil)
-    end
     m = j.out_ch:pop()
-  end
-end
-
-function R.update()
-  update_job()
-  local j=R.job
-  if j and j.dl and j.finished then
-    require("core.downloads").ext_sync(j.dl,j,j.phase=="validate" and "verify" or j.phase,j.result)
   end
 end
 
@@ -167,26 +205,15 @@ function R.clear() if R.job and R.job.finished then R.job = nil end end
 
 --- Pasta do PortMaster que sera usada (para mostrar nas Configuracoes)
 function R.detect_pm()
-  local best, score = nil, 0
-  for _, d in ipairs(C.PORTMASTER_DIRS) do
-    if d and d ~= "" and d ~= "/PortMaster" then
-      local s = 0
-      if U.exec_ok("test -f " .. U.shq(d .. "/control.txt")) then s = s + 2 end
-      if U.exec_ok("test -d " .. U.shq(d .. "/libs")) then s = s + 1 end
-      if s > score then best, score = d, s end
-    end
-  end
-  return best
+  return require("core.environment").pm_paths()[1]
 end
 
---- Na abertura: conclui com seguranca uma atualizacao interrompida (ex.: bateria)
---- Arquivo que ficou so no backup volta para libs; temporarios sao apagados.
+-- Read-only pending-transaction detection. The worker performs explicit recovery.
 function R.recover()
   local pm=R.detect_pm()
-  if not pm then return end
-  local ok=require("core.runtime_recovery").recover(pm.."/libs",U)
-  if not ok then U.log("runtimes: recuperacao pendente; backups preservados") end
-  return ok
+  if not pm then return false end
+  local p=require("core.environment").runtime_storage(pm)
+  if not p then return false end
+  return U.exec_ok("test -e "..U.shq(p.."/libs/.porthub_rt_recovery").." -o -e "..U.shq(p.."/libs/.porthub_staging"))
 end
-
 return R

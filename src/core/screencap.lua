@@ -1,5 +1,5 @@
 -- =============================================================================
---  Captura da interface do R36SPORTSBR STORE (somente a tela do hub)
+--  Captura da interface do R36S PORTS STORE (somente a tela do hub)
 --
 --  O hub desenha tudo numa imagem interna de 640x480 (canvas). Enquanto a
 --  transmissao ou a gravacao estiverem ligadas, uma copia desse canvas e lida

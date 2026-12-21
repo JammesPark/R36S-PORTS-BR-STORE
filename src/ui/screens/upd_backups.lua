@@ -64,7 +64,7 @@ end
 
 local function restore(self, b)
   App.show_dialog({ title = L("Restaurar este backup?"), kind = "warn",
-    body = L("O R36SPORTSBR STORE volta para a versão ") .. tostring(b.from_label or b.from) .. L(" (") .. #(b.files or {})
+    body = L("O R36S PORTS STORE volta para a versão ") .. tostring(b.from_label or b.from) .. L(" (") .. #(b.files or {})
       .. L(" arquivo(s) devolvidos, ") .. #(b.added or {}) .. L(" arquivo(s) novos removidos).")
       .. L("\n\nAntes, o estado atual também vai para um backup. Configurações, ports e gravações não são alterados."),
     buttons = { { label = L("RESTAURAR"), fn = function()
@@ -73,8 +73,8 @@ local function restore(self, b)
         if j.state == "done" then
           App.show_dialog({ title = L("Backup restaurado"), kind = "ok",
             body = L("A versão ") .. tostring(b.from_label or b.from) .. L(" foi restaurada. Reinicie o app para usá-la."),
-            buttons = { { label = L("REINICIAR O APP"), fn = function() Manager.restart_app() end } },
-            cancel = function() Manager.restart_app() end })
+            buttons = { { label = L("REINICIAR O APP"), fn = function() require("ui.screens.updmgr").restart_app() end } },
+            cancel = function() require("ui.screens.updmgr").restart_app() end })
         else
           App.show_dialog({ title = L("Não foi possível restaurar"), kind = "error", body = Manager.message(j.error_code, j.detail) })
         end

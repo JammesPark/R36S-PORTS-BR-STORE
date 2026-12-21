@@ -1,15 +1,14 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <gameList>
   <game>
     <path>./R36S PORTS BR STORE.sh</path>
-    <name>R36S PORTS BR STORE</name>
-    <desc>Central de ports e ferramentas para o R36S: instale jogos e utilitários, transfira arquivos por FTP, gerencie o Wi-Fi, personalize temas e verifique o console.</desc>
+    <name>R36S PORTS STORE</name>
+    <desc>Central de ports e utilitários para o R36S.</desc>
     <image>./r36sportsbrstore/cover.png</image>
     <thumbnail>./r36sportsbrstore/cover.png</thumbnail>
     <marquee>./r36sportsbrstore/logo.png</marquee>
     <fanart>./r36sportsbrstore/fanart.png</fanart>
-    <releasedate>20261030T000000</releasedate>
-    <developer>R36SPORTSBR STORE</developer>
+    <developer>James Park - Lukaz Alves</developer>
     <publisher>Comunidade R36S</publisher>
     <genre>Other</genre>
   </game>

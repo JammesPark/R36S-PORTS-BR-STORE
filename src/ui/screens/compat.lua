@@ -73,6 +73,27 @@ function S:build()
   kv(L("Runtimes instalados"), #e.runtime_list > 0 and (#e.runtime_list .. ": " .. table.concat(e.runtime_list, ", ")) or L("nenhum"))
   kv(L("Pasta de ports"), e.ports_dir)
   add("")
+  add(L("CAMINHOS DETECTADOS (SOMENTE LEITURA)"), "accent2")
+  local ok_env, env = pcall(function() return require("core.environment").inspect() end)
+  if ok_env and env then
+    for _, dst in ipairs(env.targets) do
+      kv(dst.slot or L("Volume"), dst.data)
+      if dst.split then kv(L("Scripts"), dst.scripts) end
+      kv(L("Gravação"), dst.writable and L("disponível") or L("não disponível"))
+    end
+    for _, pm in ipairs(env.portmaster) do
+      kv("PortMaster", pm.path)
+      if pm.libs then kv("libs", pm.libs) end
+      if pm.runtimes then kv("runtimes", pm.runtimes) end
+      if pm.love then kv("LÖVE 11.5", pm.love) end
+    end
+    for _, lib in ipairs(env.libraries) do kv(L("Bibliotecas"), lib) end
+    for _, warning in ipairs(env.warnings) do add(warning, "yellow", 1) end
+    if #env.targets==0 then add(L("Nenhum destino confirmado."), "yellow", 1) end
+  else
+    add(L("Diagnóstico de caminhos indisponível."), "yellow", 1)
+  end
+  add("")
 
   if not r then
     add(L("Ferramenta integrada ao hub: não depende de requisitos externos."), "dim")

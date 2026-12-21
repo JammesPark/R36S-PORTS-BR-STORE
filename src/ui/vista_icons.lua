@@ -41,6 +41,22 @@ local function controller()
  r(6,8,2,7,"#354A59");r(3.5,10.5,7,2,"#354A59")
  o(17,9,1.7,"#E65F39");o(20,12,1.7,"#7BBE42");o(14,12,1.7,"#329FDA");o(17,15,1.7,"#E6BD3D")
 end
-local map={store=folder,library=controller,cats=tiles,categories=tiles,mine=disk,installed=disk,download=down,downloads=down,settings=gear,about=info,exit=exit,search=search,update=down,games=controller,tools=gear,storage=disk,system=disk,console=disk,network=disk,wifi=disk,theme=tiles,themes=tiles,appearance=tiles,language=info,clock=info,battery=disk,folder=folder,files=folder,star=star,set_favorites=star,news=news,orb=orb}
-function M.draw(id,x,y,col,scale)lg.push();lg.translate(x,y);lg.scale(scale or 1);(map[id] or map[(id or ""):gsub("^set_","")] or folder)();lg.pop();lg.setLineWidth(1);return true end
+local map={store=bag,library=books,cats=tiles,categories=tiles,mine=disk,installed=disk,download=down,downloads=down,settings=gear,about=info,exit=exit,search=search,update=nil,games=controller,tools=nil,system=nil,console=nil,network=nil,wifi=nil,theme=tiles,themes=tiles,appearance=tiles,language=nil,clock=nil,battery=nil,folder=folder,files=folder,star=star,set_favorites=star,news=news,orb=orb}
+function M.draw(id,x,y,col,scale)
+ if id=="themes" then id="esthemes" end
+ local sym=require("ui.symbols")
+ if id=="pm" then require("ui.central_icons").draw("pm",x,y,24*(scale or 1),col);return true end
+ if sym.has(id) and not map[id] then
+   local size=math.floor((scale or 1)*24+.5)
+   x,y=math.floor(x+.5),math.floor(y+.5)
+   lg.push("all")
+   local col=T.parse_hex("#1865A1")
+   lg.setColor(col);lg.rectangle("fill",x,y,size,size,size*.21)
+   lg.setColor(1,1,1,.14);lg.rectangle("fill",x+1,y+1,size-2,size*.43,size*.17)
+   sym.draw(id,x+size*.1,y+size*.1,{1,1,1,1},size/30)
+   lg.pop();return true
+ end
+ local fn=map[id] or map[(id or ""):gsub("^set_","")]
+ if not fn then return false end
+ lg.push("all");lg.translate(x,y);lg.scale(scale or 1);fn();lg.pop();return true end
 return M

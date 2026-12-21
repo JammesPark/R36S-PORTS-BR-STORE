@@ -39,8 +39,6 @@ local function roots()
     end
   end
   add(parent(C.PORTS_DIR), L("Cartão SD (") .. parent(C.PORTS_DIR) .. ")")
-  local d=require("core.portstorage").get("sd1")
-  if d and d.readable then add(d.root, L("Cartão SD (")..d.root..")") end
   add("/roms", L("Cartão 1 (/roms)"))
   add("/roms2", L("Cartão 2 (/roms2)"))
   return list
@@ -67,19 +65,13 @@ end
 local function protected(path, rs)
   for _, r in ipairs(rs) do if path == r.path then return true end end
   local dir, name = parent(path), basename(path):lower()
-  local Paths=require("core.ports_paths")
-  if Paths.token(path) or (Paths.token(dir) and C.PROTECTED_NAMES[name]) then return true end
+  if dir == C.PORTS_DIR and C.PROTECTED_NAMES[name] then return true end
   if path == C.APP_DIR or path:sub(1, #C.APP_DIR + 1) == C.APP_DIR .. "/" then return true end
   -- arquivo sendo usado por uma extracao/instalacao em andamento
   local Inst = require("core.installer")
   local j = Inst.job
   local lf = j and not j.finished and j.opts and j.opts.local_file
-  if lf then
-    if lf == path or lf:sub(1, #path + 1) == path .. "/" then return true end
-    for _, member in ipairs(require("core.archives").parts(path)) do
-      if lf == member then return true end
-    end
-  end
+  if lf and (lf == path or lf:sub(1, #path + 1) == path .. "/") then return true end
   return false
 end
 
@@ -262,18 +254,8 @@ function S:extract(it)
   App.install(p, { local_file = it.path, delete_source = false, ask_delete = true, mode = "extract", dest_dir = self.path })
 end
 
-local function port_destination(path)
-  local Storage=require("core.portstorage")
-  for _,card in ipairs({"sd1","sd2"}) do
-    local d=Storage.get(card)
-    if d and d.available and path:sub(1,#d.root+1)==d.root.."/" then return d.path end
-  end
-  return Storage.path("sd1")
-end
-
 function S:install_port(it)
   it = first_part_item(it)
-  local dest = port_destination(it.path)
   local nparts = require("core.archives").count(it.path)
   local p = { id = "file:" .. it.path, slug = U.slug("file_" .. it.name), name = it.name, size = it.size,
     download_url = "", install_check = {}, version = "" }
@@ -282,10 +264,10 @@ function S:install_port(it)
     kind = "info",
     body = it.name .. "  (" .. U.format_bytes(it.size) .. ")"
       .. (nparts > 1 and string.format(require("lib.i18n").tr(L("\nArquivo em %d partes: todas serão usadas, como no PC.")), nparts) or "")
-      .. "\n\n" .. L("INSTALAR COMO PORT: instala em ") .. dest .. L(" com as verificações da loja (script .sh, sem pastas duplicadas).\n\n")
-      .. L("Após a instalação bem-sucedida, o arquivo compactado será excluído."),
+      .. "\n\n" .. L("INSTALAR COMO PORT: escolha o cartão de destino com as verificações da loja.\n\n")
+      .. L("No destino alternativo, o arquivo compactado será mantido. No modo convencional, será excluído após a instalação bem-sucedida."),
     buttons = {
-      { label = L("INSTALAR"), fn = function() App.install(p, { local_file = it.path, delete_source = true, dest_dir = dest, mode = "port" }) end },
+      { label = L("INSTALAR"), fn = function() App.install_local_port(p, { local_file = it.path, delete_source = true, mode = "port" }) end },
       { label = L("CANCELAR") },
     },
   })
@@ -300,15 +282,12 @@ end
 --- instala uma pasta ja extraida como port: copia o conteudo para a pasta de ports
 --- (nunca sobrescreve; itens protegidos sao recusados)
 function S:install_dir(it)
-  local dest=port_destination(it.path)
-  local valid,info=require("core.portstorage").validate(dest)
-  if not valid or not info.readable then App.toast(L("Cartão indisponível"),"warn");return end
   local list = {}
   local conflicts = {}
   for name in (U.capture("ls -1A " .. U.shq(it.path) .. " 2>/dev/null") or ""):gmatch("[^\n]+") do
     list[#list + 1] = name
     if C.PROTECTED_NAMES[name:lower()] then conflicts[#conflicts + 1] = name .. L(" (protegido)")
-    elseif U.exists(dest .. "/" .. name) then conflicts[#conflicts + 1] = name .. L(" (já existe)") end
+    elseif U.exists(C.PORTS_DIR .. "/" .. name) then conflicts[#conflicts + 1] = name .. L(" (já existe)") end
   end
   if #conflicts > 0 then
     App.show_dialog({ title = L("Não é possível instalar"), kind = "error",
@@ -319,12 +298,10 @@ function S:install_dir(it)
   local shown = {}
   for i, n in ipairs(list) do if i > 6 then shown[#shown + 1] = string.format(L("… e mais %d itens"), #list - 6); break end shown[#shown + 1] = "• " .. n end
   App.show_dialog({ title = L("Instalar como port?"), kind = "info",
-    body = it.name .. L("\n\nSerá copiado para ") .. dest .. ":\n" .. table.concat(shown, "\n")
+    body = it.name .. L("\n\nSerá copiado para ") .. C.PORTS_DIR .. ":\n" .. table.concat(shown, "\n")
       .. L("\n\nNada existente é sobrescrito. A pasta original continua onde está."),
     buttons = { { label = L("INSTALAR"), fn = function()
-      local ok,now=require("core.portstorage").validate(dest)
-      if not ok or not now.readable or now.device~=info.device or now.real~=info.real then App.toast(L("Cartão indisponível"),"warn");return end
-      self:run_op({ op = "install_dir", src = it.path, dest = dest, items = list }, it.name)
+      self:run_op({ op = "install_dir", src = it.path, dest = C.PORTS_DIR, items = list }, it.name)
     end }, { label = L("CANCELAR") } }, sel = 1 })
 end
 
@@ -347,13 +324,9 @@ function S:ask_delete(it)
   if protected(it.path, self.roots) then
     App.toast(L("Este item é protegido e não pode ser excluído."), "warn"); return
   end
-  local members = (not it.dir and it.arc) and require("core.archives").parts(it.path) or nil
   local body = it.name .. (it.dir and L("  [pasta]") or ("  (" .. U.format_bytes(it.size or 0) .. ")")) .. "\n\n"
-  if members and #members > 1 then
-    body = body .. string.format(require("lib.i18n").tr(L("Este conjunto tem %d partes. Todas serao excluidas juntas.\n\n")), #members)
-  end
-  body = body .. (it.dir and L("A pasta e todo o conteúdo dela serão apagados do cartão.")
-    or L("O arquivo será apagado do cartão.")) .. L(" Não dá para desfazer.")
+    .. (it.dir and L("A pasta e todo o conteúdo dela serão apagados do cartão.") or L("O arquivo será apagado do cartão."))
+    .. L(" Não dá para desfazer.")
   if it.dir and first_level(it.path, self.roots) then
     body = body .. "\n\n" .. L("Atenção: esta é uma pasta principal do cartão (sistema, jogos ou BIOS).")
   end
@@ -362,10 +335,7 @@ function S:ask_delete(it)
     kind = "error",
     body = body,
     buttons = {
-      { label = L("EXCLUIR"), danger = true, fn = function()
-        self:run_op((members and #members > 1) and { op = "delete_parts", paths = members }
-          or { op = "delete", path = it.path }, it.name)
-      end },
+      { label = L("EXCLUIR"), danger = true, fn = function() self:run_op({ op = "delete", path = it.path }, it.name) end },
       { label = L("CANCELAR") },
     },
     sel = 2,
@@ -382,7 +352,7 @@ function S:paste(target)
   end
   -- nunca colar dentro da pasta do proprio hub
   if target == C.APP_DIR or target:sub(1, #C.APP_DIR + 1) == C.APP_DIR .. "/" then
-    App.toast(L("Não dá para colar dentro da pasta do R36SPORTSBR STORE."), "warn"); return
+    App.toast(L("Não dá para colar dentro da pasta do R36S PORTS STORE."), "warn"); return
   end
   if CLIP.dir and (target == src or target:sub(1, #src + 1) == src .. "/") then
     App.toast(CLIP.copy and L("Não dá para copiar uma pasta para dentro dela mesma.")
@@ -435,8 +405,7 @@ function S:run_op(job, name)
   local th = love.thread.newThread("threads/fileop_thread.lua")
   th:start(ch_name, job)
   self.op = { ch = ch, th = th, job = job, name = name }
-  self.busy = (job.op == "delete_parts" and (L("Excluindo todas as partes de ") .. name .. "..."))
-    or (job.op == "move" and (L("Movendo ") .. name .. "..."))
+  self.busy = job.op == "move" and (L("Movendo ") .. name .. "...")
     or (job.op == "copy" and (L("Copiando ") .. name .. "..."))
     or (job.op == "install_dir" and (L("Instalando ") .. name .. "...") or (L("Excluindo ") .. name .. "..."))
 end
@@ -451,7 +420,7 @@ function S:update(dt)
   if err then r = { ok = false, error = tostring(err), op = o.job.op } end
   if r.op == "install_dir" then
     if r.ok then
-      App.toast(o.name .. L(" instalado.") , "ok")
+      App.toast(o.name .. L(" instalado em ") .. C.PORTS_DIR .. ".", "ok")
       pcall(function() require("core.manifest").rescan(true); App.on_catalog_changed() end)
     else
       App.show_dialog({ title = L("Não foi possível instalar"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) })
@@ -474,11 +443,7 @@ function S:update(dt)
       App.show_dialog({ title = L("Não foi possível mover"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) })
     end
   else
-    if CLIP then
-      local target = o.job.path
-      if target and (CLIP.path == target or CLIP.path:sub(1,#target+1) == target.."/") then CLIP=nil end
-      for _,pt in ipairs(o.job.paths or {}) do if CLIP and CLIP.path==pt then CLIP=nil end end
-    end
+    if CLIP and (CLIP.path == o.job.path or CLIP.path:sub(1, #o.job.path + 1) == o.job.path .. "/") then CLIP = nil end
     if r.ok then App.toast(o.name .. L(" excluído."), "ok")
     else App.show_dialog({ title = L("Não foi possível excluir"), kind = "error", body = o.name .. "\n\n" .. tostring(r.error) }) end
   end
@@ -503,13 +468,13 @@ function S:options(it)
     App.show_dialog({ title = L("Pasta"), kind = "info", list = true, body = self.path, buttons = btns })
     return
   end
-  if it.dir and not require("core.ports_paths").token(parent(it.path)) and not protected(it.path, self.roots) and self:has_script(it.path) then
-    btns[#btns + 1] = { label = L("Instalar como port"), sub = L("Copia o conteúdo da pasta (script .sh e pasta do jogo) para ") .. port_destination(it.path),
+  if it.dir and parent(it.path) ~= C.PORTS_DIR and not protected(it.path, self.roots) and self:has_script(it.path) then
+    btns[#btns + 1] = { label = L("Instalar como port"), sub = L("Copia o conteúdo da pasta (script .sh e pasta do jogo) para ") .. C.PORTS_DIR,
       fn = function() self:install_dir(it) end }
   end
   if it.arc then
     btns[#btns + 1] = { label = L("Extrair aqui"), sub = L("Descompacta nesta pasta; depois pergunta se exclui o arquivo compactado"), fn = function() self:extract(it) end }
-    btns[#btns + 1] = { label = L("Instalar como port"), sub = L("Instala em ") .. port_destination(it.path) .. L(" com as verificações da loja"), fn = function() self:install_port(it) end }
+    btns[#btns + 1] = { label = L("Instalar como port"), sub = L("Instala em ") .. C.PORTS_DIR .. L(" com as verificações da loja"), fn = function() self:install_port(it) end }
   end
   btns[#btns + 1] = { label = L("Copiar"), sub = L("O original fica onde está. Depois abra a pasta de destino: Y ou Opções > Colar"), fn = function() self:copy(it) end }
   btns[#btns + 1] = { label = L("Recortar"), sub = L("Depois abra a pasta de destino: Y ou Opções > Colar"), fn = function() self:cut(it) end }

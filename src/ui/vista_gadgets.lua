@@ -22,7 +22,10 @@ function M.active()
 end
 function M.pages()return math.max(1,math.ceil(#M.active()/3))end
 function M.shift(s,d)s.vista_page=((s.vista_page or 1)-1+d)%M.pages()+1 end
-local function label(s,x,y,w,c,f)G.text(f or T.f.small,tostring(s or ""),x,y,c or white,"center",w)end
+local function label(s,x,y,w,c,f)
+ local font,lines,lh=G.fit_lines(f or T.f.small,tostring(s or ""),w-4,15,true)
+ G.text(font,lines[1] or "",x+2,y,c or white,"center",w-4)
+end
 local function card(x,y,w,hh,title)
  X.rect(x+2,y+3,w,hh,{0,0,0,.35},8)
  X.grad(x,y,w,hh,h("#29434A"),h("#10272C"));X.edge(x,y,w,hh,h("#789C96"),8)
@@ -77,7 +80,7 @@ local function draw_one(id,x,y,w,hh)
   label(sub,x+2,y+hh-17,w-4)
  elseif id=="temp"then label(v and string.format("%.1f °C",v) or "--",x,y+36,w,white,T.f.pix16);label(v and L("CPU")or missing,x+2,y+hh-17,w-4)
  elseif id=="storage"then
-  for i,k in ipairs({"sd1","sd2"})do label(k:upper(),x,y+27+(i-1)*32,w);label(v and v[k] and require("lib.util").format_bytes(v[k]) or "--",x,y+40+(i-1)*32,w,white,T.f.bodyb)end
+  for i,k in ipairs({"sd1","sd2"})do label(k:upper(),x,y+25+(i-1)*32,w);label(v and v[k] and require("lib.util").format_bytes(v[k]) or "--",x,y+39+(i-1)*32,w,white,T.f.small)end
  elseif id=="network"then
   label(v and v.iface or "--",x,y+29,w)
   label(v and v.dbm and string.format("%.0f dBm",v.dbm)or "--",x,y+48,w,white,T.f.bodyb)

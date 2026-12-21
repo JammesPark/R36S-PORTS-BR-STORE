@@ -1,5 +1,3 @@
--- R36SPORTSBR STORE: versao modificada em 2026-11-15. GPL-3.0.
--- Base: R36S PORT HUB, por Lag do Lira (creditos em NOTICE.md).
 -- =============================================================================
 --  Central de Configuracoes (0.4.7): categorias novas e acoes de apoio.
 --  Usado por ui/settings_defs.lua. Tudo reaproveita os modulos existentes
@@ -78,14 +76,15 @@ end
 --- preferencias que "Restaurar preferencias" volta ao padrao (idioma, tema,
 --- brilho, FTP, favoritos e historicos ficam como estao)
 local RESET_KEYS = { "start_screen", "exit_mode", "anim", "eco", "notif", "notif_info", "notif_alert",
-  "download_engine", "notif_downloads", "ftp_notif_done", "ftp_notif_fail", "music", "music_vol", "sfx", "sfx_vol", "notif_sound",
-  "font_size", "list_sort", "fav_sort", "cat_auto", "upd_notify", "notif_pos", "rec_fps", "stream_fps" }
+  "notif_downloads", "ftp_notif_done", "ftp_notif_fail", "music", "music_vol", "sfx", "sfx_vol", "notif_sound",
+  "font_size", "catalog_mode", "catalog_grid", "catalog_mode_owned", "catalog_grid_owned", "catalog_details", "list_sort", "fav_sort", "lib_sort", "cat_auto", "upd_notify", "notif_pos", "rec_fps", "stream_fps" }
 
 local function reset_prefs()
   -- copia do arquivo atual antes de mexer (recuperacao manual, se precisar)
   local ok, cur = pcall(love.filesystem.read, "settings.txt")
   if ok and cur then pcall(love.filesystem.write, "settings.antes_de_restaurar.txt", cur) end
   for _, k in ipairs(RESET_KEYS) do Prefs.set(k, nil) end
+  require("ui.catalog_modes").reset_theme_preferences()
   App.apply_restored({ prefs = true })
   App.toast(L("Preferências restauradas para o padrão."), "ok")
 end
@@ -110,7 +109,7 @@ function X.prefs_category()
     rows = {
       -- idioma: A abre a tela de escolha (bandeiras), a mesma da primeira abertura
       { kind = "action", label = L("Idioma"),
-        desc = L("Idioma de todo o aplicativo: Português (Brasil), English, Español e Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."),
+        desc = L("Idioma de todo o aplicativo: Português (Brasil), English, Español ou Русский. A abre a tela de escolha; a mudança vale na hora, sem reiniciar."),
         value = function()
           for _, l in ipairs(I18N.LANGS) do if l.id == I18N.lang then return l.label end end
           return "?"
@@ -168,46 +167,51 @@ X.SORTS = {
   { id = "installed", label = L("Instalados primeiro") },
 }
 
--- Atalho X na Central de Conteudo alterna Padrão, A-Z e Recentes.
+--- modos que o botao X da Central de Conteudo alterna
 X.VIEW_SORTS = { "catalog", "name", "recent" }
-local SHORT_SORTS = { catalog=L("Padrão"), name=L("A-Z"),
-  recent=L("Recentes"), size=L("Tamanho"), installed=L("Instalados") }
 function X.sort_label(id)
   local tr = require("lib.i18n").tr
-  for _, o in ipairs(X.SORTS) do if o.id==id then return tr(o.label) end end
+  for _, o in ipairs(X.SORTS) do if o.id == id then return tr(o.label) end end
   return tr(X.SORTS[1].label)
 end
-function X.sort_short(id) return require("lib.i18n").tr(SHORT_SORTS[id] or SHORT_SORTS.catalog) end
+--- nome curto para a barra de botoes
+local SHORT = { catalog = L("Padrão"), name = L("A-Z"), recent = L("Recentes"), size = L("Tamanho"), installed = L("Instalados") }
+function X.sort_short(id)
+  return require("lib.i18n").tr(SHORT[id] or SHORT.catalog)
+end
+--- proximo modo de visualizacao (X na Central de Conteudo); grava na preferencia
 function X.cycle_view_sort()
   local cur = Prefs.get("list_sort") or "catalog"
   local nxt = "name"
-  for i,id in ipairs(X.VIEW_SORTS) do
-    if id==cur then nxt = X.VIEW_SORTS[i % #X.VIEW_SORTS + 1] end
+  for i, id in ipairs(X.VIEW_SORTS) do
+    if id == cur then nxt = X.VIEW_SORTS[i % #X.VIEW_SORTS + 1] end
   end
-  Prefs.set("list_sort",nxt)
+  Prefs.set("list_sort", nxt)
   return nxt
 end
 
 --- ordena uma lista de ports conforme a preferencia (estavel)
 function X.sort_ports(list, key)
   local mode = Prefs.get(key or "list_sort") or "catalog"
-  if mode == "catalog" then return list end
-  local idx,values = {},{}
+  if mode == "catalog" or #list<2 then return list end
+  local idx,values={},{}
   local status=App.status
   local Catalog=mode=="recent" and require("core.catalog") or nil
-  -- Compute once per row instead of repeatedly inside the sort comparator.
+  -- Snapshot the same key once per item; stable ties retain input order.
+  -- No persistent cache of install state, dates or catalog objects.
   for i,p in ipairs(list) do
     idx[p]=i
     if mode=="name" then values[p]=tostring(p.name or ""):lower()
     elseif mode=="recent" then values[p]=Catalog.added_day(p) or -1
     elseif mode=="size" then values[p]=tonumber(p.size) or math.huge
-    elseif mode=="installed" and status then values[p]=status(p)~="none" and 1 or 0 end
+    elseif mode=="installed" and status then values[p]=status(p)~="none" end
   end
   table.sort(list,function(a,b)
-    local va,vb=values[a],values[b]
-    if va~=vb then
-      if mode=="recent" or mode=="installed" then return va>vb end
-      return va<vb
+    local x,y=values[a],values[b]
+    if x~=y then
+      if mode=="recent" then return x>y end
+      if mode=="installed" then return x end
+      return x<y
     end
     return idx[a]<idx[b]
   end)
@@ -225,12 +229,20 @@ function X.catalog_category()
   return {
     id = "catalog", icon = "set_catalog", color = "yellow",
     name = L("Catálogo de ports"),
-    desc = L("Atualização, conteúdo e ordenação das listas."),
-    status = function() return string.format(I18N.tr(L("%d ports")), #Catalog.ports) end,
+    desc = L("Visualização, atualização e ordenação das listas."),
+    status = function() return string.format(I18N.tr(L("%d ports")), #Catalog.ports) .. "  •  " .. Catalog.source_label() end,
     rows = {
+      choice(L("Visualização de jogos"), L("Escolha Vitrine vertical, Grid 5x2 ou 6x2, Lista ou Carrossel 3D. L3 alterna a visualização; R3 alterna o Grid."),
+        require("ui.catalog_modes").choices(),
+        function() return require("ui.catalog_modes").current().id end,
+        require("ui.catalog_modes").set),
       { kind = "action", label = L("Atualizar catálogo agora"),
-        desc = L("Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados."),
-        value = function() return Catalog.remote_state == "loading" and L("Atualizando catálogo...") or string.format(I18N.tr(L("%d ports")), #Catalog.ports) end,
+        desc = function()
+          local url = Catalog.get_remote_url()
+          return L("Baixa a lista de ports com as descrições, capas, tamanhos e categorias mais recentes. Seus ports instalados e dados locais são preservados.\nFonte: ")
+            .. (url or L("nenhuma URL configurada (catalog_url.txt)"))
+        end,
+        value = function() return Catalog.remote_state == "loading" and L("Atualizando catálogo...") or Catalog.source_label() end,
         on_a = function()
           if Catalog.remote_state == "loading" then return end
           App.update_free_space()
@@ -238,7 +250,7 @@ function X.catalog_category()
             App.show_dialog({ title = okc and L("Catálogo") or L("Falha ao atualizar"), kind = okc and "ok" or "error", body = msg })
           end)
         end },
-      { kind = "toggle", label = L("Atualizar ao abrir o hub"),
+      { kind = "toggle", label = L("Atualizar ao abrir a loja"),
         desc = L("Busca o catálogo online toda vez que o hub abre. Desligado, o hub usa o último catálogo baixado até você atualizar à mão."),
         get = function() return pref_on("cat_auto") end, set = function(v) Prefs.set("cat_auto", v and "1" or "0") end },
       { kind = "info", label = L("Última atualização online"), desc = L("Quando o catálogo foi baixado com sucesso pela última vez."),
@@ -261,14 +273,31 @@ end
 -- ---------------------------------------------------------------------------
 -- DOWNLOADS
 local function retry_failed()
-  local Downloads=require("core.downloads")
-  local Catalog=require("core.catalog")
+  local Downloads = require("core.downloads")
+  local Catalog = require("core.catalog")
   if not Downloads.loaded then Downloads.load() end
+  local by = {}
+  for _, p in ipairs(Catalog.ports) do by[p.id] = p end
+  local n, missing = 0, 0
+  local seen = {}
   for _, e in ipairs(Downloads.list) do
-    local p=Downloads.retry_port(e,Catalog)
-    if p then App.install(p);return end
+    if e.state == "error" and e.pid and not seen[e.pid] then
+      seen[e.pid] = true
+      local p = by[e.pid]
+      if p and not Downloads.pending(p.id) then
+        if Downloads.enqueue(p, {}) then n = n + 1 end
+      elseif not p then
+        missing = missing + 1
+      end
+    end
   end
-  App.toast(L("Nenhum download com falha para repetir."),"info")
+  if n > 0 then
+    App.toast(string.format(L("%d download(s) voltaram para a fila."), n), "ok")
+  elseif missing > 0 then
+    App.toast(L("Os ports com falha não estão mais no catálogo."), "warn")
+  else
+    App.toast(L("Nenhum download com falha para repetir."), "info")
+  end
 end
 
 function X.downloads_rows(dl_status)
@@ -282,53 +311,25 @@ function X.downloads_rows(dl_status)
     return d, e
   end
   return {
-    pref_choice(L("Mecanismo de download"), L("Ports a partir de 32 MiB: Aria2 quando disponível; cURL/Wget como alternativa."), "download_engine", {
-      { id = "auto", label = L("Automático") }, { id = "normal", label = L("Normal") },
-      { id = "accelerated", label = L("Acelerado (2 conexões)") }, { id = "turbo", label = L("Turbo (4 conexões)") },
-    }, "auto"),
-    { kind="action",label=L("Pasta de ports"),desc=L("Selecione a pasta principal de ports. Os arquivos não serão movidos."),
-      value=function() return require("core.portstorage").path("sd1") end,
-      on_a=function(scr)
-        local Storage=require("core.portstorage")
-        if Downloads.active() or Downloads.waiting_count()>0 or require("core.uninstall").busy() or require("core.update").busy() then
-          App.toast(L("Aguarde a operação atual terminar."),"warn");return
-        end
-        local buttons={}
-        for _,d in ipairs(Storage.options()) do
-          if d.available and (d.path=="auto" or d.readable) then
-            local path=d.path
-            buttons[#buttons+1]={label=path=="auto" and L("Automática") or path,fn=function()
-              if Downloads.active() or Downloads.waiting_count()>0 or require("core.uninstall").busy() then
-                App.toast(L("Aguarde a operação atual terminar."),"warn");return
-              end
-              if not Storage.select(path) then App.toast(L("Cartão indisponível"),"warn");return end
-              local M=require("core.manifest");M.invalidate();M.refresh_locations()
-              App.on_catalog_changed();scr:rebuild()
-              App.toast(L("Pasta de ports selecionada."),"ok")
-            end}
-          end
-        end
-        buttons[#buttons+1]={label=L("CANCELAR")}
-        App.show_dialog({title=L("Pasta de ports"),kind="info",list=true,body=L("Escolha a pasta principal. SD2 continua separado. Ports em outra pasta principal ficam ocultos até selecioná-la novamente. Nenhum arquivo será movido."),buttons=buttons,sel=#buttons})
-      end },
-    {kind="action",label=L("Pastas de jogos e inicializadores").." · SD1",
-      on_a=function(scr) require("ui.storage_settings").open(scr,"sd1") end},
-    {kind="action",label=L("Pastas de jogos e inicializadores").." · SD2",
-      on_a=function(scr) require("ui.storage_settings").open(scr,"sd2") end},
     { kind = "action", label = L("Senhas de arquivos compactados"),
-      desc = L("O Hub tenta sem senha, depois as senhas dos grupos de ports e o arquivo senhas.txt. Se falhar, permite digitar a senha com o teclado do console."),
+      desc = L("Arquivos .zip, .rar e .7z com senha são abertos sozinhos: o hub tenta as senhas dos grupos de ports (R36SPORTSBR e R36XBR) e as suas, do arquivo senhas.txt na pasta do hub (uma por linha). Se nenhuma funcionar, o hub pede a senha no teclado e pode salvar no senhas.txt. Arquivos em partes (part1.rar, .7z.001, .zip.001) são extraídos juntos, como no PC."),
       value = function()
         local AR = require("core.archives")
-        return string.format("%d + %d", #AR.DEFAULT_PASSWORDS, #AR.user_passwords())
+        return string.format(I18N.tr(L("%d do hub + %d suas")), #AR.DEFAULT_PASSWORDS, #AR.user_passwords())
       end,
       on_a = function()
         local AR = require("core.archives")
         AR.ensure_file()
         App.show_dialog({ title = L("Senhas de arquivos compactados"), kind = "info",
-          body = L("Senhas padrao: ") .. table.concat(AR.DEFAULT_PASSWORDS, ", ")
-            .. "\\n" .. L("Arquivo de senhas personalizadas:") .. "\\n" .. AR.file()
-            .. "\\n\\n" .. L("Digite uma senha por linha. As senhas nao aparecem nos logs.") })
+          body = L("Senhas do hub: ") .. table.concat(AR.DEFAULT_PASSWORDS, ", ")
+            .. string.format(I18N.tr(L("\nSuas senhas: %d")), #AR.user_passwords())
+            .. L("\n\nPara adicionar uma senha, escreva uma por linha no arquivo:\n") .. AR.file()
+            .. L("\n\nDá para editar pelo FTP, pelo Gerenciador de arquivos do PC ou com o cartão SD no PC.") })
       end },
+    { kind = "action", label = L("Pasta dos ports"),
+      desc = L("Onde o hub procura e instala os ports. O automático serve no ArkOS e no dArkOS; em outros sistemas (muOS, Knulli, ROCKNIX), se a Central não mostrar os ports ou instalar no lugar errado, escolha a pasta certa aqui."),
+      value = function() return require("config").PORTS_DIR end,
+      on_a = function() App.push("portsdir") end },
     { kind = "action", label = L("Central de Downloads"),
       desc = L("Downloads, extrações e instalações feitos pelo hub aparecem aqui, com progresso, velocidade e tamanho reais.\nPressione START em qualquer tela para voltar a esta central."),
       value = dl_status, on_a = function() App.open_downloads(true) end },
@@ -336,14 +337,14 @@ function X.downloads_rows(dl_status)
       desc = L("Mostra um aviso quando um download em segundo plano termina ou falha. Os detalhes continuam na Central de Downloads."),
       get = function() return pref_on("notif_downloads") end,
       set = function(v) Prefs.set("notif_downloads", v and "1" or "0") end },
-    { kind = "info", label = L("Histórico"), desc = L("Downloads concluídos e com falha guardados no histórico (até 100)."),
+    { kind = "info", label = L("Histórico"), desc = L("Downloads concluídos e com falha guardados no histórico (até 30)."),
       value = function()
         local d, e = counts()
         return string.format(I18N.tr(L("%d concluído(s)  •  %d com falha")), d, e)
       end,
       color = function() local _, e = counts(); return e > 0 and T.c.yellow or T.c.text end },
     { kind = "action", label = L("Repetir downloads com falha"),
-      desc = L("Repete um download elegível com nova escolha de destino e confirmação."),
+      desc = L("Coloca de novo na fila os ports do histórico cujo download falhou. Um de cada vez, como sempre."),
       enabled = function() local _, e = counts(); return e > 0 end,
       on_a = retry_failed },
     { kind = "action", label = L("Limpar histórico"),
@@ -486,6 +487,9 @@ local function repo_check()
   local okU, Upd = pcall(require, "core.update")
   local uu = okU and Upd.source_url() or nil
   if uu then targets[#targets + 1] = { name = L("Atualizações do hub"), url = uu } end
+  local Bios = package.loaded["core.bios"] or require("core.bios")
+  local bu = Bios.url_ok and Bios.url_ok() and (Bios.url()) or nil
+  if bu then targets[#targets + 1] = { name = L("Pacote de BIOS"), url = bu } end
   local tu = U.read_file(C.APP_DIR .. "/es_themes_url.txt")
   tu = tu and U.trim(tu:match("^[^\r\n]*") or "") or (C.ES_THEMES_URL or "")
   if tu:match("^https?://") then targets[#targets + 1] = { name = L("Loja de Temas"), url = tu } end
@@ -496,7 +500,7 @@ local function repo_check()
       scr.loading = L("Testando os endereços...")
       local cmds = {}
       for _, t in ipairs(targets) do
-        cmds[#cmds + 1] = "curl -sIL -o /dev/null -w '%{http_code}' --max-time 15 -A 'R36SPORTSBR-STORE' " .. U.shq(t.url)
+        cmds[#cmds + 1] = "curl -sIL -o /dev/null -w '%{http_code}' --max-time 15 -A 'R36S-PORTS-STORE' " .. U.shq(t.url)
           .. " || wget -q --spider -T 15 " .. U.shq(t.url) .. " && echo 200"
       end
       require("core.shjob").start(cmds, function(res)
@@ -509,8 +513,9 @@ local function repo_check()
           local ok = code and code >= 200 and code < 400
           if not ok then Net.add(t.name, t.url, code and ("HTTP " .. code) or L("sem resposta")) end
           items[#items + 1] = { tag = ok and L("OK") or L("FALHOU"), tagc = ok and T.c.green or T.c.red, text = t.name,
-            sub = (code and ("HTTP " .. code) or I18N.tr(L("sem resposta")))
-              .. (r and string.format("  •  %.1f s", r.secs) or "") }
+            sub = (t.url:match("^%a+://([^/]+)") or t.url) .. "  •  " .. (code and ("HTTP " .. code) or I18N.tr(L("sem resposta")))
+              .. (r and string.format("  •  %.1f s", r.secs) or ""),
+            detail = t.url }
         end
         scr.items = items
       end)
@@ -523,8 +528,8 @@ local function net_history()
   local function build(scr)
     local items = {}
     for _, e in ipairs(Net.all()) do
-      items[#items + 1] = { text = I18N.tr(e.what),
-        sub = Clock.datetime(e.time, true) .. (e.reason ~= "" and ("  •  " .. L("FALHOU")) or "") }
+      items[#items + 1] = { text = I18N.tr(e.what) .. (e.host ~= "" and ("  •  " .. e.host) or ""),
+        sub = Clock.datetime(e.time, true) .. (e.reason ~= "" and ("  •  " .. I18N.tr(e.reason)) or "") }
     end
     scr.items = items
   end
@@ -537,7 +542,7 @@ end
 function X.network_extra_rows()
   return {
     { kind = "action", label = L("Verificação dos repositórios"),
-      desc = L("Testa se o catálogo de ports, as atualizações do hub, e a Loja de Temas respondem pela internet."),
+      desc = L("Testa se o catálogo de ports, as atualizações do hub, o pacote de BIOS e a Loja de Temas respondem pela internet."),
       on_a = repo_check },
   }
 end
@@ -612,7 +617,7 @@ function X.updates_category()
     desc = L("Versão, verificar, instalar, histórico e recuperação."),
     status = function() return "v" .. C.VERSION .. (Mgr.restart_needed and ("  •  " .. I18N.tr(L("reinicie o app"))) or "") end,
     rows = {
-      { kind = "info", label = L("Versão instalada"), desc = L("Versão do R36SPORTSBR STORE em uso."),
+      { kind = "info", label = L("Versão instalada"), desc = L("Versão do R36S PORTS STORE em uso."),
         value = function() return C.VERSION .. (Mgr.restart_needed and ("  •  " .. I18N.tr(L("reinicie o app"))) or "") end },
       { kind = "action", label = L("Atualização via rede"),
         desc = L("Verifica a versão disponível no link oficial, mostra as novidades e baixa o pacote para a pasta update."),
@@ -681,7 +686,7 @@ local function hub_modules()
     keys = { { key = "y", label = L("Verificar de novo"), fn = function(scr) scr.p.load(scr) end } } })
 end
 
-function X.tools_category(runtimes_row)
+function X.tools_category()
   local Runtimes = require("core.runtimes")
   return {
     id = "tools", icon = "set_tools", color = "orange",
@@ -695,7 +700,6 @@ function X.tools_category(runtimes_row)
         desc = L("Instalar, atualizar, verificar e reparar o PortMaster com a versão estável oficial.\nBackup antes de mudar; ports, saves, configurações e runtimes são preservados."),
         value = function() return require("core.pmmanager").busy() and L("em andamento") or "" end,
         on_a = function() App.push("pmmanager") end },
-      runtimes_row,
     },
   }
 end
@@ -714,7 +718,7 @@ function X.storage_category()
       for _, st in ipairs(info.storage or {}) do
         if st.ok then
           rows[#rows + 1] = { kind = "info", label = (st.label and st.label ~= "") and st.label or L("Cartão SD"),
-            desc = L("Espaço do cartão (total, usado e livre). Abaixo de 200 MB livres, downloads e atualizações podem falhar."),
+            desc = st.path .. "\n" .. L("Usado: ") .. U.format_bytes(st.used) .. " • " .. L("Total: ") .. U.format_bytes(st.total) .. "\n" .. L("Abaixo de 200 MB livres, downloads e atualizações podem falhar."),
             value = function()
               return string.format(I18N.tr(L("%s livres de %s")), U.format_bytes(st.free), U.format_bytes(st.total))
                 .. string.format("  (%d%%)", math.floor(st.frac * 100 + 0.5))
@@ -741,7 +745,9 @@ function X.storage_category()
         App.show_dialog({ title = L("Limpar o cache de capas?"), kind = "warn",
           body = L("As capas guardadas no console serão apagadas e baixadas de novo quando aparecerem na tela. Ports instalados e o catálogo não mudam."),
           buttons = { { label = L("LIMPAR"), fn = function()
-            if not require("core.covers").clear_disk() then App.toast(L("Aguarde os downloads de capas."),"warn");return end
+            if not require("core.covers").clear_disk() then
+              App.toast(L("Aguarde o download das capas terminar."),"warn"); return
+            end
             scr.csize = covers_size()
             App.update_free_space()
             App.toast(L("Cache de capas limpo."), "ok")
@@ -788,12 +794,14 @@ function X.storage_category()
           end }, { label = L("CANCELAR") } } })
       end }
     rows[#rows + 1] = { kind = "action", label = L("Gerenciador de arquivos"),
-      desc = L("Navegue pelos cartões: copiar, recortar, colar, excluir e extrair ZIP, RAR, 7z e TAR."),
+      desc = L("Navegue pelo cartão SD: copiar, recortar, colar, excluir e extrair arquivos ZIP, RAR, 7z e TAR."),
       on_a = function() App.push("files", { path = C.PORTS_DIR }) end }
+    rows[#rows + 1] = { kind = "action", label = L("Limpeza segura de temporários"),
+      desc = L("Verificar restos de instalações abandonadas"), on_a = function() require("core.temp_cleanup").open() end }
     rows[#rows + 1] = { kind = "action", label = L("Otimizador e manutenção do microSD"), icon = "set_sdmaint",
       desc = L("Analise o espaço, verifique a integridade e cuide do cartão microSD sem colocar seus jogos em risco."),
       on_a = function() App.push("sdmaint") end }
-    rows[#rows + 1] = { kind = "action", label = L("Verificador do cartão SD"), icon = "set_sdmaint",
+    rows[#rows + 1] = { kind = "action", label = L("Verificador do cartão SD"), icon = "set_integrity",
       desc = L("Fabricante, modelo, classe de velocidade e data que o próprio cartão informa, pistas de cartão falsificado e teste rápido de velocidade."),
       on_a = function() App.push("sdcheck") end }
     return rows
@@ -813,8 +821,20 @@ function X.storage_category()
         scr.sload = scr.sload - 1
         if scr.sload <= 0 then
           scr.sload = nil
-          scr.sinfo = SysInfo.collect()
+          local ok=pcall(function()
+            scr.storage_channel=love.thread.newChannel()
+            scr.storage_thread=love.thread.newThread("threads/storage_info_thread.lua")
+            scr.storage_thread:start(scr.storage_channel,C.PORTS_DIR)
+          end)
+          if not ok then scr.storage_thread=nil;scr.sinfo={storage={},mem={ok=false}};scr:rebuild() end
           scr.cmiss = #require("core.covers").missing(require("core.catalog").ports)
+        end
+      end
+      if scr.storage_thread then
+        local result=scr.storage_channel:pop()
+        if result or scr.storage_thread:getError() or not scr.storage_thread:isRunning() then
+          scr.storage_thread=nil;scr.storage_channel=nil
+          scr.sinfo=result or {storage={},mem={ok=false}}
           scr:rebuild()
         end
       end
@@ -833,7 +853,7 @@ local function errlog_open()
   local files = {}
   for name in out:gmatch("[^\n]+") do files[#files + 1] = { name = name, path = dir .. "/" .. name } end
   if #files == 0 then App.toast(L("Nenhum erro registrado até agora."), "info"); return end
-  App.push("textview", { title = L("Registro de erros"), files = files, idx = 1 })
+  App.push("textview", { title = L("Registro de erros"), files = files, idx = 1, sensitive_log = true })
 end
 
 -- Saves dos ports instalados: backup (A) e restaurar o mais recente (X)
@@ -846,24 +866,16 @@ local function saves_screen()
     for id in pairs(Manifest.data or {}) do
       local p = Catalog.by_id[id]
       if p and not p.builtin and App.status(p) ~= "none" then
-        local Storage=require("core.portstorage")
-        for _,card in ipairs({"sd1","sd2"}) do
-          local dir=Storage.path(card)
-          local d=Storage.get_cached(card)
-          if d and d.readable and Manifest.record_at(id,dir) then
-            local found,bytes,complete=SB.find(p,nil,dir)
-            local bk=SB.list(p,dir)
-            local sub
-            if not complete then sub=I18N.tr(L("Backup dos saves falhou"))
-            elseif #found==0 then sub=I18N.tr(L("nenhum save encontrado na pasta do port"))
-            else sub=string.format(I18N.tr(L("%d item(ns) de save, %s")),#found,U.format_bytes(bytes)) end
-            sub=sub.."  •  "..(bk[1] and (I18N.tr(L("último backup: "))..bk[1].date) or I18N.tr(L("sem backup")))
-            items[#items+1]={port=p,base_dir=dir,card=card,found=found,bytes=bytes,backups=bk,
-              tag=bk[1] and L("BACKUP") or (#found>0 and L("SAVES") or "—"),
-              tagc=bk[1] and T.c.green or (#found>0 and T.c.yellow or T.c.faint),
-              text=p.name.." ["..card:upper().."]",sub=sub}
-          end
-        end
+        local found, bytes = SB.find(p)
+        local bk = SB.list(p)
+        local sub
+        if #found == 0 then sub = I18N.tr(L("nenhum save encontrado na pasta do port"))
+        else sub = string.format(I18N.tr(L("%d item(ns) de save, %s")), #found, U.format_bytes(bytes)) end
+        sub = sub .. "  •  " .. (bk[1] and (I18N.tr(L("último backup: ")) .. bk[1].date) or I18N.tr(L("sem backup")))
+        items[#items + 1] = { port = p, found = found, bytes = bytes, backups = bk,
+          tag = bk[1] and L("BACKUP") or (#found > 0 and L("SAVES") or "—"),
+          tagc = bk[1] and T.c.green or (#found > 0 and T.c.yellow or T.c.faint),
+          text = p.name, sub = sub }
       end
     end
     table.sort(items, function(a, b) return a.text:lower() < b.text:lower() end)
@@ -884,7 +896,7 @@ local function saves_screen()
             else
               App.show_dialog({ title = L("Backup dos saves falhou"), kind = "error", body = tostring(res) })
             end
-          end, it.found,it.base_dir)
+          end, it.found)
         end
         if it.bytes > SB.MAX_BYTES then
           App.show_dialog({ title = L("Backup grande"), kind = "warn",
@@ -897,14 +909,14 @@ local function saves_screen()
         local bk = it.backups[1]
         if not bk then App.toast(L("Este port ainda não tem backup de saves."), "warn"); return end
         App.show_dialog({ title = L("Restaurar saves?"), kind = "warn",
-          body = it.port.name .. " ["..it.card:upper().."]\n" .. L("Backup de ") .. bk.date
+          body = it.port.name .. "\n" .. L("Backup de ") .. bk.date
             .. L("\n\nOs saves atuais com o mesmo nome serão substituídos pelos do backup. Feche o jogo antes."),
           buttons = {
             { label = L("RESTAURAR"), danger = true, fn = function()
               SB.restore(it.port, bk.path, function(ok, err)
                 if ok then App.toast(L("Saves restaurados."), "ok"); build(scr)
                 else App.show_dialog({ title = L("Não foi possível restaurar"), kind = "error", body = tostring(err) }) end
-              end,it.base_dir)
+              end)
             end },
             { label = L("CANCELAR") },
           } })
@@ -994,14 +1006,14 @@ function X.diag_category()
       return n == 0 and I18N.tr(L("nenhum erro registrado")) or string.format(I18N.tr(L("%d arquivo(s) de erro")), n)
     end,
     rows = {
-      { kind = "action", label = L("Reportar problema"), icon = "set_diag",
+      { kind = "action", label = L("Reportar problema"), icon = "set_report",
         desc = L("Junta num arquivo só as informações do aparelho, o diagnóstico e os últimos erros, sem senhas, para mandar no grupo do Telegram."),
         on_a = report_problem },
       { kind = "action", label = L("Executar diagnóstico"),
         desc = L("Verifica catálogo, downloads, ports instalados, FTP, atualizações, ferramentas do sistema e registros. X exporta um relatório para o suporte."),
         on_a = run_diag },
-      { kind = "action", label = L("Registro de erros"), icon = "set_console",
-        desc = L("Erros e avisos do R36SPORTSBR STORE e relatórios para o suporte. A abre o mais recente para ler; esquerda/direita troca de arquivo e B volta para esta tela."),
+      { kind = "action", label = L("Registro de erros"), icon = "set_errorlog",
+        desc = L("Erros e avisos do R36S PORTS STORE e relatórios para o suporte. A abre o mais recente para ler; esquerda/direita troca de arquivo e B volta para esta tela."),
         value = function()
           local n = require("core.errlog").count()
           return n == 0 and L("nenhum erro registrado") or string.format(I18N.tr(L("%d arquivo(s)")), n)
@@ -1031,23 +1043,24 @@ function X.about_category()
     id = "about", icon = "set_about", color = "accent",
     name = L("Sobre o projeto"),
     desc = L("Versão, desenvolvedor, créditos, licenças e avisos."),
-    status = function() return "R36SPORTSBR STORE  •  v" .. C.VERSION end,
+    status = function() return "R36S PORTS STORE  •  v" .. C.VERSION end,
     rows = {
-      { kind = "info", label = L("Nome"), desc = L("Nome do aplicativo."), value = function() return "R36SPORTSBR STORE" end },
+      { kind = "info", label = L("Nome"), desc = L("Nome do aplicativo."), value = function() return "R36S PORTS STORE" end },
       { kind = "info", label = L("Versão"), desc = L("Versão instalada."), value = function() return C.VERSION end },
-      { kind = "info", label = L("Desenvolvedor"), desc = L("Projeto derivado, com identidade própria."), value = function() return "Projeto R36SPORTSBR" end },
-      { kind = "action", label = L("Sobre o R36SPORTSBR STORE"),
-        desc = L("Apresentação, créditos ao autor da base, GPL-3.0 e canal de referência."),
+      { kind = "info", label = L("Desenvolvedor"), desc = L("Criador e mantenedor do projeto."), value = function() return "James Park - Lukaz Alves" end },
+      { kind = "action", label = L("Sobre o R36S PORTS STORE"),
+        desc = L("Apresentação do projeto, créditos, grupo do Telegram e apoio ao projeto."),
         on_a = function() App.push("about") end },
       { kind = "action", label = L("Licenças"),
-        desc = L("GNU GPL-3.0 e licenças dos componentes de terceiros."),
+        desc = L("Licenças dos componentes utilizados."),
         on_a = function() App.push("licenses") end },
       { kind = "action", label = L("Aviso importante"),
-        desc = L("O aviso legal mostrado ao abrir o hub: jogos e ports pertencem aos seus autores."),
+        desc = L("O aviso legal mostrado ao abrir o hub: jogos, ports e BIOS pertencem aos seus autores."),
         on_a = function() App.push("disclaimer", { view_only = true }) end },
-      { kind = "info", label = L("Autor da base"),
-        desc = L("Canal do autor da base utilizada, não suporte oficial desta loja."),
-        value = function() return "youtube.com/@lagdolira" end },
+      { kind = "action", label = L("Comunidade"),
+        desc = L("Grupo no Telegram"),
+        value = function() return "t.me/r36sportsromstorebr" end,
+        on_a = function() App.push("about",{community=true}) end },
     },
   }
 end

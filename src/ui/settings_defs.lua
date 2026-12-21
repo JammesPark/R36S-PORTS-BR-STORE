@@ -64,8 +64,36 @@ local appearance = {
     if ok == false then App.toast(L("O brilho não pôde ser alterado: ") .. tostring(why), "error") end
   end,
   rows = {
-    { kind = "value", label = L("Tema"), desc = L("Escolha a aparência do R36SPORTSBR STORE. A mudança vale na hora."),
+    { kind = "value", label = L("Tema"), desc = L("Escolha a aparência do R36S PORTS STORE. A mudança vale na hora."),
       value = theme_name, on_a = function() App.push("themes") end },
+    { kind = "value", label = L("Resolução da tela"), icon = "set_resolution",
+      desc = L("Resolução de saída da tela. O hub reconhece a tela sozinho; escolha outra só se a imagem ficar cortada, esticada ou pequena. A testa a resolução: se o console não aceitar ou você não confirmar em 15 s, a anterior volta."),
+      value = function()
+        local D = require("core.display")
+        local w, h = love.graphics.getDimensions()
+        local saved = D.saved()
+        if saved == nil or saved == "auto" then return I18N.tr(L("Automática")) .. " (" .. D.key(w, h) .. ")" end
+        return D.key(w, h)
+      end,
+      on_a = function() App.push("resolution") end },
+    { kind = "value", label = L("Fonte do texto"), icon = "set_text",
+      desc = L("Esquerda/direita troca a fonte de todo o aplicativo (6 opções). A fonte nova é ajustada para caber nas telas. As letras pixeladas dos títulos e botões não mudam. A escolha fica salva."),
+      value = function()
+        for _, f in ipairs(T.FONT_FAMILIES) do
+          if f.id == T.font_family then return I18N.tr(f.label) end
+        end
+        return "?"
+      end,
+      nudge = function(dir, wrap)
+        local cur = 1
+        for i, f in ipairs(T.FONT_FAMILIES) do if f.id == T.font_family then cur = i end end
+        local n = #T.FONT_FAMILIES
+        local nxt = cur + dir
+        if wrap then nxt = (nxt - 1) % n + 1 end
+        if nxt < 1 or nxt > n then return end
+        App.set_font_family(T.FONT_FAMILIES[nxt].id)
+      end,
+      on_a = function(scr) end },
     { kind = "value", label = L("Tamanho do texto"), icon = "set_text",
       desc = L("Esquerda/direita aumenta ou diminui o texto de todo o aplicativo. Se um texto não couber no espaço da tela, ele diminui sozinho até o tamanho padrão e, se ainda assim não couber, é encurtado com reticências. A escolha fica salva."),
       value = function()
@@ -84,10 +112,6 @@ local appearance = {
         App.set_font_level(T.FONT_LEVELS[nxt].id)
       end,
       on_a = function(scr) end },
-    { kind = "action", label = L("Resolução da tela"),
-      desc = L("Escolha automática ou manual. Sem confirmação em 15 segundos, volta à resolução anterior."),
-      value = function() return require("core.resolution").saved() end,
-      on_a = function() App.push("resolution") end },
     { kind = "slider", label = L("Brilho da tela"),
       desc = function()
         if not Brightness.available then
@@ -118,10 +142,10 @@ local appearance = {
       get = function() return App.anim end,
       set = function(v) App.anim = v; Prefs.set("anim", v and "1" or "0") end },
     { kind = "action", label = L("Restaurar aparência original"),
-      desc = L("Volta ao Force Nexus — Light, ao tamanho de texto padrão e liga as animações. Brilho e idioma não mudam."),
+      desc = L("Volta ao Tema Padrão, ao tamanho de texto padrão e liga as animações. Brilho e idioma não mudam."),
       on_a = function()
         App.show_dialog({ title = L("Restaurar aparência?"), kind = "warn",
-          body = L("A loja volta ao Force Nexus — Light, com o tamanho de texto padrão e as animações ligadas."),
+          body = L("O hub volta ao tema Pastel Pop Edition, com o tamanho de texto padrão e as animações ligadas."),
           buttons = { { label = L("RESTAURAR"), fn = function()
             local first = Themes.by_id and Themes.by_id[Themes.FIRST] and Themes.FIRST or Themes.DEFAULT
             if Themes.current ~= first then Themes.apply(first, true) end
@@ -157,7 +181,7 @@ local audio = {
     return Music.enabled and string.format(L("Música %d%%"), Music.volume_pct()) or L("Música desligada")
   end,
   rows = {
-    { kind = "toggle", label = L("Música de fundo"), desc = L("Trilha sonora do R36SPORTSBR STORE. A escolha fica salva no console."),
+    { kind = "toggle", label = L("Música de fundo"), desc = L("Trilha sonora do R36S PORTS STORE. A escolha fica salva no console."),
       get = function() return Music.enabled end, set = function(v) Music.set_enabled(v) end },
     { kind = "slider", label = L("Volume da música"), desc = L("Esquerda/direita ajusta o volume da trilha sonora. A escolha fica salva."),
       enabled = function() return Music.enabled end,
@@ -191,8 +215,8 @@ local network = {
     if Rc and Rc.recording() then s = s .. "  •  REC" end
     return s
   end,
-  -- O gerenciador do firmware atualiza os detalhes da conexao em segundo plano
-  -- a cada 6 s enquanto esta categoria esta aberta.
+  -- detalhes da conexao (nome da rede, gateway, DNS) vem do NetworkManager em
+  -- segundo plano, a cada 6 s, so enquanto esta categoria esta aberta
   enter = function(scr) scr.wjob = require("core.wifijob").start("status"); scr.wt = 0 end,
   resume = function(scr) scr.wt = 99 end,
   update = function(dt, scr)
@@ -211,12 +235,12 @@ local network = {
       value = function(scr)
         local w = scr.wst
         if not w then return "" end
-        if not w.available or w.running == false then return L("indisponível") end
+        if not w.backend then return L("indisponível") end
         if w.radio == false then return L("Wi-Fi desativado") end
         return w.connected and (w.connection or "") or L("não conectado")
       end,
       on_a = function() App.push("wifi") end },
-    { kind = "info", label = L("Rede Wi-Fi"), desc = L("Rede conectada agora."),
+    { kind = "info", label = L("Rede Wi-Fi"), desc = L("Nome da rede Wi-Fi conectada, informado pelo sistema."),
       value = function(scr)
         local w = scr.wst
         if not w then return L("Verificando...") end
@@ -352,17 +376,20 @@ local controls = {
   name = L("Controles"),
   desc = L("Teste de analógicos e botões, relatório e mapa dos botões."),
   status = function() return "R36S Analog Tester" end,
-  enter = function(scr) scr.rep_text = U.read_file(C.APP_DIR .. "/tools/r36s_analog_tester/relatorio_controles.txt") end,
-  resume = function(scr) scr.rep_text = U.read_file(C.APP_DIR .. "/tools/r36s_analog_tester/relatorio_controles.txt") end,
+  enter = function(scr) scr.rep_text = U.read_file(C.APP_DIR .. "/conf/relatorio_controles.txt") end,
+  resume = function(scr) scr.rep_text = U.read_file(C.APP_DIR .. "/conf/relatorio_controles.txt") end,
   rows = {
     { kind = "action", label = L("Testar analógicos e botões"),
-      desc = L("Abre na hora o desenho do controle: cada botão acende quando apertado, os analógicos mostram posição, alcance e deriva. Segure SELECT + START para voltar."),
+      desc = L("Abre na hora o desenho do controle: cada botão acende quando apertado, os analógicos mostram posição, alcance e deriva. Segure B por 3 segundos para voltar."),
       value = function() return L("ao vivo") end,
       on_a = function() App.push("padtest", { from = "settings" }) end },
     { kind = "action", label = L("Teste completo com relatório"),
-      desc = L("Abre o R36S Analog Tester (por LagdoLira): analógicos, zona morta, deriva e todos os botões, com relatório salvo. O hub fecha durante o teste e volta sozinho quando você sair."),
+      desc = L("Abre o R36S Analog Tester (por LagdoLira): analógicos, zona morta, deriva e todos os botões, com relatório salvo. A abre o teste nativo na Store."),
       value = function() return "R36S Analog Tester" end,
       on_a = function() App.push("tester", { from = "settings" }) end },
+    { kind = "action", label = L("Captura em 5 segundos"),
+      desc = L("Alternativa quando o sistema não envia FN. Volte à tela desejada."),
+      on_a = function() App.request_capture() end },
     { kind = "info", label = L("Último relatório"), desc = L("Resultado salvo pelo R36S Analog Tester na última vez que você voltou ao menu dele."),
       value = function(scr)
         local t = scr.rep_text
@@ -379,7 +406,7 @@ local controls = {
       end },
     { kind = "action", label = L("Todos os testes de controles"), desc = L("Lista de testes de controles da loja, com os três tipos identificados."),
       on_a = function() App.push("store", { section = "tools", filter = "cat:testes_de_controles" }) end },
-    { kind = "action", label = L("Mapa dos botões"), desc = L("O que cada botão do R36S faz no R36SPORTSBR STORE."),
+    { kind = "action", label = L("Mapa dos botões"), desc = L("O que cada botão do R36S faz no R36S PORTS STORE."),
       on_a = function()
         App.show_dialog({ title = L("Mapa dos botões"), kind = "info", body = BUTTON_MAP() })
       end },
@@ -396,26 +423,6 @@ local function dl_status()
   if w > 0 then s = s .. (s ~= "" and "  •  " or "") .. string.format(L("%d na fila"), w) end
   return s
 end
-local runtimes_row = { kind = "action", label = L("Atualizar runtimes"),
-      desc = function(scr)
-        local where = scr.pm and (L("PortMaster: ") .. scr.pm .. "/libs") or L("PortMaster não encontrado neste console")
-        return L("Pacote: ") .. C.RUNTIMES_ZIP_NAME .. L("  (release ") .. C.RUNTIMES_RELEASE .. L(")  •  backup e md5 de cada arquivo") .. "\n" .. where
-      end,
-      value = function(scr) return scr.pm and "PortMaster" or L("PortMaster não encontrado") end,
-      on_a = function(scr)
-        if not scr.pm then
-          App.show_dialog({ title = L("PortMaster não encontrado"), kind = "error",
-            body = L("Instale o PortMaster no console antes de atualizar os runtimes.\nPastas verificadas: ") .. C.PORTS_DIR .. "/PortMaster, /opt/system/Tools/PortMaster e /opt/tools/PortMaster." })
-          return
-        end
-        App.show_dialog({
-          title = L("Atualizar runtimes"), kind = "info",
-          body = L("O hub vai conferir os runtimes instalados em:\n") .. scr.pm .. "/libs\n\n"
-            .. L("Se houver novos ou desatualizados, você verá a lista e o tamanho do download (o pacote completo tem cerca de 1,95 GB) antes de qualquer alteração. Conecte o console à energia e ao Wi-Fi."),
-          buttons = { { label = L("VERIFICAR"), fn = App.update_runtimes }, { label = "VOLTAR" } },
-        })
-      end }
-
 local downloads = {
   id = "downloads", icon = "set_downloads", color = "accent2",
   name = L("Downloads"),
@@ -443,6 +450,7 @@ local function do_backup(scr)
   if ok then
     scr.binfo = Backup.info()
     App.toast(string.format(L("Backup concluído: %d arquivo(s)."), res), "ok")
+    pcall(function() require("core.achievements").unlock("backup") end)   -- conquista "Guardia"
   else
     App.show_dialog({ title = L("Backup não realizado"), kind = "error", body = res })
   end
@@ -469,7 +477,7 @@ local function do_restore(scr)
       { label = L("RESTAURAR"), fn = function()
         local ok, done = Backup.restore()
         if ok then
-          App.apply_restored(done)
+          App.apply_restored(done); pcall(function() require("core.achievements").unlock("restore") end)
           if scr.rebuild then scr:rebuild() end
           App.toast(L("Backup restaurado."), "ok")
         else
@@ -518,7 +526,7 @@ local backup = {
     rows[#rows + 1] = { kind = "action", label = L("Exportar para o cartão"),
       desc = function()
         return L("Grava uma cópia dos itens marcados acima numa pasta nova, que dá para copiar pelo FTP ou guardar no PC:\n")
-          .. Backup.EXPORT_DIR .. L("\nA senha do FTP nunca é exportada. Jogos e saves não entram.")
+          .. Backup.EXPORT_DIR .. L("\nA senha do FTP nunca é exportada. Jogos, BIOS e saves não entram.")
       end,
       on_a = function()
         local ok, name, n = Backup.export(scr.bsel)
@@ -550,7 +558,7 @@ local backup = {
                 buttons = { { label = L("IMPORTAR"), fn = function()
                   local ok, done = Backup.import(e.name)
                   if ok then
-                    App.apply_restored(done)
+                    App.apply_restored(done); pcall(function() require("core.achievements").unlock("restore") end)
                     if scr.rebuild then scr:rebuild() end
                     App.toast(L("Preferências importadas."), "ok")
                   else
@@ -624,13 +632,12 @@ local function cpu_text()
   return #t > 0 and table.concat(t, "  •  ") or SysInfo.NA
 end
 local function resolution_text()
-  -- A resolucao do framebuffer ativo e mais fiel que o primeiro modo DRM.
-  local display = require("core.display")
-  if display.detected then return display.label() end
   local m = U.capture("cat /sys/class/drm/card*-*/modes 2>/dev/null | head -n 1") or ""
   m = m:match("(%d+x%d+)")
   if m then return m end
-  return display.label()  -- fallback do Hub: 640x480
+  local okd, w, h = pcall(love.window.getDesktopDimensions)
+  if okd and w and w > 0 then return w .. "x" .. h end
+  return SysInfo.NA
 end
 
 -- ---------------------------------------------------------------------------
@@ -683,8 +690,8 @@ local console = {
       { kind = "info", label = L("Dispositivo"), desc = L("Modelo informado pelo sistema."), value = function() return r.model end },
       { kind = "info", label = L("Processador"), desc = L("Processador informado pelo sistema (nome identificado pelo Analisador de Console, quando já usado)."),
         value = function() if not scr.cpu then scr.cpu = cpu_text() end return scr.cpu end },
-      { kind = "info", label = L("Resolução da tela"), desc = L("Resolução física detectada automaticamente pelo LÖVE/SDL2; interface ajustada sem distorcer."),
-        value = function() return resolution_text() end },
+      { kind = "info", label = L("Resolução da tela"), desc = L("Resolução informada pelo sistema de vídeo."),
+        value = function() if not scr.res then scr.res = resolution_text() end return scr.res end },
       { kind = "info", label = L("Arquitetura"), desc = L("Arquitetura do processador."), value = function() return r.arch end },
       { kind = "info", label = L("Sistema"), desc = L("Sistema operacional (firmware) instalado."),
         value = function()
@@ -705,19 +712,106 @@ local console = {
   end,
 }
 
+-- ---------------------------------------------------------------------------
+-- CONQUISTAS: nome do usuario, progresso, lista das conquistas e as cartas
+local Ach = require("core.achievements")
+local function achievements_category()
+  local rows = {
+    { kind = "action", label = L("Nome do perfil"), desc = L("O nome do seu perfil, mostrado no álbum de conquistas. A renomeia."),
+      value = function() return Ach.user_name() or I18N.tr(L("Sem nome")) end,
+      on_a = function() Ach.ask_name(false) end },
+    { kind = "action", label = L("Foto de perfil"),
+      desc = L("A escolhe o seu avatar. Ele aparece no seu perfil e no álbum de cartas."),
+      thumb = function() return require("core.profile").avatar_image() end,
+      value = function() return require("core.profile").avatar() and "" or I18N.tr(L("Sem foto")) end,
+      on_a = function() App.push("avatar_pick") end },
+    { kind = "action", label = L("Aniversário"),
+      desc = L("Dia e mês do seu aniversário. No dia, o hub comemora e libera uma carta especial."),
+      value = function() return require("core.profile").birthday_label() or I18N.tr(L("Não definido")) end,
+      on_a = function() App.push("birthday") end },
+    { kind = "action", label = L("Conquistas"),
+      desc = L("Abre o seu álbum de cartas. L1/R1 viram as páginas."),
+      value = function() local a, b = Ach.count(); return string.format(I18N.tr(L("%d de %d")), a, b) end,
+      on_a = function()
+        -- com uma temporada so, abre direto o album; com varias, a tela dos albuns
+        if #Ach.SEASONS > 1 then App.push("albums") else App.push("achievements", { season = Ach.SEASONS[#Ach.SEASONS].id }) end
+      end },
+    { kind = "action", label = L("Tempo de jogo"),
+      desc = L("Quanto tempo você jogou nos jogos e ports abertos pelo hub. A mostra o ranking."),
+      value = function()
+        local t = require("core.playtime").total()
+        return t > 0 and require("core.playtime").format(t) or I18N.tr(L("Nenhum jogo ainda"))
+      end,
+      on_a = function() require("core.playtime").open_list() end },
+    { kind = "action", label = L("Assistente"),
+      desc = L("Seu assistente: cumprimenta, avisa ports novos, explica erros e mostra o que falta fazer. L2 abre de qualquer tela."),
+      value = function() return require("core.assistant").name() end,
+      on_a = function() App.push("assistant") end },
+  }
+  -- configuracoes do assistente
+  local As = require("core.assistant")
+  local function cycle(list, key, dflt)
+    return function(dir, wrap)
+      local cur = 1
+      for i, v in ipairs(list) do if v == (As.get(key) or dflt) then cur = i end end
+      local nxt = cur + dir
+      if wrap then nxt = (nxt - 1) % #list + 1 end
+      if nxt < 1 or nxt > #list then return end
+      As.set(key, list[nxt])
+    end
+  end
+  local arows = {
+    { kind = "toggle", label = L("Mostrar assistente"),
+      desc = L("Mostra o assistente no rodapé. L2 continua abrindo a tela dele."),
+      get = function() return As.enabled() end,
+      set = function(v) As.set("enabled", v) end },
+    { kind = "value", label = L("Movimento do assistente"),
+      desc = L("Escolha se o assistente fica no canto ou anda pelo rodapé."),
+      value = function() return I18N.tr(As.get("motion")=="fixed" and L("Fixo no canto") or L("Andando pela tela")) end,
+      nudge = cycle({"fixed","walk"}, "motion", "walk"),
+      on_a = function() As.set("motion", As.get("motion")=="fixed" and "walk" or "fixed") end },
+    { kind = "value", label = L("Tamanho do assistente"),
+      desc = L("Use esquerda ou direita para ajustar o tamanho do assistente."),
+      value = function() return I18N.tr(As.SIZE_NAMES[As.get("size") or "medium"] or "?") end,
+      nudge = cycle(As.SIZES, "size", "medium"), on_a = function() end },
+    { kind = "value", label = L("Falas do assistente"),
+      desc = L("Com que frequência o assistente comenta o que acontece. Em silêncio, ele não mostra balões."),
+      value = function() return I18N.tr(As.TALK_NAMES[As.talk()] or "?") end,
+      nudge = cycle(As.TALK, "talk", "normal"), on_a = function() end },
+    { kind = "action", label = L("Nome do assistente"),
+      desc = L("A renomeia o assistente."),
+      value = function() return As.name() end,
+      on_a = function()
+        App.push("textinput", { title = L("Nome do assistente"), label = L("Como o assistente vai se chamar?"),
+          value = As.name(), mode = "full", max = 12,
+          validate = function(v) if require("lib.util").trim(v or "") == "" then return false, L("Digite pelo menos uma letra.") end return true end,
+          on_ok = function(v) As.set("name", require("lib.util").trim(v)); As.say(string.format(I18N.tr(L("Pode me chamar de %s!")), As.name()), "happy", 3) end })
+      end },
+  }
+  for _, r in ipairs(arows) do rows[#rows + 1] = r end
+  return {
+    id = "achievements", icon = "set_achievements", color = "yellow",
+    name = L("Meu perfil"),
+    desc = L("Nome, foto, aniversário, álbum de cartas e o assistente."),
+    status = function()
+      local a, b = Ach.count()
+      return (Ach.user_name() or I18N.tr(L("Sem nome"))) .. "  •  " .. string.format(I18N.tr(L("%d de %d")), a, b)
+    end,
+    rows = rows,
+  }
+end
+
 -- notificacoes passaram para Preferencias (a tabela fica para referencia)
 local _ = notifications
 D.LIST = {
-  X.prefs_category(), appearance, audio,
+  X.prefs_category(), achievements_category(), appearance, audio,
   network, X.ftp_category(),
   X.catalog_category(), downloads, X.myports_category(),
   X.storage_category(), battery, controls, console,
-  X.updates_category(), backup,
+  X.updates_category(), X.tools_category(), backup,
   X.diag_category(), X.about_category(),
 }
 D.BY_ID = {}
 for _, c in ipairs(D.LIST) do D.BY_ID[c.id] = c end
--- Acesso exclusivo pela Central de Conteudo.
-D.BY_ID.tools = X.tools_category(runtimes_row)
 
 return D

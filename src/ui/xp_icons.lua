@@ -16,9 +16,25 @@ local function info()o(12,12,11,"#2B6FA8");o(12,11,10,"#589BD6");o(12,7,3,"#E2F4
 local function exit()r(1,1,22,22,"#AB2C18",4);r(2,2,20,20,"#ED633D",3);lg.setColor(1,1,1);lg.setLineWidth(2);lg.arc("line","open",12,13,6,-.8,4);lg.line(12,4,12,13);lg.setLineWidth(1)end
 local function cats()folder();r(7,10,15,12,"#F1F5FB");for i=0,1 do for j=0,1 do r(8+i*7,11+j*5,6,4,"#5898CA") end end end
 local function search()o(9,9,7,"#566C83");o(9,9,5,"#BCE7FA");lg.setColor(c("#77603A"));lg.setLineWidth(4);lg.line(14,14,21,21);lg.setLineWidth(1)end
-local map={store=folder,library=game,cats=cats,categories=cats,mine=monitor,installed=monitor,download=down,downloads=down,settings=gear,about=info,exit=exit,search=search,update=down,games=game,tools=gear,storage=monitor,system=monitor,console=monitor,network=monitor,wifi=monitor,theme=cats,themes=cats,appearance=cats,language=info,clock=info,battery=monitor,folder=folder,files=folder}
+local function bag()r(3,7,18,15,"#39618B",2);r(4,8,16,13,"#75AADD",2);lg.setColor(c("#39618B"));lg.setLineWidth(2);lg.arc("line","open",12,8,5,math.pi,2*math.pi);r(7,13,10,3,"#E3F3FF",1)end
+local map={store=bag,library=nil,cats=cats,categories=cats,mine=nil,installed=nil,download=down,downloads=down,settings=gear,about=info,exit=exit,search=search,update=nil,games=game,tools=nil,storage=nil,system=nil,console=nil,network=nil,wifi=nil,theme=cats,themes=cats,appearance=cats,language=nil,clock=nil,battery=nil,folder=folder,files=folder}
 function M.draw(id,x,y,col,scale)
-  lg.push();lg.translate(x,y);lg.scale(scale or 1)
-  local f=map[id] or folder;f();lg.pop();lg.setLineWidth(1);return true
+ if id=="themes" then id="esthemes" end
+ local sym=require("ui.symbols")
+ if id=="pm" then require("ui.central_icons").draw("pm",x,y,24*(scale or 1),col);return true end
+ if sym.has(id) and not map[id] then
+   local size=math.floor((scale or 1)*24+.5)
+   x,y=math.floor(x+.5),math.floor(y+.5)
+   lg.push("all")
+   local col=T.parse_hex("#255DC0")
+   lg.setColor(col);lg.rectangle("fill",x,y,size,size,size*.21)
+   lg.setColor(1,1,1,.14);lg.rectangle("fill",x+1,y+1,size-2,size*.43,size*.17)
+   sym.draw(id,x+size*.1,y+size*.1,{1,1,1,1},size/30)
+   lg.pop();return true
+ end
+ 
+  local f=map[id]
+  if not f then return false end
+  lg.push("all");lg.translate(x,y);lg.scale(scale or 1);f();lg.pop();return true
 end
 return M

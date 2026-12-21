@@ -45,9 +45,8 @@ end
 function M.header(title,right,home)
   M.gradient(0,0,640,42,T.c.bg1,T.c.bg2)
   G.brand_in_box(3,2,100,37)
-  M.txt(M.metro() and "GRIDLINE" or "VERTEX",94,14,46,9,T.c.text,true)
-  G.rect(142,10,1,22,T.c.line)
-  M.txt(title or "",154,11,home and 230 or right and 300 or 388,16,T.c.text,true)
+  G.rect(114,10,1,22,T.c.line)
+  M.txt(title or "",126,11,home and 258 or right and 328 or 416,16,T.c.text,true)
   if right then M.txt(right,461,14,166,11,T.c.dim,false,"right")
   elseif not home then M.txt(require("core.clock").time(),550,13,76,13,T.c.dim,false,"right") end
   G.rect(0,41,640,1,T.c.line)

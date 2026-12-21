@@ -77,14 +77,13 @@ function M.header(title,right)
   if M.frame() then
     G.rect(0,0,640,41,M.ink)
     G.brand_in_box(4,2,126,36)
-    M.txt("FRAME",128,12,65,14,M.white,true)
-    M.txt(title or "",199,10,right and 253 or 337,19,M.white,true)
+    M.txt(title or "",144,10,right and 305 or 392,19,M.white,true)
     if right then M.txt(right,455,13,96,11,M.lime,false,"right") end
     M.txt(require("core.clock").time(),558,12,67,13,M.lime,true,"right")
     G.rect(0,40,640,1,M.forest)
   else
     G.rect(0,0,640,41,T.c.bg1)
-    G.logo(12,1,"header",1)
+    G.brand_in_box(10,2,144,36)
     G.rect(174,8,1,24,M.purple,0,.7)
     M.txt(title or "",186,8,right and 290 or 349,20,T.c.text,true)
     if right then M.txt(right,478,13,69,11,T.c.dim,false,"right") end

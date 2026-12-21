@@ -27,8 +27,7 @@ icons.bios=function()
   for _,v in ipairs({8,12,16}) do line(v,1,v,5);line(v,19,v,23);line(1,v,5,v);line(19,v,23,v) end
 end
 icons.library=function()
-  lg.polygon("line",4,8,20,8,22,18,17,20,13,16,11,16,7,20,2,18)
-  line(5,12,11,12);line(8,9,8,15);dot(17,11);dot(19,14)
+ box(2,4,5,17);box(9,4,5,17);lg.polygon("line",15,6,19,4,23,19,19,21);line(3,8,6,8);line(10,8,13,8)
 end
 icons.installed=function() box(3,5,18,15);line(3,10,21,10);line(8,15,11,18,16,12) end
 icons.downloads=function() line(12,2,12,15);line(7,10,12,15,17,10);line(3,15,3,21,21,21,21,15) end
@@ -41,12 +40,12 @@ icons.exit=function() lg.arc("line","open",12,13,9,-.85,4.05);line(12,2,12,12) e
 icons.search=function() lg.circle("line",10,10,6);line(15,15,21,21) end
 icons.bolt=function() lg.polygon("fill",14,1,4,14,11,14,10,23,20,10,13,10) end
 icons.cats=function() for i=0,1 do for j=0,1 do box(3+i*10,3+j*10,7,7) end end end
-local aliases={cats="cats",categories="cats",themes="esthemes",set_store="roms",store="roms",roms_bios_chip="bios",games="library",set_grid="installed",mine="installed",download="downloads",set_favorites="favorites",roms_es_monitor="esthemes",es_themes="esthemes",roms_tools_kit="tools",set_about="about",set_exit="exit",refresh="downloads",generic="roms"}
+local aliases={cats="cats",categories="cats",themes="esthemes",roms_bios_chip="bios",set_grid="cats",mine="installed",download="downloads",set_favorites="favorites",roms_es_monitor="esthemes",es_themes="esthemes",roms_tools_kit="tools",set_about="about",set_exit="exit",}
 function V.icon(id,x,y,c,scale)
   local fn=icons[id] or icons[aliases[id]]
   if not fn then return false end
-  lg.push();lg.translate(x,y);lg.scale(scale or 1)
-  color(c);lg.setLineWidth(1.7);fn();lg.pop();lg.setLineWidth(1)
+  lg.push("all");lg.translate(x,y);lg.scale(scale or 1)
+  color(c);lg.setLineWidth(1.7);fn();lg.pop()
   return true
 end
 -- Use the approved shared artwork instead of a ROM STORE wordmark.

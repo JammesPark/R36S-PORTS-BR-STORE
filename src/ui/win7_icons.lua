@@ -31,6 +31,28 @@ local function folder()r(1,4,10,5,"#D49A2A",1);r(1,7,22,15,"#B77B20",2);r(2,8,20
 local function star()local a={};for j=0,9 do local rr=j%2==0 and 11 or 5;local t=j*math.pi/5-math.pi/2;a[#a+1]=12+rr*math.cos(t);a[#a+1]=12+rr*math.sin(t)end;p("#E9A921",unpack(a));shine(12,8,4,2)end
 local function news()r(3,2,18,20,"#5B84AA",2);r(4,3,16,18,"#F4FAFF",1);r(6,6,12,4,"#4D90C5");for i=0,2 do r(6,12+i*3,12-i*2,1,"#6C8CA9")end end
 local function orb()o(12,12,11.7,"#DFF8FF");o(12,12,10.8,"#124F91");o(12,12,9.3,"#308BD0");shine(12,6,7,3);for i=0,3 do r(6+i%2*6,7+math.floor(i/2)*5,5,4,"#F4FCFF",.5)end end
-local map={store=bag,library=books,cats=tiles,categories=tiles,mine=disk,installed=disk,download=down,downloads=down,settings=gear,about=info,exit=exit,search=search,update=down,games=books,tools=gear,storage=disk,system=disk,console=disk,network=disk,wifi=disk,theme=tiles,themes=tiles,appearance=tiles,language=info,clock=info,battery=disk,folder=folder,files=folder,star=star,set_favorites=star,news=news,orb=orb}
-function M.draw(id,x,y,col,scale)lg.push();lg.translate(x,y);lg.scale(scale or 1);(map[id] or map[(id or ""):gsub("^set_","")] or folder)();lg.pop();lg.setLineWidth(1);return true end
+local function controller()
+ p("#536A79",2,9,5,5,9,5,11,7,14,7,16,5,20,6,23,17,21,20,17,15,7,15,3,20,1,17)
+ p("#DFE8EA",3,9,6,6,9,6,11,8,14,8,16,6,19,7,22,16,20,18,16,14,7,14,4,18,2,16)
+ r(6,8,2,7,"#354A59");r(3.5,10.5,7,2,"#354A59")
+ o(17,9,1.7,"#E65F39");o(20,12,1.7,"#7BBE42");o(14,12,1.7,"#329FDA");o(17,15,1.7,"#E6BD3D")
+end
+local map={store=bag,library=books,cats=tiles,categories=tiles,mine=disk,installed=disk,download=down,downloads=down,settings=gear,about=info,exit=exit,search=search,update=nil,games=controller,tools=nil,system=nil,console=nil,network=nil,wifi=nil,theme=tiles,themes=tiles,appearance=tiles,language=nil,clock=nil,battery=nil,folder=folder,files=folder,star=star,set_favorites=star,news=news,orb=orb}
+function M.draw(id,x,y,col,scale)
+ if id=="themes" then id="esthemes" end
+ local sym=require("ui.symbols")
+ if id=="pm" then require("ui.central_icons").draw("pm",x,y,24*(scale or 1),col);return true end
+ if sym.has(id) and not map[id] then
+   local size=math.floor((scale or 1)*24+.5)
+   x,y=math.floor(x+.5),math.floor(y+.5)
+   lg.push("all")
+   local col=T.parse_hex("#116496")
+   lg.setColor(col);lg.rectangle("fill",x,y,size,size,size*.21)
+   lg.setColor(1,1,1,.14);lg.rectangle("fill",x+1,y+1,size-2,size*.43,size*.17)
+   sym.draw(id,x+size*.1,y+size*.1,{1,1,1,1},size/30)
+   lg.pop();return true
+ end
+ local fn=map[id] or map[(id or ""):gsub("^set_","")]
+ if not fn then return false end
+ lg.push("all");lg.translate(x,y);lg.scale(scale or 1);fn();lg.pop();return true end
 return M

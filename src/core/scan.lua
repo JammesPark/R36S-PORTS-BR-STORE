@@ -11,6 +11,7 @@
 local C = require("config")
 local U = require("lib.util")
 
+local function new(data_root, script_root)
 local S = {
   entries = {},     -- nome exato -> "file" | "dir"
   scripts = {},     -- chave normalizada -> nome do .sh
@@ -24,11 +25,12 @@ local S = {
 }
 
 -- scripts da raiz que nao sao jogos
-local NOT_GAMES = { ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true, ["portmaster.sh"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store experimental.sh"] = true, ["r36s ports br store experimental.sh"] = true }
+local NOT_GAMES = { ["r36s ports store experimental.sh"]=true, ["r36sportsbr store.sh"]=true, ["portmaster.sh"] = true, ["r36s ports br store.sh"] = true }
 
 --- Normaliza nomes para comparar: sem acentos, minusculo, so letras e numeros
 function S.key(s)
   s = U.slug(s or "")
+  s = require("core.archives").strip_tar(s)
   s = s:gsub("%.zip$", ""):gsub("%.rar$", ""):gsub("%.7z$", ""):gsub("%.sh$", ""):gsub("%.port$", "")
   s = s:gsub("[^%w]", "")
   return s
@@ -128,29 +130,33 @@ local function parse_gamelist(text)
         add_meta(name, { file })
         local si = script_info(file)
         si.es_name = name
+        -- capa do gamelist.xml (a mesma que o EmulationStation mostra)
+        local img = game:match("<image>%s*(.-)%s*</image>")
+        if img then
+          img = xml_unescape(img):gsub("^%./", "")
+          if img ~= "" and not img:find("%.%.") and img:find("/") then si.cover = si.cover or img end
+        end
       end
     end
   end
 end
 
 --- Reexamina a pasta (force=false respeita um intervalo minimo de 3 s)
-function S.refresh(force, override_dir, scripts_dir)
+function S.refresh(force)
   local now = love and love.timer and love.timer.getTime() or os.time()
   if not force and S.time >= 0 and now - S.time < 3 then return end
-  local dir = override_dir or C.PORTS_DIR
-  scripts_dir=scripts_dir or dir
-  local split=scripts_dir~=dir
-  local cmd = "cd " .. U.shq(dir) .. " 2>/dev/null && { "
-    .. "for f in * .[!.]*; do [ -e \"$f\" ] && [ ! -L \"$f\" ] || continue; "
-    .. (split and "case \"$f\" in *.[sS][hH]) [ -d \"$f\" ] || continue;; esac; " or "")
-    .. "if [ -d \"$f\" ]; then echo \"D:$f\"; else echo \"F:$f\"; fi; done; "
-    .. "(cd "..U.shq(scripts_dir).." || exit; for f in *.[sS][hH]; do [ -f \"$f\" ] && [ ! -L \"$f\" ] || continue; "
-    .. (split and "echo \"F:$f\"; " or "")
-    .. "case \"$f\" in *.[sS][hH]) g=$(head -c 6000 \"$f\" 2>/dev/null | grep -m1 -E '^[[:space:]]*(export[[:space:]]+)?GAMEDIR=' | tr -d '\\r'); "
+  local dir = data_root or C.PORTS_DIR
+  local scripts_dir = script_root or dir
+  local cmd = "cd " .. U.shq(scripts_dir) .. " 2>/dev/null && { "
+    .. "for f in * .[!.]*; do [ -e \"$f\" ] || continue; "
+    .. "if [ -L \"$f\" ]; then continue; elif [ -d \"$f\" ]; then [ "..(scripts_dir==dir and "1" or "0").." = 1 ] && echo \"D:$f\"; else [ -f \"$f\" ] || continue; case \"$f\" in *.sh|*.SH) echo \"F:$f\";; *) [ "..(scripts_dir==dir and "1" or "0").." = 1 ] && echo \"F:$f\";; esac; "
+    .. "case \"$f\" in *.sh|*.SH) g=$(head -c 6000 \"$f\" 2>/dev/null | grep -m1 -E '^[[:space:]]*(export[[:space:]]+)?GAMEDIR=' | tr -d '\\r'); "
     .. "[ -n \"$g\" ] && echo \"S:$f|$g\"; "
     -- outras formas de o script apontar a pasta (gamedir=, PORTDIR=, cd /roms/ports/...)
     .. "r=$(head -c 8000 \"$f\" 2>/dev/null | grep -m1 -E '(gamedir|GAME_DIR|PORTDIR|PORT_DIR|portdir)=|cd[[:space:]].*ports/' | tr -d '\\r'); "
-    .. "[ -n \"$r\" ] && echo \"R:$f|$r\";; esac; done); "
+    .. "[ -n \"$r\" ] && echo \"R:$f|$r\";; esac; fi; done; "
+    .. " } ; cd " .. U.shq(dir) .. " 2>/dev/null && { "
+    .. (scripts_dir ~= dir and "for f in * .[!.]*; do [ -e \"$f\" ] && [ ! -L \"$f\" ] || continue; if [ -d \"$f\" ]; then echo \"D:$f\"; elif [ -f \"$f\" ]; then case \"$f\" in *.sh|*.SH) ;; *) echo \"F:$f\";; esac; fi; done; " or "")
     .. "for j in */port.json; do [ -f \"$j\" ] || continue; echo \"J:$j\"; head -c 8192 \"$j\" | tr '\\n\\r' '  '; echo; done; "
     .. "for p in *.port */*.port; do [ -f \"$p\" ] || continue; echo \"P:$p\"; head -c 4096 \"$p\" | tr '\\n\\r' ';;'; echo; done; "
     .. "if [ -f gamelist.xml ]; then echo 'G:'; head -c 400000 gamelist.xml | tr '\\n\\r' '  '; echo; fi; }"
@@ -158,6 +164,7 @@ function S.refresh(force, override_dir, scripts_dir)
 
   S.entries, S.scripts, S.dirs, S.meta, S.versions, S.count, S.ports = {}, {}, {}, {}, {}, 0, {}
   S.by_script = {}
+  S.ambiguous = {}
   info = {}
   local mode, arg = nil, nil
   local gamedirs, refdirs = {}, {}
@@ -168,9 +175,13 @@ function S.refresh(force, override_dir, scripts_dir)
     else
       local kind, rest = line:match("^([DFJPGSR]):(.*)$")
       if kind == "D" then
-        S.entries[rest] = "dir"
-        local k = S.key(rest)
-        S.dirs[k] = S.dirs[k] or rest
+        if S.entries[rest] and S.entries[rest] ~= "dir" then
+          S.ambiguous[rest] = true
+        else
+          S.entries[rest] = "dir"
+          local k = S.key(rest)
+          S.dirs[k] = S.dirs[k] or rest
+        end
       elseif kind == "F" then
         S.entries[rest] = "file"
         if rest:lower():match("%.sh$") then
@@ -196,11 +207,14 @@ function S.refresh(force, override_dir, scripts_dir)
   end
 
   -- monta a lista de ports do cartao (um por script .sh)
+  local artwork=require("core.external_art").index(dir, scripts_dir)
   for name, kind in pairs(S.entries) do
-    if kind == "file" and name:lower():match("%.sh$") and not NOT_GAMES[name:lower()] then
+    if kind == "file" and not S.ambiguous[name] and name:lower():match("%.sh$") and not NOT_GAMES[name:lower()] and not C.PROTECTED_NAMES[name:lower()] then
       local si = info[name] or { items = {} }
       local p = {
         script = name,
+        script_root = scripts_dir,
+        data_root = dir,
         title = si.title or si.es_name or name:gsub("%.[sS][hH]$", ""),
         zip = si.zip,
         version = si.version,
@@ -224,9 +238,7 @@ function S.refresh(force, override_dir, scripts_dir)
       elseif d then p.dir_source = "nome" end
       p.items = { name }
       if d then p.items[2] = d end
-      if si.cover and S.entries[(si.cover:match("^([^/]+)/"))] == "dir" then
-        p.cover = dir .. "/" .. si.cover
-      end
+      p.cover=artwork(p,si.cover)
       S.ports[#S.ports + 1] = p
       S.by_script[name] = p
       S.count = S.count + 1
@@ -238,11 +250,10 @@ function S.refresh(force, override_dir, scripts_dir)
   end
   table.sort(S.ports, function(a, b) return a.title:lower() < b.title:lower() end)
   S.time = now
-  S.scan_dir,S.scan_scripts = dir,scripts_dir
   U.log(string.format("varredura de %s: %d ports (.sh) encontrados", dir, S.count))
 end
 
-function S.exists(name) return S.entries[name] ~= nil end
+function S.exists(name) return S.entries[name] ~= nil and not (S.ambiguous and S.ambiguous[name]) end
 
 --- Procura um port do catalogo no console.
 --- Devolve (lista de itens encontrados, versao instalada se conhecida) ou nil
@@ -290,7 +301,7 @@ function S.find(p)
   -- 3) script .sh com o mesmo nome
   for _, k in ipairs(keys) do
     local sh = S.scripts[k]
-    if sh then
+    if sh and S.exists(sh) then
       local found = { sh }
       if S.dirs[k] then found[2] = S.dirs[k] end
       return found, S.versions[k]
@@ -299,77 +310,9 @@ function S.find(p)
   return nil
 end
 
-
--- Busca a instalacao somente no cartao solicitado, sem alterar a varredura
--- que o restante da interface usa. A varredura e forçada para evitar status
--- desatualizado quando o usuario acabou de adicionar/remover um port.
-function S.find_in_dir(p, dir,scripts)
-  if type(dir) ~= "string" or not U.is_dir(dir) then return nil end
-  if dir == C.PORTS_DIR then
-    S.refresh(true,dir,scripts)
-    return S.find(p)
-  end
-  -- As funcoes de leitura historicas usam o estado S. Fazemos a varredura
-  -- temporaria e restauramos integralmente o estado (incluindo metadados).
-  -- A UI do LOVE chama esta funcao sincronamente, sem concorrencia de scans.
-  local fields = { "entries", "scripts", "dirs", "meta", "versions",
-    "ports", "by_script", "count", "time", "scan_dir", "scan_scripts" }
-  local old = { info = info }
-  for _, k in ipairs(fields) do old[k] = S[k] end
-  local success, found, version = pcall(function()
-    S.time = -1
-    S.refresh(true, dir,scripts)
-    return S.find(p)
-  end)
-  for _, k in ipairs(fields) do S[k] = old[k] end
-  info = old.info
-  if not success then
-    U.log("erro ao verificar port no cartao", dir, tostring(found))
-    return nil
-  end
-  return found, version
-end
-
--- Snapshot independente de um cartão. Executa uma varredura por cartão,
--- preservando o estado usado pelas outras telas; consultas ao snapshot
--- não executam shell nem alteram o inventário ativo.
-local SNAP_FIELDS = { "entries", "scripts", "dirs", "meta", "versions",
-  "ports", "by_script", "count", "time", "scan_dir", "scan_scripts" }
-
--- Reuse only the just-read inventory of this exact path. Tables are replaced
--- by refresh, so keeping these references does not mutate previous snapshots.
-function S.current_snapshot(dir,scripts)
-  if type(dir)~="string" or S.scan_dir~=dir or (scripts and S.scan_scripts~=scripts) or S.time<0 then return nil end
-  local data={}
-  for _,k in ipairs(SNAP_FIELDS) do data[k]=S[k] end
-  return data
-end
-
-function S.snapshot(dir,scripts)
-  if not U.is_dir(dir) then return nil end
-  local old = { info = info }
-  for _, k in ipairs(SNAP_FIELDS) do old[k] = S[k] end
-  local ok, snap = pcall(function()
-    S.time = -1
-    S.refresh(true, dir,scripts)
-    local data = {}
-    for _, k in ipairs(SNAP_FIELDS) do data[k] = S[k] end
-    return data
-  end)
-  for _, k in ipairs(SNAP_FIELDS) do S[k] = old[k] end
-  info = old.info
-  if not ok then U.log("Falha na varredura de", dir, tostring(snap)); return nil end
-  return snap
-end
-
-function S.find_in_snapshot(p, snap)
-  if not snap then return nil end
-  local old = {}
-  for _, k in ipairs(SNAP_FIELDS) do old[k] = S[k]; S[k] = snap[k] end
-  local ok, items, version = pcall(S.find, p)
-  for _, k in ipairs(SNAP_FIELDS) do S[k] = old[k] end
-  if not ok then U.log("Falha ao identificar port em snapshot:", tostring(items)); return nil end
-  return items, version
-end
-
 return S
+end
+
+local default = new()
+default.new = new
+return default

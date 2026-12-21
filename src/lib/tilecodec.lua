@@ -23,12 +23,6 @@ function M.new(w, h)
   local o = setmetatable({ w = w, h = h, tw = math.floor(w / ts), th = math.floor(h / ts), has = false }, M)
   o.prev = ffi.new("uint8_t[?]", w * h * 4)
   o.out = ffi.new("uint8_t[?]", 2 + o.tw * o.th * (2 + ts * ts * 3))
-  o.changed = {}
-  o.all = {}
-  local n=0
-  for ty=0,o.th-1 do for tx=0,o.tw-1 do
-    n=n+1;o.all[n*2-1],o.all[n*2]=tx,ty
-  end end
   return o
 end
 
@@ -59,7 +53,7 @@ end
 --- `quiet` = so atualiza o quadro de referencia (sem montar a saida).
 function M:diff(cur, quiet)
   local ts, stride, prev = M.TS, self.w * 4, self.prev
-  local list, n = self.changed, 0
+  local list, n = {}, 0
   local full = not self.has
   for ty = 0, self.th - 1 do
     for tx = 0, self.tw - 1 do
@@ -89,7 +83,14 @@ end
 --- quadro completo (todos os blocos) a partir da referencia atual
 function M:keyframe()
   if not self.has then return nil end
-  return emit(self,self.prev,self.all,self.tw*self.th)
+  local list, n = {}, 0
+  for ty = 0, self.th - 1 do
+    for tx = 0, self.tw - 1 do
+      n = n + 1
+      list[n * 2 - 1], list[n * 2] = tx, ty
+    end
+  end
+  return emit(self, self.prev, list, n)
 end
 
 --- ponteiro para os pixels de um ImageData (FFI quando disponivel)

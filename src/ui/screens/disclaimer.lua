@@ -1,4 +1,4 @@
--- Tela de aviso inicial obrigatorio (exibida sempre antes de entrar na loja)
+-- Aviso inicial: uma confirmacao persistente; leitura posterior em Sobre.
 local L = require("lib.i18n").L
 local T = require("ui.theme")
 local G = require("ui.gfx")
@@ -6,7 +6,7 @@ local G = require("ui.gfx")
 local S = {}
 
 local PARAGRAPHS = {
-  L("Bem-vindo ao R36SPORTSBR STORE!"),
+  L("Bem-vindo ao R36S PORTS STORE!"),
   L("Este projeto é uma iniciativa independente, criada por fãs e para fãs do console R36S, com o objetivo de facilitar o acesso, a organização e a descoberta de ports de jogos."),
   L("Não somos desenvolvedores, proprietários ou representantes dos jogos e ports disponibilizados por terceiros."),
   L("Não nos responsabilizamos pela criação, funcionamento, conteúdo, distribuição ou eventuais problemas relacionados aos jogos e ports de terceiros."),
@@ -45,8 +45,7 @@ function S:update(dt) self.t = self.t + dt end
 
 --- area do texto (entre o titulo e o botao)
 local function area()
-  if T.style and T.style.layout=="rebel" then return 19,19,602,424,34,88,375,400 end
-  local x, y, w, h = 26, 18, T.W - 52, T.H - 36
+  local x, y, w, h = 26, 18, T.W - 52, T.H - 62
   local ty = y + 24
   local bh = 42
   local by = y + h - bh - 18
@@ -61,8 +60,6 @@ function S:max_scroll()
 end
 
 function S:draw()
-  if T.style and T.style.layout=="frame" then return require("ui.frame_views").disclaimer(self) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").disclaimer(self) end
   local x, y, w, h, ty, top, bottom, by = area()
   G.panel(x, y, w, h, { bg = T.c.bg1, border = T.c.yellow, lw = 2, r = 12 })
   G.rect(x, y, w, 6, T.c.yellow, 3)
@@ -112,6 +109,9 @@ function S:draw()
   local gx = bx + (bw - (16 + 12 + tw)) / 2
   G.button_icon("a", gx, by + 13, T.c.text)
   G.text(T.f.pix16, label, gx + 28, by + 13, T.c.bg0)
+  local hints={{"dpad",L("Rolar")},{"a",self.view_only and L("Voltar") or L("Continuar")}}
+  if self.view_only or self.from_language then hints[#hints+1]={"b",L("Voltar")} end
+  G.hints(hints)
 end
 
 function S:action(act)

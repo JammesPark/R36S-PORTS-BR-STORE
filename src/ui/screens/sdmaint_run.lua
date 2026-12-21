@@ -37,7 +37,7 @@ function S:start(job)
   local tag = "hub_sdm_" .. tostring(os.time()) .. "_" .. self.seq
   self.out = love.thread.getChannel(tag .. "_o"); self.out:clear()
   self.ctl = love.thread.getChannel(tag .. "_c"); self.ctl:clear()
-  job.pidfile = os.tmpname()
+  job.pidfile = U.tmpname()
   self.pidfile = job.pidfile
   self.th = love.thread.newThread("threads/sdmaint_thread.lua")
   self.th:start(tag .. "_o", tag .. "_c", job)
@@ -273,7 +273,7 @@ function S:report(integ)
   local c, s = p.card, p.sum
   local R = {}
   local function w(x) R[#R + 1] = x or "" end
-  w("R36SPORTSBR STORE " .. C.VERSION .. " - " .. L("Relatório do microSD"))
+  w("R36S PORTS STORE " .. C.VERSION .. " - " .. L("Relatório do microSD"))
   w(os.date("%d/%m/%Y %H:%M:%S"))
   w(string.rep("=", 60))
   w(L("CARTÃO"))
@@ -334,7 +334,7 @@ function S:report(integ)
   w(L("RECOMENDAÇÕES"))
   if #problems > 0 then w("  - " .. L("Faça backup do cartão o quanto antes.")); w("  - " .. pc_help()) end
   if s and s.frac and s.frac > 0.9 then w("  - " .. L("O cartão está com mais de 90% ocupado: libere espaço para evitar falhas de gravação.")) end
-  w("  - " .. L("Desligue o console pelo menu do sistema (ou pelo R36SPORTSBR STORE) antes de remover o cartão ou tirar a bateria."))
+  w("  - " .. L("Desligue o console pelo menu do sistema (ou pelo R36S PORTS STORE) antes de remover o cartão ou tirar a bateria."))
   w("  - " .. L("Desfragmentação não é recomendada no microSD (memória flash)."))
   w("")
   w(L("Somente leitura: este relatório não alterou nada no cartão."))
@@ -359,6 +359,7 @@ function S:update(dt)
     if m.t == "progress" then self.prog = m
     elseif m.t == "done" then
       self.state = "done"
+      pcall(function() require("core.achievements").unlock("sd_maint") end)   -- conquista "Mecanico"
       os.remove(self.pidfile or "")
       local job = self.p.job
       if m.op == "fsck" then
@@ -423,7 +424,7 @@ function S:action(act)
         buttons = {
           { label = L("VERIFICAR"), fn = function()
             self.fsck_part = ch.part
-            self:start({ op = "fsck", dev = ch.part.dev, fs = ch.part.fs, tool = ch.tool })
+            self:start({ op = "fsck", confirmed = true, dev = ch.part.dev, fs = ch.part.fs, tool = ch.tool })
           end },
           { label = L("CANCELAR") },
         },

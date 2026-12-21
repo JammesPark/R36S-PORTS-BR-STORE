@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36 Control (dArkOSRE) dentro do R36SPORTSBR STORE.
+--  R36 Control (dArkOSRE) dentro do R36S PORTS STORE.
 --
 --  Faz exatamente o que o "R36 Control.sh" do sistema faz, com os mesmos
 --  arquivos e comandos do dArkOSRE:
@@ -22,7 +22,7 @@ local U = require("lib.util")
 
 local R = {}
 
-R.ROOT = os.getenv("R36SBR_ROOTFS") or ""
+R.ROOT = os.getenv("PORTSSTORE_OFFICIAL_ROOTFS") or ""
 R.CONFIG = "/etc/r36_config.ini"
 R.SCRIPT_DIR = "/usr/local/bin/r36_config/batt_life_warning"
 R.TARGET = "/usr/local/bin/batt_life_warning.py"
@@ -242,6 +242,27 @@ function R.cleanup_old_led_service()
   if not U.exists(f) then return end
   run("sudo -n systemctl disable r36sportsbrstore-led.service >/dev/null 2>&1; sudo -n rm -f " .. f
     .. " && sudo -n systemctl daemon-reload >/dev/null 2>&1")
+end
+
+function R.validate_target(job)
+  if job.confirmed ~= true then return false, "Confirmação necessária." end
+  local ops = { led = true, gamma = true, path = true, volume = true, delete = true }
+  if not ops[job.op] then return false, "Operação inválida." end
+  local cfg = p(R.CONFIG)
+  if not U.exec_ok("test -f " .. U.shq(cfg) .. " && test ! -L " .. U.shq(cfg)) then
+    return false, "Configuração do firmware ausente ou destino indireto."
+  end
+  local real = U.trim(U.capture("readlink -f -- " .. U.shq(cfg)) or "")
+  if real ~= cfg then return false, "Destino do firmware não confirmado." end
+  if job.op == "led" or job.op == "path" then
+    local dir = p(job.op == "led" and R.SCRIPT_DIR or R.OGAGE_DIR)
+    if not U.is_dir(dir) or U.trim(U.capture("readlink -f -- " .. U.shq(dir)) or "") ~= dir then
+      return false, "Diretório do R36 Control não confirmado."
+    end
+    local target = p(job.op == "led" and R.TARGET or "/usr/local/bin/ogage")
+    if U.exec_ok("test -L " .. U.shq(target)) then return false, "Destino é um link." end
+  end
+  return true
 end
 
 return R

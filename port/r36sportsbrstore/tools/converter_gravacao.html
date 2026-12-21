@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R36SPORTSBR STORE — gravações (.r36rec)</title>
+<title>R36S PORTS STORE EXPERIMENTAL — gravações (.r36rec)</title>
 <style>
 html,body{margin:0;background:#0b0d12;color:#cfd6e4;font:14px/1.45 system-ui,sans-serif}
 main{max-width:900px;margin:0 auto;padding:18px}
@@ -12,8 +12,8 @@ canvas{width:100%;max-width:640px;aspect-ratio:4/3;background:#000;display:block
 #st{color:#ffd166}#bar{height:6px;background:#1c2230;border-radius:3px;max-width:640px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#4cc9f0}
 input[type=file]{display:none}
 </style></head><body><main>
-<h1>R36SPORTSBR STORE — <span data-t="title">gravações .r36rec</span></h1>
-<p data-t="intro">Abra aqui um arquivo .r36rec da pasta r36sportsbrstore/gravacoes (copie pelo FTP). Tudo acontece neste computador: nada é enviado para a internet.</p>
+<h1>R36S PORTS STORE EXPERIMENTAL — <span data-t="title">gravações .r36rec</span></h1>
+<p data-t="intro">Abra aqui um arquivo .r36rec da pasta r36sportsbrstore_experimental/gravacoes (copie pelo FTP). Tudo acontece neste computador: nada é enviado para a internet.</p>
 <div class="row">
   <label class="btn"><input type="file" id="f" accept=".r36rec"><span data-t="open">Abrir gravação</span></label>
   <button id="play" disabled data-t="play">Reproduzir</button>
@@ -27,9 +27,9 @@ input[type=file]{display:none}
 <script>
 (function(){
 var TXT={
- en:{title:'.r36rec recordings',intro:'Open a .r36rec file from the r36sportsbrstore/gravacoes folder (copy it over FTP). Everything happens on this computer: nothing is sent to the internet.',open:'Open recording',play:'Play',conv:'Convert to video (WebM)',note:'Conversion runs in real time (a 5-minute recording takes 5 minutes). Keep this tab open until the download starts.',bad:'This is not a R36SPORTSBR STORE recording.',old:'This browser cannot read the file. Use an up-to-date Firefox or Chromium.',ready:'Ready',playing:'Playing...',converting:'Converting...',done:'Done: the video was downloaded.',norec:'This browser cannot record video.'},
- ru:{title:'записи .r36rec',intro:'Откройте файл .r36rec из папки r36sportsbrstore/gravacoes (скопируйте по FTP). Всё происходит на этом компьютере: ничего не отправляется в интернет.',open:'Открыть запись',play:'Воспроизвести',conv:'Преобразовать в видео (WebM)',note:'Преобразование идёт в реальном времени (5-минутная запись займёт 5 минут). Не закрывайте вкладку до начала загрузки.',bad:'Это не запись R36SPORTSBR STORE.',old:'Этот браузер не может прочитать файл. Используйте свежий Firefox или Chromium.',ready:'Готово',playing:'Воспроизведение...',converting:'Преобразование...',done:'Готово: видео загружено.',norec:'Этот браузер не умеет записывать видео.'},
- pt:{bad:'Este arquivo não é uma gravação do R36SPORTSBR STORE.',old:'Este navegador não consegue ler o arquivo. Use Firefox ou Chromium atualizados.',ready:'Pronto',playing:'Reproduzindo...',converting:'Convertendo...',done:'Concluído: o vídeo foi baixado.',norec:'Este navegador não consegue gravar vídeo.'}};
+ en:{title:'.r36rec recordings',intro:'Open a .r36rec file from the r36sportsbrstore_experimental/gravacoes folder (copy it over FTP). Everything happens on this computer: nothing is sent to the internet.',open:'Open recording',play:'Play',conv:'Convert to video (WebM)',note:'Conversion runs in real time (a 5-minute recording takes 5 minutes). Keep this tab open until the download starts.',bad:'This is not a R36S PORTS STORE EXPERIMENTAL recording.',old:'This browser cannot read the file. Use an up-to-date Firefox or Chromium.',ready:'Ready',playing:'Playing...',converting:'Converting...',done:'Done: the video was downloaded.',norec:'This browser cannot record video.'},
+ ru:{title:'записи .r36rec',intro:'Откройте файл .r36rec из папки r36sportsbrstore_experimental/gravacoes (скопируйте по FTP). Всё происходит на этом компьютере: ничего не отправляется в интернет.',open:'Открыть запись',play:'Воспроизвести',conv:'Преобразовать в видео (WebM)',note:'Преобразование идёт в реальном времени (5-минутная запись займёт 5 минут). Не закрывайте вкладку до начала загрузки.',bad:'Это не запись R36S PORTS STORE EXPERIMENTAL.',old:'Этот браузер не может прочитать файл. Используйте свежий Firefox или Chromium.',ready:'Готово',playing:'Воспроизведение...',converting:'Преобразование...',done:'Готово: видео загружено.',norec:'Этот браузер не умеет записывать видео.'},
+ pt:{bad:'Este arquivo não é uma gravação do R36S PORTS STORE EXPERIMENTAL.',old:'Este navegador não consegue ler o arquivo. Use Firefox ou Chromium atualizados.',ready:'Pronto',playing:'Reproduzindo...',converting:'Convertendo...',done:'Concluído: o vídeo foi baixado.',norec:'Este navegador não consegue gravar vídeo.'}};
 var lang=(navigator.language||'pt').slice(0,2);var T=TXT[lang]||{};var P=TXT.pt;
 function t(k){return T[k]||P[k]||k;}
 if(T.title){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(function(e){var k=e.getAttribute('data-t');if(T[k])e.textContent=T[k];});}

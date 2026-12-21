@@ -23,9 +23,20 @@ function M.dir(app_dir) return app_dir .. "/backups" end
 
 function M.valid_id(id) return type(id) == "string" and id:match("^[%w%-_%.]+$") ~= nil and id ~= "." and id ~= ".." end
 
-function M.new_id(version)
+function M.new_id(version, app)
   local v = tostring(version or "x"):gsub("[^%w%.]", "")
-  return os.date("%Y%m%d-%H%M%S") .. "_v" .. (v ~= "" and v or "x")
+  local base=os.date("%Y%m%d-%H%M%S") .. "_v" .. (v ~= "" and v or "x")
+  if not app then return base end
+  local id=base
+  for i=1,1000 do
+    local path=M.dir(app).."/"..id
+    local h=io.popen("test ! -e "..shq(path).." && test ! -L "..shq(path).." && printf free")
+    local free=h and h:read("*a")=="free"
+    if h then h:close() end
+    if free then return id end
+    id=base.."_"..i
+  end
+  error("backup id unavailable")
 end
 
 local function read(path)
@@ -40,8 +51,8 @@ local function write(path, data)
   local f = io.open(path, "wb")
   if not f then return false end
   local ok = f:write(data)
-  local closed = f:close()
-  return ok and closed and true or false
+  f:close()
+  return ok and true or false
 end
 M.write_file = write
 
@@ -51,11 +62,7 @@ function M.read_meta(app_dir, id)
 end
 
 function M.write_meta(app_dir, id, meta)
-  local path = M.dir(app_dir) .. "/" .. id .. "/meta.json"
-  local tmp = path .. ".new"
-  if not write(tmp, json.encode(meta)) then os.remove(tmp); return false end
-  if not os.rename(tmp, path) then os.remove(tmp); return false end
-  return true
+  return write(M.dir(app_dir) .. "/" .. id .. "/meta.json", json.encode(meta))
 end
 
 --- backups existentes (mais recentes primeiro)
@@ -114,16 +121,13 @@ function M.journal_write(app_dir, j)
   end
   local p = M.journal_path(app_dir)
   local ok = write(p .. ".new", table.concat(lines, "\n") .. "\n") and os.rename(p .. ".new", p)
-  if not ok then return false end
-  local synced=os.execute("sync 2>/dev/null")
-  return synced==0 or synced==true
+  os.execute("sync 2>/dev/null")
+  return ok
 end
 
 function M.journal_clear(app_dir)
-  local path = M.journal_path(app_dir)
-  if not os.remove(path) and read(path) ~= nil then return false end
-  local synced=os.execute("sync 2>/dev/null")
-  return synced==0 or synced==true
+  os.remove(M.journal_path(app_dir))
+  os.execute("sync 2>/dev/null")
 end
 
 return M

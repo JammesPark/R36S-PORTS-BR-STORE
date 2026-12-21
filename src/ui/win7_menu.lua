@@ -12,7 +12,7 @@ local h=X.hex
 local LEFT={1,2,3,4,5,6,7,8}
 local RIGHT={9,10,11,12,13,14}
 local LINKS={
- {label=L("PortMaster"),icon="pm",open=function()App.push("settings_cat",{id="tools"})end},
+ {label=L("PortMaster"),icon="pm",open=function()App.push("pmmanager")end},
  {label=L("Utilitários"),icon="tools",open=function()App.push("store",{section="tools",filter="all"})end},
  {label=L("Loja de Temas"),icon="esthemes",open=function()App.push("esthemes",{from="sections"})end},
  {label=L("Favoritos"),icon="star",open=function()App.push("store",{favs=true})end},
@@ -50,7 +50,7 @@ local function desktop(S,s)
   local f=T.f.small;local lines=G.wrap(f,it.label,84)
   for j=1,math.min(2,#lines)do local yy=y+48+(j-1)*13;G.text(f,lines[j],x+3,yy+1,h("#002C62"),"center",82);G.text(f,lines[j],x+2,yy,X.white,"center",84)end
  end
- G.brand_in_box(442,7,184,38);text(T.f.small,"Sabrina Edition",442,47,184,X.white);text(T.f.small,C.VERSION,442,63,184,X.white)
+ G.brand_in_box(442,7,184,38);text(T.f.small,C.VERSION,442,47,184,X.white)
 end
 function M.draw(S,s)
  local items=S.items;s.sel=math.max(1,math.min(#items,s.sel or 1));local f=current(s);desktop(S,s)
@@ -62,9 +62,9 @@ function M.draw(S,s)
    I.draw(it.icon,20,yy+4,nil,1.08);text(T.f.small,it.label,53,yy+10,150,X.ink)
   end
   X.rect(17,274,188,1,h("#CADCE9"))
-  X.button(15,408,192,24,f==8);I.draw("search",19,412,nil,.65);text(T.f.small,L("Pesquisar"),39,413,139,f==8 and X.ink or h("#71869A"));G.button_icon("x",185,412)
+  X.button(15,408,192,24,f==8);I.draw("search",19,412,nil,.65);text(T.f.small,L("Pesquisar"),39,413,139,f==8 and X.ink or h("#71869A"))
   X.glass(253,57,53,53,false);G.brand_in_box(256,60,47,47)
-  G.text(T.f.bodyb,"R36S PORTS",221,116,X.white,"center",116);G.text(T.f.bodyb,"BR STORE",221,132,X.white,"center",116);G.text(T.f.small,"Sabrina Edition",217,150,X.white,"center",124)
+  G.text(T.f.bodyb,"R36S PORTS",221,116,X.white,"center",116);G.text(T.f.bodyb,"STORE",221,132,X.white,"center",116);
   X.rect(221,169,116,1,{1,1,1,.35})
   for i,link in ipairs(LINKS)do
    local yy=176+(i-1)*40;local on=f==8+i
@@ -78,11 +78,9 @@ function M.draw(S,s)
   X.gloss(221,403,115,27,h("#C3E8FC"),h("#659AC5"),h("#194E7D"),h("#447FA8"));X.edge(221,403,115,27,f==14 and X.white or h("#7EA8C9"),3);I.draw("exit",227,408,nil,.7);text(T.f.small,items[8].label,249,410,82,X.white)
  end
  X.bar(446);I.draw("orb",2,439,nil,1.75)
- X.gloss(50,450,202,27,h("#C0E3F6"),h("#659EC4"),h("#124A7E"),h("#579AC2"));X.edge(50,450,202,27,h("#A9D9F9"),4);I.draw("store",55,453,nil,.8);text(T.f.small,"R36S PORTS BR STORE",79,458,168,X.white)
- for j,id in ipairs({"mine","downloads"})do local x=258+(j-1)*39;X.button(x,450,35,27,false);I.draw(id,x+7,453,nil,.87)end
- local b=require("core.battery").get();local _,_,off=S.wifi_state();lg.setColor(off and h("#E9624D") or X.white);lg.setLineWidth(2);lg.arc("line","open",469,465,9,3.9,5.5);lg.arc("line","open",469,465,5,3.9,5.5);lg.circle("fill",469,465,1.5);lg.setLineWidth(1)
- X.edge(488,455,18,10,X.white);X.rect(506,458,2,4,X.white);if b.ok then X.rect(490,457,14*math.max(0,math.min(1,b.pct/100)),6,h("#A6E55B"));text(T.f.small,b.pct.."%",511,454,35,X.white)end
- local clock=require("core.clock");text(T.f.small,clock.time(),554,449,68,X.white);text(T.f.small,clock.date(nil,true),549,463,74,X.white);X.edge(628,447,11,32,h("#A6D8FD"))
+ -- Keep the native taskbar clear: Start orb and system tray only.
+ require("ui.desktop_status").draw(S,463,true)
+ X.edge(628,447,11,32,h("#A6D8FD"))
 end
 function M.action(S,s,act)
  local n=#S.items;local i=s.sel or 1
@@ -93,7 +91,6 @@ function M.action(S,s,act)
  elseif act=="y" then
   s.win7_closed=not s.win7_closed
   if not s.win7_closed then s.win7_focus=nil;current(s)end
- elseif act=="x" then open_search()
  elseif act=="select" and require("core.updnotice").pending() then App.push("update")
  elseif act=="a" then
   if s.win7_closed then S.open(S.items[i].id)
@@ -104,7 +101,6 @@ function M.action(S,s,act)
    else LINKS[f-8].open()end
   end
  elseif act=="b" then if require("core.prefs").get("exit_mode")=="quit" and not C.OS_MODE then App.quit() else S.exit_dialog()end
- elseif act=="l1" then s:feat_go(-1,true)
- elseif act=="r1" then s:feat_go(1,true)end
+ end
 end
 return M

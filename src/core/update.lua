@@ -1,34 +1,16 @@
--- =============================================================================
---  Atualizacao via rede: consulta a fonte oficial configurada
---  Fonte, definida em config.lua (C.UPDATE_URL) ou no arquivo
---  <pasta do app>/update_url.txt (uma linha):
---    0) link direto do pacote .zip (ex.: .../releases/latest/download/X.zip)
---       -> baixa so o comeco do arquivo e le o update_manifest.json de dentro
---          (versao, versao minima, mudancas e correcoes). Se nao der e o link
---          for do GitHub, usa a ultima Release pela API (tag = versao).
---    a) repositorio do GitHub: https://github.com/USUARIO/REPO
---       -> le a ultima Release (tag = versao, primeiro .zip anexado = pacote)
---    b) um arquivo JSON (ex.: "raw" do GitHub) no formato:
---       { "version": "0.2", "url": "https://.../R36SPORTSBR-STORE.zip",
---         "size": 12345, "sha256": "...", "notes": "O que mudou" }
---  So verifica quando o usuario pede. Nada e instalado sem confirmacao.
--- =============================================================================
+-- Experimental OTA uses an HTTPS JSON feed with an exact channel, app ID,
+-- version, ZIP size and SHA-256. Private Worker is pinned in production.
 local L = require("lib.i18n").L
 local C = require("config")
 local U = require("lib.util")
 local json = require("lib.json")
 local Fetcher = require("core.fetcher")
 
+local Rules = require("core.updater.rules")
 local M = { state = "idle" }   -- idle | checking | none | uptodate | available | error | working | done
 
 function M.source_url()
-  local s = U.read_file(C.APP_DIR .. "/update_url.txt")
-  if s then
-    s = U.trim(s:match("^[^\r\n]*") or "")
-    if s:match("^https?://") then return s end
-  end
-  if C.UPDATE_URL and C.UPDATE_URL:match("^https?://") then return C.UPDATE_URL end
-  return nil
+  if C.OTA_ENABLED then return C.UPDATE_URL end
 end
 
 --- "v0.2.1 BETA" -> {0,2,1}
@@ -59,7 +41,7 @@ local function github_api(url)
   return nil
 end
 
---- nome do arquivo no fim do link (sem ?query), ex.: "R36SPORTSBR-STORE-update.zip"
+--- nome do arquivo no fim do link (sem ?query), ex.: "R36S-PORTS-STORE-update.zip"
 local function url_file(url)
   local path = tostring(url or ""):gsub("[?#].*$", "")
   return path:match("([^/]+)$")
@@ -88,7 +70,7 @@ function M.manifest_from_zip_head(data)
     local name = data:sub(i + 30, i + 29 + nlen)
     local start = i + 30 + nlen + elen
     if flags % 16 >= 8 then return nil, "zip sem tamanho no cabecalho" end
-    if name == "update_manifest.json" or name:match("/update_manifest%.json$") then
+    if name == "update_manifest.json" or name:match("/r36sportsbrstore_manifest%.json$") then
       if start + csize - 1 > #data then return nil, "manifesto maior que o trecho baixado" end
       local raw = data:sub(start, start + csize - 1)
       if method == 0 then return raw end
@@ -130,111 +112,38 @@ local function info_from_manifest(text, url)
 end
 
 --- interpreta a resposta (Release do GitHub ou JSON proprio)
-local function parse_info(text, from_github, want_name)
-  local d = json.decode(text or "")
-  if type(d) ~= "table" then return nil, L("a resposta não é um JSON válido") end
-  if from_github then
-    local ver = d.tag_name or d.name
-    if not ver then return nil, L("o repositório ainda não tem uma Release publicada") end
-    local asset
-    for _, a in ipairs(d.assets or {}) do
-      if type(a) == "table" and want_name and a.name == want_name then asset = a; break end
-    end
-    if not asset then
-      for _, a in ipairs(d.assets or {}) do
-        if type(a) == "table" and tostring(a.name or ""):lower():match("%.zip$") then asset = a; break end
-      end
-    end
-    if not asset then return nil, L("a Release ") .. tostring(ver) .. L(" não tem um arquivo .zip anexado") end
-    return { version = tostring(ver), url = asset.browser_download_url, size = tonumber(asset.size),
-      notes = d.body or "", name = asset.name }
+local function parse_info(text)
+  local ok,d=pcall(json.decode,text or "")
+  if not ok or type(d)~="table" or d.channel~=Rules.CHANNEL or d.app_id~=Rules.APP_ID
+    or d.enabled~=true or d.status=="suspended" or not Rules.valid_version(d.version)
+    or type(d.sha256)~="string" or not d.sha256:match("^"..("%x"):rep(64).."$")
+    or type(d.size)~="number" or d.size%1~=0 or d.size<=0 or d.size>Rules.MAX_TOTAL
+    or type(d.url)~="string" or #d.url>2048 or d.url:find("[%s%c#@]")
+    or not d.url:match("^https://[%w%.%-]+/[^%s]+%.zip$") then
+    return nil,L("Falha de integridade.")
   end
-  if not d.version or not d.url then return nil, L("o JSON precisa ter os campos \"version\" e \"url\"") end
-  return { version = tostring(d.version), url = tostring(d.url), size = tonumber(d.size),
-    sha256 = d.sha256 and tostring(d.sha256):lower() or nil, notes = tostring(d.notes or d.changelog or ""),
-    min_version = d.min_version and tostring(d.min_version) or nil,
-    max_version = d.max_version and tostring(d.max_version) or nil,
-    full_url = type(d.full_url) == "string" and d.full_url or nil,
-    full_sha256 = type(d.full_sha256) == "string" and d.full_sha256:lower() or nil,
-    full_size = tonumber(d.full_size),
-    incremental_url = type(d.incremental_url) == "string" and d.incremental_url or nil,
-    incremental_sha256 = type(d.incremental_sha256) == "string" and d.incremental_sha256:lower() or nil,
-    incremental_size = tonumber(d.incremental_size),
-    incremental_min_version = type(d.incremental_min_version) == "string" and d.incremental_min_version or nil,
-    incremental_max_version = type(d.incremental_max_version) == "string" and d.incremental_max_version or nil }
+  return {version=d.version,url=d.url,size=d.size,sha256=d.sha256:lower(),
+    notes=tostring(d.notes or d.changelog or "")}
 end
-
--- Escolhe um pacote compativel ANTES de baixar. O URL legado dos feeds novos
--- aponta ao pacote completo para proteger tambem os consoles 0.0.10 e anteriores.
-local function compatible(current, minv, maxv)
-  return (not minv or M.compare(current, minv) >= 0)
-    and (not maxv or M.compare(current, maxv) <= 0)
-end
-local function valid_package(url, hash, size)
-  return type(url) == "string" and url:match("^https://[^%s]+%.zip$")
-    and type(hash) == "string" and #hash == 64 and hash:match("^%x+$")
-    and type(size) == "number" and size > 0
-end
-function M.select_package(info, current)
-  current = current or C.VERSION_NUM
-  if not info then return nil, L("Manifesto de atualização ausente") end
-
-
-  -- Pacote incremental opcional para clientes novos, so na versao-base exata.
-  if info.incremental_min_version and info.incremental_max_version
-      and compatible(current, info.incremental_min_version, info.incremental_max_version)
-      and valid_package(info.incremental_url, info.incremental_sha256, info.incremental_size) then
-    info.url, info.sha256, info.size =
-      info.incremental_url, info.incremental_sha256, info.incremental_size
-    info.min_version, info.max_version =
-      info.incremental_min_version, info.incremental_max_version
-    info.package_kind = "incremental"
-    return info
-  end
-
-  -- Fallback completo inclusive quando o feed antigo anuncie so um incremental
-  -- na chave url. Sem min/max na selecao do completo: o proprio ZIP e validado.
-  if valid_package(info.full_url, info.full_sha256, info.full_size) then
-    info.url, info.sha256, info.size = info.full_url, info.full_sha256, info.full_size
-    info.min_version, info.max_version = nil, nil
-    info.package_kind = "full"
-    return info
-  end
-
-  -- Feeds personalizados/legados sem full_url continuam aceitos somente
-  -- se o pacote anunciado for compatível.
-  if compatible(current, info.min_version, info.max_version) then
-    info.package_kind = (info.min_version or info.max_version) and "incremental" or "unspecified"
-    return info
-  end
-  return nil, L("Atualização incremental incompatível e pacote completo indisponível.")
-end
+M.validate_feed=parse_info
 
 --- conclui a verificacao com as informacoes obtidas
 local function finish(info, err)
   if not info then
     M.state, M.error = "error", err
     pcall(function() require("core.netlog").add(L("Atualizações do hub"), M.source_url(), err) end)
-  elseif not tostring(info.url or ""):match("^https?://") then
+  elseif not info.sha256 or not tostring(info.url or ""):match("^https://") then
     M.state, M.error = "error", L("O link do pacote de atualização é inválido.")
   else
-    if M.compare(info.version, C.VERSION_NUM) > 0 then
-      local selected, why = M.select_package(info, C.VERSION_NUM)
-      if not selected then
-        M.state, M.error = "error", why
-        return
-      end
-      M.info, M.error, M.state = selected, nil, "available"
-    else
-      M.info, M.error, M.state = info, nil, "uptodate"
-    end
+    M.info = info
+    M.state = M.compare(info.version, C.VERSION_NUM) > 0 and "available" or "uptodate"
   end
 end
 
 --- consulta a ultima Release pela API do GitHub (ou um JSON proprio)
 local function check_api(url, api, want_name, on_done)
   local out = love.filesystem.getSaveDirectory() .. "/update_info.json"
-  Fetcher.get("catalog", api or url, out, function(ok, path, reason)
+  Fetcher.get("ota", api or url, out, function(ok, path, reason)
     if not ok then
       finish(nil, L("Não foi possível consultar a atualização (") .. tostring(reason) .. L("). Verifique o Wi-Fi."))
     else
@@ -252,43 +161,10 @@ end
 
 --- Verifica se existe versao nova. on_done() e chamado ao terminar
 function M.check(on_done)
-  local url = M.source_url()
-  if not url then
-    M.state = "none"
-    if on_done then on_done() end
-    return
-  end
-  M.state, M.error, M.info = "checking", nil, nil
-  local api = github_api(url)
-  if not is_package_url(url) then
-    check_api(url, api, nil, on_done)
-    return
-  end
-  -- link direto do pacote: le o manifesto no comeco do .zip
-  local want = url_file(url)
-  local out = love.filesystem.getSaveDirectory() .. "/update_head.bin"
-  Fetcher.get_part("catalog", url, out, 262144, function(ok, path, reason)
-    local info, err
-    if ok then
-      local text
-      text, err = M.manifest_from_zip_head(U.read_file(path))
-      if text then info, err = info_from_manifest(text, url) end
-    else
-      err = "rc " .. tostring(reason)
-    end
-    if path then os.remove(path) end
-    if info then
-      finish(info)
-      if on_done then on_done() end
-    elseif api then
-      U.log("atualizacao: manifesto do pacote nao lido (" .. tostring(err) .. "); usando a Release do GitHub")
-      check_api(url, api, want, on_done)
-    else
-      if ok then finish(nil, L("Resposta inválida: ") .. tostring(err))
-      else finish(nil, L("Não foi possível consultar a atualização (") .. tostring(reason) .. L("). Verifique o Wi-Fi.")) end
-      if on_done then on_done() end
-    end
-  end)
+  local url=M.source_url()
+  if not url then M.state="none";if on_done then on_done() end;return end
+  M.state,M.error,M.info="checking",nil,nil
+  check_api(url,nil,nil,on_done)
 end
 
 -- ---------------------------------------------------------------------------
@@ -303,7 +179,7 @@ function M.download_name()
   local ext = (tostring(i.name or i.url or ""):lower():match("%.(%w+)$")) or "zip"
   if ext ~= "zip" and ext ~= "7z" and ext ~= "rar" then ext = "zip" end
   local v = tostring(i.version or "x"):gsub("[^%w%.]", "")
-  return "rede_R36SPORTSBR-STORE_v" .. v .. "." .. ext
+  return "rede_R36S-PORTS-STORE_v" .. v .. "." .. ext
 end
 
 function M.busy() return Manager.busy() end

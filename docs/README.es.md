@@ -1,4 +1,4 @@
-**AVISO: Distribución suspendida. No instale ni actualice a 0.7.1-beta o 0.7.2-beta. OTA desactivada durante la investigación. Sin downgrade automático.**
+**Oficial 0.7.2. Haz una copia de seguridad; migra desde beta con el ZIP completo. Falta validar la migración física y OTA de extremo a extremo.**
 
 <p align="center"><img src="images/logo_oficial.webp" alt="R36S PORTS BR STORE" width="340"></p>
 <h1 align="center">R36S PORTS BR STORE</h1>

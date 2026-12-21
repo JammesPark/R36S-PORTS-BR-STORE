@@ -24,7 +24,7 @@ local XD = {}
 local function tiles()
   return {
     { id = "store", label = L("Central de Conteúdo"), icon = "set_store" },
-    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+    { id = "esthemes", label = L("Loja de Temas") .. " ES", icon = "esthemes" },
     { id = "categories", label = L("Categorias"), icon = "set_grid" },
     { id = "settings", label = L("Configurações"), icon = "settings" },
     { id = "about", label = L("Sobre o Projeto"), icon = "set_about" },
@@ -32,7 +32,7 @@ local function tiles()
   }
 end
 local LINKS = {
-  { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
+  { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
   { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
   { id = "downloads", label = L("Downloads"), icon = "download" },
 }
@@ -63,16 +63,8 @@ local function recent_ports()
   return out
 end
 
---- o que o cartao de destaque mostra: continuar o ultimo port aberto (se ainda
---- instalado) ou o destaque do catalogo
-local function hero(S, self)
-  local last = (require("core.prefs").get("recent_ports") or ""):match("^[^,]+")
-  local p = last and Catalog.by_id[last]
-  if p and App.status(p) ~= "none" and not self.xd_feat then return p, "continue" end
-  local f = self.featured and self.featured[self.feat_i]
-  if f then return f, "featured" end
-  if p then return p, "continue" end
-  return nil
+local function hero(S,self)
+  return self.featured and self.featured[self.feat_i]
 end
 
 function XD.update(S, self, dt)
@@ -87,22 +79,18 @@ function XD.update(S, self, dt)
 end
 
 local function draw_top(S, self)
-  local lw = G.logo(14, 1, "header")
-  local Themes = require("core.themes")
-  local th = Themes.by_id and Themes.by_id[Themes.current]
-  local title_x = math.max(190, 14 + lw + 30)
-  G.text(T.f.bodyb, th and th.name or "", title_x, 9, T.c.text)
-  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, title_x, 27, T.c.faint)
+  local lw = G.logo(14, 6, "header")
+  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, 14 + lw + 12, 19, T.c.faint)
   -- direita: hora, Wi-Fi e bateria
   local bw = S.draw_battery(self, 13, T.W - 16)
   local wx = T.W - 16 - bw - 26
   local _, wc, off = S.wifi_state()
-  S.wifi_icon(wx, 12, wc, off)
+  S.wifi_icon(wx, 13, wc, off)
   local clock = require("core.clock").time()
   local cf = T.base_font(T.f.bodyb)
   local cx = wx - 12 - cf:getWidth(clock)
   G.text(cf, clock, cx, 11, T.c.text)
-  S.draw_update_notice(self, cx - 16, title_x + 120, 12)
+  S.draw_update_notice(self, cx - 16, 14 + lw + 12 + 120, 12)
 end
 
 local function focus_glow(x, y, w, h, r)
@@ -163,7 +151,7 @@ local function draw_guide(S, self)
 end
 
 local function draw_hero(S, self)
-  local p, kind = hero(S, self)
+  local p = hero(S, self)
   local on = self.xd_zone == "right" and self.xd_right == 0
   local x, y, w, h = RX, FY, RW, FH
   G.rect(x + 2, y + 4, w, h, T.c.shadow, 8)
@@ -171,17 +159,19 @@ local function draw_hero(S, self)
   G.frame(x, y, w, h, T.c.line, 8, 1)
   if on then focus_glow(x, y, w, h, 8) end
   if not p then
-    G.text(T.f.bodyb, L("Nenhum destaque no momento"), x + 18, y + 26, T.c.text)
+    G.text(T.f.bodyb, L("Sem adições recentes"), x + 18, y + 26, T.c.text)
     G.text_fit(T.f.small, L("Abra a Central de Conteúdo para ver os ports."), x + 18, y + 52, w - 36, T.c.dim)
     return
   end
+  self:slide(x+6,y+5,w-12,h-10,function(p,left)
+  local x=left-6
   local cw = 136
   G.clip(x + 8, y + 8, cw, h - 16)
   cover(p, x + 8, y + 8 - (cw * 4 / 3 - (h - 16)) / 2, cw, cw * 4 / 3)
   G.unclip()
   local tx, tw = x + cw + 22, w - cw - 34
   local green = T.c.green
-  local label = kind == "continue" and L("Continuar jogo") or L("Em destaque")
+  local label = L("Adicionados recentes")
   G.text_fit(T.f.bodyb, U.upper(I18N.tr(label)), tx, y + 12, tw, green)
   local nf = G.fit(T.f.h2, p.name, tw)
   G.text_fit(nf, p.name, tx, y + 34, tw, T.c.text)
@@ -193,11 +183,12 @@ local function draw_hero(S, self)
   local st = App.status(p)
   info[#info + 1] = I18N.tr(st == "installed" and L("Instalado") or (st == "update" and L("Atualização disponível") or L("Não instalado")))
   G.text_fit(T.f.small, table.concat(info, "  •  "), tx, y + 66, tw, T.c.dim)
-  local act = (kind == "continue" and st ~= "none") and L("Jogar agora") or L("Ver detalhes")
+  local act = L("Ver detalhes")
   G.text_fit(T.f.body, act, tx, y + h - 30, tw - 60, T.c.text)
+  end)
   -- pontos do destaque (L1/R1)
   local n = self.featured and #self.featured or 0
-  if kind == "featured" and n > 1 then
+  if n > 1 then
     for i = 1, math.min(n, 8) do
       G.color(i == self.feat_i and green or T.c.line)
       lg.circle("fill", x + w - 16 - (math.min(n, 8) - i) * 10, y + h - 20, 3)
@@ -264,8 +255,6 @@ function XD.action(S, self, act)
   elseif act == "select" and require("core.updnotice").pending() then App.push("update"); return
   elseif act == "y" then App.push("search"); return
   elseif act == "l1" or act == "r1" then
-    -- troca o destaque do catalogo (sai do "continuar" ate o proximo retorno)
-    self.xd_feat = true
     S.feat_go(self, act == "r1" and 1 or -1, true)
     return
   end
@@ -303,9 +292,8 @@ function XD.action(S, self, act)
   end
   if act == "a" then
     if z == "right" and self.xd_right == 0 then
-      local p, kind = hero(S, self)
+      local p = hero(S, self)
       if not p then S.open("store")
-      elseif kind == "continue" and App.status(p) ~= "none" and not p.builtin then App.launch_port(p)
       else App.push("details", { port = p }) end
     elseif z == "right" then
       S.open(self.xd_tiles[self.xd_right].id)

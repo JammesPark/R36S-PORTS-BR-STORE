@@ -51,12 +51,12 @@ function M.topbar()
  M.rect(16,12,17,5,white,3);M.rect(36,12,5,5,h("#A6A0A4"),3);M.rect(44,12,5,5,h("#A6A0A4"),3)
  M.txt(T.f.bodyb,require("lib.i18n").L("Atividades"),56,6,70,white)
  G.brand_in_box(126,1,88,26)
- local clock=require("core.clock");G.text(T.f.small,clock.date(nil,true).."  "..clock.time(),216,7,white,"center",208)
+ local clock=require("core.clock");G.text(T.base_font(T.f.small),clock.date(nil,true).."  "..clock.time(),216,7,white,"center",208)
  local net=require("core.net").current();lg.setColor(net and net.connected and white or h("#807580"));lg.setLineWidth(1.5)
  for i=1,3 do lg.arc("line","open",553,20,i*4,3.9,5.52)end;lg.circle("fill",553,20,1.6);lg.setLineWidth(1)
  local b=require("core.battery").get();M.edge(570,9,19,11,white,2);M.rect(589,12,2,5,white,1)
  if b.ok then M.rect(572,11,15*b.pct/100,7,b.charging and h("#87C99A")or white,1)end
- M.txt(T.f.small,b.ok and b.pct.."%"or "--",595,7,30,white);G.text(T.f.small,"▾",626,7,white)
+ M.txt(T.base_font(T.f.small),b.ok and b.pct.."%"or "--",595,7,30,white);lg.setColor(white);lg.polygon("fill",625,12,633,12,629,17)
 end
 function M.controls(x,y)
  for i=0,2 do local cx=x+i*29+12;lg.setColor(i==2 and T.c.accent or T.c.bg3);lg.circle("fill",cx,y+12,12,24);G.text(T.f.bodyb,({"−","□","×"})[i+1],cx-12,y+3,i==2 and white or T.c.text,"center",24)end

@@ -17,7 +17,7 @@ local OUT = love.thread.getChannel(out_name)
 local socket = require("socket")
 local U = require("lib.util")
 
-local BASE = os.getenv("R36SBR_SPEED_BASE") or "https://speed.cloudflare.com"   -- override so para testes
+local BASE = os.getenv("PORTSSTORE_OFFICIAL_SPEED_BASE") or "https://speed.cloudflare.com"   -- override so para testes
 local HOST, PORT = BASE:match("^%a+://([^:/]+):?(%d*)")
 PORT = tonumber(PORT) or (BASE:match("^https") and 443 or 80)
 local DOWN_BYTES = 25000000

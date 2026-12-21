@@ -101,12 +101,6 @@ local function buttons_list(buttons, sel, x, y, w, rh)
 end
 
 function O.draw_dialog(app, d)
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").dialog(d) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").dialog(d) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").dialog(d) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").dialog(d) end
-  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").dialog(d,KIND_COLOR) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").dialog(d,KIND_COLOR) end
   dim_screen(0.66)
   if d.list then
     local w = 520
@@ -193,12 +187,6 @@ function O.draw_toast(app, t)
   elseif pos == "bottom_right" then x = T.W - 12 - w end
   local a = math.min(1, t.t * 3)
   local kc = KIND_COLOR[t.kind] or T.c.accent2
-  if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
-    local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx")
-    R.slash(x,y,w,h,R.black,kc,9,2);R.poly(kc,x+8,y+3,x+19,y+3,x+3,y+h-3)
-    for i,l in ipairs(lines) do G.text(f,l,x+20,y+9+(i-1)*lh,R.white) end
-    return
-  end
   G.rect(x + 2, y + 3, w, h, T.c.shadow, 8, a)
   G.rect(x, y, w, h, T.c.bg2, 8, a)
   G.rect(x, y, 5, h, kc, 3, a)
@@ -231,12 +219,8 @@ function O.draw_install(app, j)
     if i < cur then c = T.c.green
     elseif i == cur then c = T.c.yellow
     else c = T.c.faint end
-    if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then
-      local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx");R.slash(sx,sy,sw-8,34,i==cur and R.red or R.dark,i==cur and R.white or c,7,1)
-    else
-      G.rect(sx, sy, sw - 8, 34, T.c.bg2, 6)
-      if i == cur then G.frame(sx, sy, sw - 8, 34, c, 6, 1, App.pulse(0.6, 0.4, 6)) end
-    end
+    G.rect(sx, sy, sw - 8, 34, T.c.bg2, 6)
+    if i == cur then G.frame(sx, sy, sw - 8, 34, c, 6, 1, App.pulse(0.6, 0.4, 6)) end
     if i < cur then
       check_mark(sx + 10, sy + 11, c)
     else
@@ -319,7 +303,7 @@ function O.draw_install(app, j)
     local d = {
       title = L("Port já instalado"),
       kind = "warn",
-      body = L("Estes itens já existem em ") .. ((j.opts and j.opts.dest_dir) or C.PORTS_DIR) .. ":\n" .. table.concat(names, "\n")
+      body = L("Estes itens já existem em ") .. ((j.target and j.target.data) or (j.opts and j.opts.dest_dir) or C.PORTS_DIR) .. ":\n" .. table.concat(names, "\n")
         .. ((j.opts and j.opts.mode == "extract")
           and L("\n\nDeseja substituir? Arquivos com o mesmo nome serão sobrescritos; os demais arquivos dessas pastas serão mantidos.")
           or L("\n\nDeseja substituir? Os arquivos do port serão atualizados e os arquivos extras que você adicionou (saves, dados do jogo) serão mantidos.")),
@@ -390,11 +374,12 @@ local function ask_delete_archive(app, path, name, extracted_body)
     body = (extracted_body or (name .. L(" foi extraído."))) .. "\n\n" .. L("Deseja excluir o arquivo compactado?"),
     buttons = {
       { label = L("EXCLUIR"), danger = true, fn = function()
-        local ok = true
-        local members = require("core.archives").parts(path)
-        for _, p in ipairs(members) do if not os.remove(p) then ok = false end end
-        app.toast(ok and (name .. L(" excluído (todas as partes)."))
-          or L("Não foi possível excluir todas as partes."), ok and "ok" or "error")
+        local ok = os.remove(path)
+        -- arquivo em partes: apaga as outras partes junto
+        for _, pt in ipairs(require("core.archives").parts(path)) do
+          if pt ~= path then os.remove(pt) end
+        end
+        app.toast(ok and (name .. L(" excluído.")) or L("Não foi possível excluir o arquivo compactado."), ok and "ok" or "error")
         refresh()
       end },
       { label = L("MANTER"), fn = function() app.toast(L("Arquivo compactado mantido."), "info") end },
@@ -403,27 +388,31 @@ local function ask_delete_archive(app, path, name, extracted_body)
   })
 end
 
--- Quando a senha padrao nao serve, abre teclado protegido. O arquivo
--- original permanece intacto caso a tentativa falhe ou seja cancelada.
-local function ask_password(app, p, opts, wrong)
+--- Arquivo com senha e nenhuma senha salva funcionou: abre o teclado do hub
+--- para digitar a senha e tenta de novo (o arquivo compactado e mantido).
+local function ask_password(app, p, jo, wrong)
   local cur = app.current and app.current()
-  if app.dialog or (cur and cur.name=="textinput") then
-    app.toast(L("Arquivo com senha: abra o arquivo novamente para digitar."), "warn")
+  if app.dialog or (cur and cur.name == "textinput") then
+    app.toast(p.name .. L(" precisa de senha. Instale de novo para digitar a senha."), "warn")
     return
   end
   app.push("textinput", {
-    title = L("Senha do arquivo"), secret = true, mode = "full", max = 64,
-    label = wrong and L("Senha incorreta. Digite novamente:")
-      or L("Nenhuma senha salva funcionou. Digite a senha:"),
-    validate = function(v) return v ~= "", L("Digite a senha.") end,
+    title = L("Senha do arquivo"),
+    label = wrong and L("Senha incorreta. Digite de novo:")
+      or L("Nenhuma senha salva funcionou. Digite a senha do arquivo:"),
+    mode = "full", max = 64,
+    validate = function(v)
+      if v == "" then return false, L("Digite a senha.") end
+      return true
+    end,
     on_ok = function(v)
-      local next_opts = {}
-      for k,val in pairs(opts or {}) do next_opts[k] = val end
-      next_opts.password = v
-      app.install(p, next_opts)
+      local o = {}
+      for k, val in pairs(jo or {}) do o[k] = val end
+      o.password = v
+      app.install(p, o)
     end,
     on_cancel = function()
-      app.toast(L("Instalação cancelada. Arquivo original mantido."), "info")
+      app.toast(L("Instalação cancelada. O arquivo compactado foi mantido."), "warn")
     end,
   })
 end
@@ -431,35 +420,63 @@ O.ask_password = ask_password
 
 function O.on_install_finished(app, j)
   O._confirm = nil
+  if j.result=="paused" then
+    Installer.clear()
+    app.toast(j.error or "Download pausado • A na Central para retomar","info")
+    return
+  end
   pcall(function() require("core.compat").invalidate() end)
   local p = j.port
   app.update_free_space()
   app.on_catalog_changed()
   local jo0 = j.opts or {}
+  -- conquista "Contrabandista": port instalado de um arquivo local
+  if j.result == "done" and jo0.local_file and (jo0.mode or "port") == "port" then
+    require("core.achievements").unlock("local_install")
+  end
+  -- conquista "Arrependido": cancelou um download
+  if j.result == "cancelled" then
+    require("core.achievements").unlock("cancel_download")
+    pcall(function() require("core.assistant").event("cancel", (j.port and j.port.name) or (j.download_entry and j.download_entry.name)) end)
+  end
+  if j.result == "done" and (jo0.mode or "port") == "port" then
+    pcall(function() require("core.assistant").event("install", (j.port and j.port.name) or (j.download_entry and j.download_entry.name)) end)
+  end
+  -- conquista "Colecionador": 10 ports instalados pelo hub
+  if j.result == "done" then
+    local n = 0
+    for _ in pairs(require("core.manifest").data or {}) do n = n + 1 end
+    if n >= 10 then require("core.achievements").unlock("collector") end
+  end
+  -- arquivo local com senha: pede a senha no teclado em vez de so mostrar o erro
   if j.result == "error" and j.error_code == "encrypted" and jo0.local_file then
     Installer.clear()
     ask_password(app, p, jo0, jo0.password ~= nil)
     return
   end
+  -- senha digitada funcionou: pergunta se quer salvar no senhas.txt
+  -- conquista "Arrombador": instalou um arquivo digitando a senha no teclado
+  if j.result == "done" and jo0.password then require("core.achievements").unlock("password_install") end
   if j.result == "done" and jo0.password and not jo0.pw_asked then
     jo0.pw_asked = true
-    local AR = require("core.archives")
-    if not AR.is_saved(jo0.password) then
+    local A = require("core.archives")
+    if not A.is_saved(jo0.password) then
       local pw = jo0.password
       local function cont() O.on_install_finished(app, j) end
-      if not app.dialog then
+      local cur = app.current and app.current()
+      if not app.dialog and not (cur and cur.name == "textinput") then
         app.show_dialog({
           title = L("Salvar senha?"), kind = "ok",
-          body = L("A senha funcionou. Deseja salvar no senhas.txt para próximos arquivos?"),
+          body = L("A senha funcionou! Quer salvar no senhas.txt para o hub usar sozinho nos próximos arquivos?"),
           buttons = {
             { label = L("SALVAR"), fn = function()
-              local ok = AR.add_user_password(pw)
-              app.toast(ok and L("Senha salva.") or L("Não foi possível salvar a senha."),
-                ok and "ok" or "error")
+              local ok = A.add_user_password(pw)
+              app.toast(ok and L("Senha salva no senhas.txt.") or L("Não foi possível salvar a senha."), ok and "ok" or "error")
               cont()
             end },
             { label = L("NÃO SALVAR"), fn = cont },
-          }, cancel = cont,
+          },
+          cancel = cont,
         })
         return
       end
@@ -483,6 +500,9 @@ function O.on_install_finished(app, j)
       return
     end
     if j.result == "done" then
+      if (jo0.mode or "port") == "port" then require("core.achievements").unlock("first_install") end
+      -- conquista "Multitarefa": terminou um download em segundo plano
+      require("core.achievements").unlock("background_download")
       app.toast(p.name .. (require("config").OS_MODE and L(" instalado. Ele já está em Meus Ports.")
         or L(" instalado. Reinicie a lista de Ports para ver o jogo.")), "ok")
     elseif j.result == "error" then
@@ -514,12 +534,18 @@ function O.on_install_finished(app, j)
     return
   end
   if j.result == "done" then
-    local body = p.name .. L(" foi instalado em ") .. ((j.opts and j.opts.dest_dir) or C.PORTS_DIR) .. "." .. del_txt .. "\n\n"
-      .. (j.es_cover and L("Reinicie o EmulationStation para o jogo aparecer na lista de Ports com a capa.")
+    local extra = ""
+    for _, ln in ipairs(require("core.archives").credits_lines(j.credits)) do extra = extra .. "\n" .. ln end
+    if j.source then extra = extra .. "\n" .. require("core.archives").origin_text(j.source, j.credits and j.credits.link) end
+    if j.pack_cover then extra = extra .. "\n" .. L("Capa do pacote aplicada: ") .. (j.pack_cover:match("([^/]+)$") or "") end
+    local body = p.name .. L(" foi instalado em ") .. C.PORTS_DIR .. "." .. del_txt .. extra .. "\n\n"
+      .. ((j.es_cover or j.pack_cover) and L("Reinicie o EmulationStation para o jogo aparecer na lista de Ports com a capa.")
         or L("Reinicie o EmulationStation para o jogo aparecer na lista de Ports."))
     if p.requires_files then
       body = body .. L("\n\nAtenção: este port precisa dos arquivos do jogo original. Consulte as instruções do port.")
     end
+    -- conquista "Primeira instalacao" (so na primeira vez): o adesivo fazendo joia
+    if (jo.mode or "port") == "port" then require("core.achievements").unlock("first_install") end
     app.show_dialog({
       title = L("Port instalado!"),
       kind = "ok",
@@ -530,7 +556,7 @@ function O.on_install_finished(app, j)
           app.show_dialog({
             title = L("Reiniciar EmulationStation?"),
             kind = "info",
-            body = L("O R36SPORTSBR STORE será fechado e o EmulationStation será reiniciado para atualizar a lista de Ports."),
+            body = L("O R36S PORTS STORE será fechado e o EmulationStation será reiniciado para atualizar a lista de Ports."),
             buttons = { { label = L("REINICIAR"), fn = app.request_es_restart }, { label = "VOLTAR" } },
           })
         end },
@@ -540,7 +566,7 @@ function O.on_install_finished(app, j)
     app.show_dialog({
       title = L("Falha na instalação"),
       kind = "error",
-      body = require("core.installer").localized_error(j) .. (jo.local_file
+      body = (j.error or L("Erro desconhecido.")) .. (jo.local_file
         and L("\n\nNada foi alterado e o arquivo compactado foi mantido.") or L("\n\nNenhum arquivo do port foi alterado.")),
       buttons = {
         { label = "OK" },
@@ -548,7 +574,7 @@ function O.on_install_finished(app, j)
       },
     })
     if j.error_code == "install_failed" then
-      app.dialog.body = require("core.installer").localized_error(j) .. L("\n\nA cópia foi interrompida; reinstale o port para corrigir.")
+      app.dialog.body = j.error .. L("\n\nA cópia foi interrompida; reinstale o port para corrigir.")
     end
   elseif j.result == "cancelled" then
     app.toast(jo.local_file and L("Extração cancelada. O arquivo compactado foi mantido.")
@@ -644,11 +670,11 @@ function O.draw_runtimes(app, j)
       items[#items + 1] = n
     end
     O.draw_dialog(app, {
-      title = L("Atualizar runtimes?"),
+      title = c.recovery and L("Recuperar operação interrompida?") or L("Atualizar runtimes?"),
       kind = "warn",
-      body = string.format(L("Novos: %d   •   Atualizações: %d   •   Já atualizados: %d\nDownload: %s   •   Destino: %s\n%s\n\nOs runtimes atuais só serão substituídos depois que os novos forem baixados e validados (md5). Se algo falhar, o backup é restaurado."),
+      body = c.recovery and (L("O backup será conferido antes da restauração. Arquivos não reconhecidos serão preservados.").."\n"..(c.libs or "")) or c.package_only and (L("Pacote popular").." • "..U.format_bytes(c.download).."\n"..L("Destino: ")..(c.libs or "").."\n\n"..L("A lista exata será conferida antes da instalação.")) or string.format(L("Novos: %d   •   Atualizações: %d   •   Já atualizados: %d\nDownload: %s   •   Destino: %s\n%s\n\nOs runtimes atuais só serão substituídos depois que os novos forem baixados e validados (md5). Se algo falhar, o backup é restaurado."),
         c.new, c.update, c.ok, U.format_bytes(c.download), c.libs or "", table.concat(items, "\n")),
-      buttons = { { label = L("ATUALIZAR"), danger = true }, { label = L("CANCELAR") } },
+      buttons = { { label = c.recovery and L("RESTAURAR") or L("ATUALIZAR"), danger = true }, { label = L("CANCELAR") } },
       sel = j.confirm_sel or 2,
     })
   elseif j.ask_cancel then
@@ -697,37 +723,54 @@ function O.on_runtimes_finished(app, j)
   pcall(function()
     local PMm = require("core.pmmanager")
     local s = j.summary or {}
-    if j.result == "done" then
+    if j.result == "done" and j.mode=="verify" and s.verified then
+      PMm.set_runtimes_state(#(s.pending or {})>0 and "incomplete" or "ok",string.format(L("Faltando ou desatualizados: %d"),(s.new or 0)+(s.update or 0)))
+    elseif j.result == "done" and j.mode=="all" then
       PMm.set_runtimes_state((s.missing and #s.missing > 0) and "incomplete" or "ok",
         s.uptodate and string.format(L("%d runtimes conferidos (md5), todos atualizados"), s.total or 0)
         or string.format(L("Novos: %d, atualizados: %d, já estavam ok: %d"), s.new or 0, s.update or 0, s.ok or 0))
-    elseif j.result == "cancelled" and j.asked and ((j.asked.new or 0) + (j.asked.update or 0)) > 0 then
+    elseif j.mode=="all" and j.result == "cancelled" and j.asked and ((j.asked.new or 0) + (j.asked.update or 0)) > 0 then
       PMm.set_runtimes_state("incomplete", string.format(L("Faltando ou desatualizados: %d"), (j.asked.new or 0) + (j.asked.update or 0)))
     end
   end)
+  local current=app.current()
+  local refresh_report=current and current.name=="infolist" and current.p.runtime_report
+    and (j.mode=="all" or j.mode=="popular" or j.mode=="individual")
+  local function refresh()
+    if refresh_report and app.current()==current then app.update_runtimes("verify") end
+  end
+  local buttons=refresh_report and {{label="OK",fn=refresh}} or nil
   if j.result == "done" then
     local s = j.summary or {}
-    if s.uptodate then
+    if s.verified and j.mode=="verify" then
+      Runtimes.clear()
+      app.show_runtime_report(s)
+      return
+    elseif s.recovery then
+      app.show_dialog({title=L("Recuperar operação"),kind="ok",body=s.nothing and L("Nenhuma operação pendente.") or L("Operação pendente recuperada.")})
+    elseif s.uptodate then
       app.show_dialog({ title = L("Runtimes atualizados"), kind = "ok",
-        body = string.format(L("Todos os %d runtimes já estão na versão mais recente.\nNenhum download foi necessário.\n\nPasta: %s"), s.total or 0, s.libs or "") })
+        body = string.format(L("Todos os %d runtimes já estão na versão mais recente.\nNenhum download foi necessário.\n\nPasta: %s"), s.total or 0, s.libs or ""),buttons=buttons,cancel=refresh_report and refresh or nil })
     else
       local body = string.format(L("Atualização concluída!\nNovos: %d   •   Atualizados: %d   •   Já estavam ok: %d\n\nPasta: %s\nArquivos temporários removidos. Configurações e dados dos jogos foram preservados."),
         s.new or 0, s.update or 0, s.ok or 0, s.libs or "")
       if s.missing and #s.missing > 0 then
         body = body .. L("\n\nNão estavam no pacote: ") .. table.concat(s.missing, ", ")
       end
-      app.show_dialog({ title = L("Runtimes atualizados!"), kind = "ok", body = body })
+      app.show_dialog({ title = L("Runtimes atualizados!"), kind = "ok", body = body,buttons=buttons,cancel=refresh_report and refresh or nil })
     end
   elseif j.result == "error" then
     app.show_dialog({
       title = L("Falha nos runtimes"), kind = "error",
-      body = (j.error or L("Erro desconhecido.")) .. (j.error_code ~= "install_failed" and L("\n\nNenhum runtime instalado foi alterado.") or ""),
-      buttons = { { label = "OK" }, { label = L("TENTAR DE NOVO"), fn = function() app.update_runtimes() end } },
+      body = (j.error or L("Erro desconhecido.")) .. (j.error_code ~= "install_failed" and j.error_code~="recovery_required" and j.error_code~="internal" and L("\n\nNenhum runtime instalado foi alterado.") or ""),
+      buttons = { { label = "OK" }, { label = L("TENTAR DE NOVO"), fn = function() app.update_runtimes(j.mode,j.selected_name) end } },
     })
   elseif j.result == "cancelled" then
     app.toast(L("Atualização dos runtimes cancelada. Nada foi alterado."), "warn")
   end
   Runtimes.clear()
+  local current=app.current()
+  if current and current.name=="infolist" and current.p.runtime_list and current.p.load then current.p.load(current) end
 end
 
 ---------------------------------------------------------------------------

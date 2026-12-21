@@ -10,7 +10,7 @@ local U = require("lib.util")
 local C = require("config")
 
 local S = {}
-local BLOCK = os.getenv("R36SBR_BLOCK_DIR") or "/sys/block"
+local BLOCK = os.getenv("PORTSSTORE_OFFICIAL_BLOCK_DIR") or "/sys/block"
 
 -- Codigos de fabricante (manfid) de cartoes SD amplamente documentados
 local MANUFACTURERS = {

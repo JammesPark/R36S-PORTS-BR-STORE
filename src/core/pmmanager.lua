@@ -1,6 +1,6 @@
 -- =============================================================================
 --  Gerenciador do PortMaster (lado da interface)
---  Instalar / atualizar / verificar / reparar o PortMaster com a distribuicao
+--  Instalar e verificar o PortMaster com a distribuicao
 --  oficial (veja core/pmcore.lua e threads/pm_thread.lua). Os runtimes dos
 --  ports continuam com o atualizador de runtimes existente (core/runtimes.lua).
 -- =============================================================================
@@ -18,19 +18,19 @@ local CHECK = "pm_check.json"
 local RTST = "pm_runtimes.json"
 local HIST_MAX = 40
 
-local ROOT = os.getenv("R36SBR_ROOTFS") or ""
-local function sh_rm(p) os.execute("rm -rf " .. U.shq(p) .. " 2>/dev/null") end
+local ROOT = os.getenv("PORTSSTORE_OFFICIAL_ROOTFS") or ""
 
 local ERRORS = {
+  native_maintenance = L("Atualize ou repare o aplicativo pelo PortMaster nativo do seu sistema. A Store continua verificando a instalação e gerenciando os runtimes."),
   no_internet = L("Sem conexão com a internet (ou o GitHub não respondeu). Verifique o Wi-Fi e tente de novo."),
   server_error = L("O servidor oficial do PortMaster recusou o pedido (arquivo não encontrado ou limite de consultas). Tente mais tarde."),
   no_stable = L("Nenhuma versão estável do PortMaster foi encontrada nas fontes oficiais."),
   no_checksum = L("A fonte oficial não informou md5 nem sha256 deste pacote. Sem como conferir o arquivo, nada foi instalado."),
-  no_reference = L("O pacote oficial da versão instalada (%s) não foi encontrado com md5/sha256 nas releases. Use Atualizar."),
-  version_unknown = L("A versão instalada não pôde ser lida (arquivo version ausente ou inválido). Use Atualizar para reinstalar os arquivos oficiais."),
+  no_reference = L("O pacote oficial da versão instalada (%s) não foi encontrado com md5/sha256 nas releases. Use o PortMaster nativo."),
+  version_unknown = L("A versão instalada não pôde ser lida (arquivo version ausente ou inválido). Use a manutenção do PortMaster nativo."),
   unsupported_os = L("Este sistema não é da família ArkOS/dArkOS (pasta /opt/system/Tools não encontrada). Use o instalador oficial do seu sistema."),
   arch = L("Arquitetura do console não suportada pelo pacote: %s"),
-  already_installed = L("O PortMaster já está instalado em:\n%s\n\nNada foi alterado. Use Atualizar ou Reparar."),
+  already_installed = L("O PortMaster já está instalado em:\n%s\n\nNada foi alterado. Use a manutenção do PortMaster nativo."),
   not_installed = L("O PortMaster não foi encontrado neste console. Use Instalar."),
   no_write = L("Sem permissão para gravar em: %s"),
   no_read = L("Sem permissão para ler: %s"),
@@ -50,7 +50,7 @@ local ERRORS = {
   apply_failed = L("Falha ao gravar os arquivos novos."),
   validate_failed = L("A conferência depois da gravação encontrou %s arquivo(s) com problema."),
   preserve_failed = L("A conferência final notou mudança em dados que deveriam ficar intactos (%s). Por segurança, a atualização foi desfeita."),
-  pending_recovery = L("Há uma operação anterior do PortMaster que não terminou. Feche e abra o hub para concluir a restauração antes de continuar."),
+  pending_recovery = L("Há uma operação anterior do PortMaster que não terminou. Preserve os arquivos de backup e consulte o diagnóstico antes de continuar."),
   interrupted_test = L("Operação interrompida (teste)."),
   internal = L("Erro interno no gerenciador do PortMaster: %s"),
 }
@@ -100,41 +100,35 @@ end
 -- caminhos
 function M.tools_dir()
   local t = ROOT .. "/opt/system/Tools"
-  if U.exec_ok("test -d " .. U.shq(t)) then return t end
+  local D=require("core.osdetect")
+  local detected=D.detect()
+  if D.family(detected.id)=="arkos" and detected.confirmed and require("core.environment").pm_write_path(t) then return t end
   return nil
 end
 
 function M.manifest_file() return love.filesystem.getSaveDirectory() .. "/pm_manifest.txt" end
 
 local function pm_dirs()
-  local t = {}
-  for _, d in ipairs(C.PORTMASTER_DIRS) do if d and d ~= "" then t[#t + 1] = d end end
-  return t
+  return require("core.environment").pm_paths()
 end
 
---- estado rapido, sem internet (tela principal)
 function M.quick_status()
-  local dirs = pm_dirs()
-  local td = M.tools_dir()
-  if td then dirs[#dirs + 1] = td .. "/PortMaster" end
-  local best, bs = nil, -1
-  local seen = {}
-  for _, d in ipairs(dirs) do
-    if d ~= "/PortMaster" and not seen[d] then
-      seen[d] = true
-      local out = U.capture("cd " .. U.shq(d) .. " 2>/dev/null && ls -A | head -n 1; "
-        .. "for f in control.txt pugwash version harbourmaster; do [ -f " .. U.shq(d) .. "/$f ] && echo \"F:$f\"; done") or ""
-      if out ~= "" then
-        local s = 0
-        for f in out:gmatch("F:(%S+)") do s = s + ((f == "control.txt" or f == "pugwash") and 2 or 1) end
-        if s > bs then best, bs = d, s end
-      end
+  local best=pm_dirs()[1]
+  local hint=os.getenv("PORTSSTORE_OFFICIAL_PM_DIR") or ""
+  local signature=hint.."|"..tostring(best)
+  if M._pm_signature~=signature then
+    M._pm_signature=signature
+    U.log("portmaster: launcher=",hint~="" and hint or "ausente","resolvido=",best or "não confirmado")
+  end
+  if not best then return {state="missing"} end
+  local score=0
+  for _,f in ipairs({"control.txt","pugwash","version","harbourmaster"}) do
+    if U.exec_ok("test -f "..U.shq(best.."/"..f)) then
+      score=score+((f=="control.txt" or f=="pugwash") and 2 or 1)
     end
   end
-  if not best then return { state = "missing" } end
-  local ver = U.trim((U.read_file(best .. "/version") or ""):match("^[^\n]*") or "")
-  local st = (bs >= 6 and P.valid_version(ver)) and "installed" or "incomplete"
-  return { state = st, dir = best, version = ver ~= "" and ver or nil }
+  local ver=U.trim((U.read_file(best.."/version") or ""):match("^[^\n]*") or "")
+  return {state=(score>=6 and P.valid_version(ver)) and "installed" or "incomplete",dir=best,version=ver~="" and ver or nil}
 end
 
 --- ambiente do console (tudo lido do sistema; o que nao der para ler fica nil)
@@ -161,6 +155,17 @@ function M.env()
     if r.fs == "" then r.fs = nil end
   end
   if q.dir then
+    local E=require("core.environment")
+    local mount=E.mount_for(q.dir)
+    if mount then r.fs=mount.fs end
+    local runtime_path,why=E.runtime_storage(q.dir)
+    r.runtime_path=runtime_path
+    r.runtime_reason=not runtime_path and why or nil
+    local signature=table.concat({q.dir,r.fs or "?",mount and mount.path or "?",runtime_path or "bloqueado",r.runtime_reason or ""},"|")
+    if M._runtime_signature~=signature then
+      M._runtime_signature=signature
+      U.log("portmaster: armazenamento",signature)
+    end
     local parent = q.dir:match("^(.*)/[^/]+$") or ""
     r.launcher = U.exec_ok("test -f " .. U.shq(parent .. "/PortMaster.sh")) and (parent .. "/PortMaster.sh")
       or (U.exec_ok("test -f " .. U.shq(q.dir .. "/PortMaster.sh")) and (q.dir .. "/PortMaster.sh") or nil)
@@ -175,12 +180,18 @@ function M.history()
   local okr, text = pcall(love.filesystem.read, HIST)
   if not okr or not text then return {} end
   local d = json.decode(text)
-  return type(d) == "table" and d or {}
+  if type(d) ~= "table" then return {} end
+  local P=require("lib.log_privacy")
+  for _,e in ipairs(d) do
+    for _,k in ipairs({"note","error","url","src"}) do if type(e[k])=="string" then e[k]=P.scrub(e[k]) end end
+  end
+  return d
 end
 
 function M.add_history(e)
   local h = M.history()
   e.time = e.time or os.time()
+  for _,k in ipairs({"note","error","url","src"}) do if type(e[k])=="string" then e[k]=require("lib.log_privacy").scrub(e[k]) end end
   table.insert(h, 1, e)
   while #h > HIST_MAX do table.remove(h) end
   pcall(love.filesystem.write, HIST, json.encode(h))
@@ -230,16 +241,49 @@ end
 -- ---------------------------------------------------------------------------
 function M.busy() return M.job ~= nil and not M.job.finished end
 
-local function start(op, opts, entry)
+local function start_operation(op, opts)
   opts = opts or {}
+  if op~="install" and op~="verify" and op~="check" and op~="update" and op~="repair" and op~="recover" then return false,L("Operação não disponível.") end
   if M.busy() then return false, L("Já existe uma operação do PortMaster em andamento.") end
   local Installer, Runtimes = require("core.installer"), require("core.runtimes")
-  if Installer.busy() or Runtimes.busy() or require("core.uninstall").busy() then
+  local es=package.loaded["core.esthemes"]
+  if (es and es.job and not es.job.finished) or Installer.busy() or Runtimes.busy() or require("core.uninstall").busy() then
     return false, L("Aguarde os downloads e instalações em andamento terminarem (veja a Central de Downloads).")
+  end
+  local D=require("core.osdetect")
+  local detected=D.detect()
+  local E=require("core.environment")
+  local dirs=pm_dirs()
+  local tools=M.tools_dir()
+  local maintenance_approved=false
+  if op=="update" or op=="repair" or op=="recover" then
+    if not dirs[1] then return false,M.error_text("not_installed") end
+    -- Existing ROCKNIX installation: the selected PortMaster and verified
+    -- writable block-backed destinations are independent of OS confidence.
+    -- Fresh installation still requires the original high-confidence guard.
+    if not detected.confirmed and detected.id~="rocknix" then
+      U.log("portmaster: manutenção bloqueada","firmware")
+      return false,M.error_text("native_maintenance").."\n"..L("Sistema não confirmado.")
+    end
+    if not E.pm_write_path(dirs[1]) then
+      U.log("portmaster: manutenção bloqueada","pm_mount")
+      return false,M.error_text("native_maintenance").."\n"..L("Destino do PortMaster não confirmado.")
+    end
+    if not E.pm_write_path(dirs[1]:match("^(.*)/[^/]+$")) then
+      U.log("portmaster: manutenção bloqueada","parent_mount")
+      return false,M.error_text("native_maintenance").."\n"..L("Destino do backup não confirmado.")
+    end
+    maintenance_approved=true
+  end
+  if op=="install" then
+    if dirs[1] then return false,M.error_text("already_installed",dirs[1]) end
+    local hint=os.getenv("PORTSSTORE_OFFICIAL_PM_DIR")
+    if hint and hint~="" then return false,L("O launcher reconheceu PortMaster, mas o caminho não pôde ser confirmado. Instalação bloqueada.") end
+    if not tools then return false,L("Destino persistente de instalação não confirmado para este firmware. Use o instalador nativo do sistema.") end
   end
   M.seq = M.seq + 1
   local Compat = require("core.compat")
-  local env = Compat.detect()
+  local env = Compat.detect(true)
   local j = {
     op = op, phase = "check", label = "", done = 0, total = nil, speed = 0, eta = nil, samples = {},
     finished = false, result = nil, confirm = nil, started = os.time(),
@@ -251,22 +295,25 @@ local function start(op, opts, entry)
   j.thread = love.thread.newThread("threads/pm_thread.lua")
   j.thread:start({ op = op, lang = I18N.lang,
     out_channel = j.out, in_channel = j.inn,
-    tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, download_engine=require("core.prefs").get("download_engine") or "auto", margin = C.SPACE_MARGIN,
-    pm_dirs = pm_dirs(), tools = M.tools_dir(), root = ROOT,
-    arch = env.arch, os_id = env.os_id, ports_dir = C.PORTS_DIR, app_dir = C.APP_DIR,
+    tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN,
+    pm_dirs = dirs, tools = tools, root = ROOT,
+    arch = env.arch, os_id = env.os_id, os_family=D.family(env.os_id), os_confirmed=detected.confirmed, maintenance_approved=maintenance_approved and detected.id==env.os_id, ports_dir = C.PORTS_DIR, app_dir = C.APP_DIR,
     manifest_file = M.manifest_file(), deep = opts.deep, offline = opts.offline,
-    test_fail = os.getenv("R36SBR_PM_TESTFAIL"),
+    test_fail = os.getenv("PORTSSTORE_OFFICIAL_PM_TESTFAIL"),
   })
-  j.dl=entry
   M.job = j
   U.log("portmaster:", op, "iniciado")
   return true
 end
 
+-- UI actions must never turn a worker initialization error into a LÖVE crash.
 function M.start(op, opts)
-  local D=require("core.downloads")
-  return D.enqueue_external({pid="portmaster_app",name="PortMaster",section="tools",op=M.OP_LABEL[op],
-    opts={screen="pmmanager"},cancel=M.cancel,can_cancel=M.can_cancel},function(e) return start(op,opts,e) end)
+  local ok,result,err=pcall(start_operation,op,opts)
+  if not ok then
+    U.log("portmaster: falha ao iniciar",tostring(op),tostring(result))
+    return false,L("Não foi possível iniciar a operação do PortMaster. Consulte o log.")
+  end
+  return result,err
 end
 
 local function speed(j, now)
@@ -309,6 +356,8 @@ local function finish_history(j)
       e.from = s.version
       e.note = s.nothing and L("Nenhum arquivo oficial ausente ou alterado")
         or string.format(L("%d restaurado(s), %d substituído(s)"), s.restored or 0, s.replaced or 0)
+    elseif s.op == "recover" then
+      e.note=s.nothing and L("Nenhuma operação pendente.") or L("Backup restaurado e conferido (md5).")
     elseif s.op == "verify" then
       e.from = s.version
       local cl = {}
@@ -340,7 +389,6 @@ function M.update()
   if err then
     U.log("thread do portmaster falhou:", err)
     j.finished, j.result, j.error = true, "error", M.error_text("internal", err)
-    j.confirm,j.script_progress=nil,nil
     if j.dl then require("core.downloads").ext_finish(j.dl, "error", j.error) end
     finish_history(j)
     return
@@ -357,9 +405,6 @@ function M.update()
       j.done, j.total = m.done or 0, m.total or j.total
       if j.phase == "download" then speed(j, love.timer.getTime()) end
       dl_sync(j)
-    elseif m.t == "script_progress" then
-      j.script_progress=m.path
-      j.script_progress_at=0
     elseif m.t == "confirm" then
       j.confirm = m
       j.version = m.to or m.version
@@ -392,19 +437,6 @@ function M.update()
     end
     m = j.out_ch:pop()
   end
-  if not j.finished and not j.thread:isRunning() and j.out_ch:getCount()==0 then
-    j.finished,j.result,j.error_code=true,"error","internal"
-    j.error=M.error_text("internal","worker ended without completion")
-    U.log("portmaster: worker encerrou sem resultado")
-    if j.dl then require("core.downloads").ext_finish(j.dl,"error",j.error) end
-    finish_history(j)
-  end
-  if j.finished then j.confirm,j.script_progress=nil,nil end
-  if not j.finished and j.script_progress and love.timer.getTime()>=(j.script_progress_at or 0) then
-    j.script_progress_at=love.timer.getTime()+0.3
-    local n=tonumber(U.trim(U.read_file(j.script_progress) or ""))
-    if n and n~=j.done then j.done=n;dl_sync(j) end
-  end
 end
 
 function M.cancel()
@@ -422,7 +454,7 @@ end
 
 function M.answer(yes)
   local j = M.job
-  if not j or j.finished or not j.confirm then return end
+  if not j or not j.confirm then return end
   j.confirm = nil
   j.in_ch:push({ t = "answer", yes = yes and true or false })
 end
@@ -430,58 +462,13 @@ end
 function M.clear() if M.job and M.job.finished then M.job = nil end end
 
 -- ---------------------------------------------------------------------------
--- Na abertura: conclui uma operacao interrompida (ex.: bateria acabou)
--- So informa "restaurado" se o md5 de cada arquivo voltou ao original.
+-- Read-only startup detection. Recovery is an explicit, verified worker operation.
 function M.recover()
-  local work=C.TMP_DIR.."/pm_job"
-  if require("core.download_workspace").busy(work) then return end
-  sh_rm(work)
-  local q = M.quick_status()
-  local bases = {}
-  if q.dir then bases[#bases + 1] = q.dir:match("^(.*)/[^/]+$") end
-  local td = M.tools_dir()
-  if td then bases[#bases + 1] = td end
-  local seen = {}
-  for _, b in ipairs(bases) do
-    if b and not seen[b] then
-      seen[b] = true
-      -- pasta de extracao temporaria que sobrou
-      sh_rm(b .. "/.r36sbr_pm_staging")
-      sh_rm(b .. "/.porthub_pm_staging")
-      local jd = b .. "/.r36sbr_pm"
-      local legacy_jd = b .. "/.porthub_pm"
-      if not U.exists(jd .. "/state") and U.exists(legacy_jd .. "/state") then jd = legacy_jd end
-      local st = U.trim(U.read_file(jd .. "/state") or "")
-      local info = U.read_file(jd .. "/info") or ""
-      if st == "applying" or st == "validating" or st == "backup" then
-        -- o mesmo script de restauracao da thread (so copia do backup e remove o que foi adicionado)
-        U.write_file(jd .. "/rollback.sh", P.ROLLBACK_SH)
-        local rc = U.exec_ok("sh " .. U.shq(jd .. "/rollback.sh") .. " " .. U.shq(jd) .. " >/dev/null 2>&1")
-        -- confere: arquivos do backup voltaram (md5) e os adicionados sumiram
-        local okc = rc
-        if st ~= "backup" then
-          local out = U.capture("md5sum -c " .. U.shq(jd .. "/backup.md5") .. " 2>/dev/null | grep -vc ': OK$'") or ""
-          if (tonumber(U.trim(out)) or 1) > 0 then okc = false end
-        end
-        for line in (U.read_file(jd .. "/plan.tsv") or ""):gmatch("[^\n]+") do
-          local k, _, d = line:match("^(%S)\t([^\t]*)\t([^\t]*)")
-          if k == "N" and U.exists(d) then okc = false end
-        end
-        U.write_file(jd .. "/state", okc and "rolledback\n" or "rollback_failed\n")
-        M.add_history({ op = "recover", result = okc and "ok" or "error",
-          from = info:match("from=([^\n]*)"), to = info:match("to=([^\n]*)"),
-          note = okc and L("Operação interrompida desfeita: arquivos originais restaurados e conferidos (md5).")
-            or L("A restauração do backup NÃO pôde ser confirmada. Use Verificar instalação.") })
-        U.log("portmaster: recuperacao", okc and "confirmada" or "NAO confirmada")
-        M.boot_notice = okc and "ok" or "error"
-      elseif st == "installing" then
-        M.add_history({ op = "recover", result = "warn", to = info:match("to=([^\n]*)"),
-          note = L("A instalação foi interrompida. Use Verificar instalação; se faltar algo, use Reparar.") })
-        U.write_file(jd .. "/state", "interrupted\n")
-        M.boot_notice = "warn"
-      end
-    end
-  end
+  M.boot_notice=nil
+  local dir=pm_dirs()[1]
+  local base=dir and dir:match("^(.*)/[^/]+$") or M.tools_dir()
+  if not base then return end
+  local st=U.trim(U.read_file(base.."/.porthub_pm/state") or "")
+  if st=="applying" or st=="validating" or st=="backup" or st=="rollback_failed" or st=="installing" or U.exec_ok("test -e "..U.shq(base.."/.porthub_pm_staging")) then M.boot_notice="warn" end
 end
-
 return M

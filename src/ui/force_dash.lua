@@ -11,57 +11,16 @@ local G=require("ui.gfx")
 local C=require("config")
 local Catalog=require("core.catalog")
 local Covers=require("core.covers")
-local Stats=require("core.download_stats")
+local Ranking=require("core.ranking")
 local ForceFeed=require("core.force_feed")
 local Icons=require("ui.icons")
 local Clock=require("core.clock")
 local lg=love.graphics
 local M={}
-local TEMPLATE={id=nil,image=nil,tiles=nil,quads=nil,stamp=nil}
-local function draw_template()
-  -- Os PNGs aprovados contem legendas em portugues. Para outros idiomas,
-  -- desenha o mesmo layout dinamicamente; nenhum texto fica preso ao PNG.
-  if I18N.lang ~= "pt-BR" then return false end
-  local Themes=require("core.themes")
-  local id=Themes.current
-  local theme=Themes.by_id and Themes.by_id[id]
-  local path=theme and (theme.dir.."/background_v4.png") or nil
-  local tilepath=theme and (theme.dir.."/selected_tiles_v4.png") or nil
-  local info=path and love.filesystem.getInfo(path,"file") or nil
-  local stamp=info and info.modtime or 0
-  if id~=TEMPLATE.id or TEMPLATE.stamp~=stamp then
-    if TEMPLATE.image and TEMPLATE.image.release then TEMPLATE.image:release() end
-    if TEMPLATE.tiles and TEMPLATE.tiles.release then TEMPLATE.tiles:release() end
-    TEMPLATE.id,TEMPLATE.stamp,TEMPLATE.image,TEMPLATE.tiles,TEMPLATE.quads=id,stamp,nil,nil,nil
-    if info then
-      local ok,img=pcall(lg.newImage,path)
-      if ok and img then
-        img:setFilter("linear","linear")
-        TEMPLATE.image=img
-      end
-    end
-    if tilepath and love.filesystem.getInfo(tilepath,"file") then
-      local ok,img=pcall(lg.newImage,tilepath)
-      if ok and img and img:getWidth()==405 and img:getHeight()==168 then
-        img:setFilter("linear","linear")
-        TEMPLATE.tiles=img
-        TEMPLATE.quads={}
-        for i=1,6 do
-          TEMPLATE.quads[i]=lg.newQuad(((i-1)%3)*135,math.floor((i-1)/3)*84,
-            135,84,405,168)
-        end
-      elseif ok and img and img.release then img:release() end
-    end
-  end
-  if TEMPLATE.image then
-    lg.setColor(1,1,1,1)
-    lg.draw(TEMPLATE.image,0,0)
-    return true
-  end
-  return false
-end
+local TEMPLATE={}
+local function draw_template() return false end
 local LINK={
-  {id="esthemes",label="Loja de Temas",icon="set_appearance"},
+  {id="esthemes",label="Loja de Temas",icon="esthemes"},
   {id="favorites",label="Favoritos",icon="force_star"},
   {id="downloads",label="Downloads",icon="download"},
 }
@@ -170,25 +129,32 @@ local function choose_feed(self,tab)
   if self.fn_tab~=tab then
     self.fn_tab=tab
     self.fn_i=1
+    self.fn_from=nil
     self.fn_elapsed=0
   end
 end
 local function recent_move(self,n)
   local items=active_feed(self)
   if #items==0 then return end
+  self.fn_from=nil
+  if #items>1 and App.animations and App.animations() then
+    self.fn_from=self.fn_i or 1
+    self.fn_dir=n
+  end
   self.fn_i=((self.fn_i or 1)-1+n)%#items+1
   self.fn_elapsed=0
 end
 function M.update(_,self,dt)
-  local source=Catalog.catalog_source()
+  local source=Catalog.by_id
   if self.dash_dirty or not self.fn_feeds or self.fn_source~=source then
     self.fn_feeds=ForceFeed.build()
     self.fn_tab=self.fn_tab or "novos"
     self.fn_i=math.min(self.fn_i or 1,math.max(#active_feed(self),1))
     self.fn_source=source
     self.dash_dirty=false
+    self.fn_from=nil
     self.fn_elapsed=0
-    Stats.refresh_top(source)
+    Ranking.poll()
   end
   self.fn_zone=self.fn_zone or "tiles"
   self.fn_tile=self.fn_tile or 1
@@ -202,7 +168,7 @@ function M.update(_,self,dt)
 end
 local function battery(x,y,P)
   local b=require("core.battery").get()
-  local fraction=(b and b.ok and tonumber(b.pct)) and math.max(0,math.min(1,b.pct/100)) or .45
+  local fraction=(b and b.ok and tonumber(b.pct)) and math.max(0,math.min(1,b.pct/100)) or 0
   G.frame(x,y,26,12,P.label,3,1)
   G.rect(x+26,y+4,2,4,P.label,1)
   G.rect(x+3,y+3,math.floor(20*fraction),6,P.accent,2)
@@ -218,13 +184,12 @@ local function head(S,self,P,templ)
   -- A marca horizontal 3,36:1 e desenhada inteira, incluindo BR/bandeira.
   -- O texto inicia somente apos o comprimento REAL calculado da imagem.
   local tx=math.max(196,14+(lw or 0)+32)
-  txt("R36S PORTS BR STORE",tx,11,10,P.text,true,263)
   -- Exibe a versao da STORE, nao a revisao do tema.
-  txt(P.name.." EDITION · v"..C.VERSION_NUM,tx,27,9,P.label,true,math.min(275,508-tx))
+  txt("v"..C.VERSION_NUM,tx,16,11,P.label,true,math.min(275,508-tx))
   local clock=Clock.time()
   txt(clock,519,16,11,P.text,true,50)
   local _,c,off=S.wifi_state()
-  S.wifi_icon(568,13,c,off)
+  S.wifi_icon(568,15,c,off)
   battery(601,17,P)
 end
 local function feed_tabs(self,P)
@@ -236,7 +201,11 @@ local function feed_tabs(self,P)
     G.rect(x,y,w,h,active and P.select2 or P.side2,4)
     G.frame(x,y,w,h,active and P.accent or P.sideedge,4,
       self.fn_zone=="tabs" and active and 2 or 1)
-    txt(it[2],x+6,y+5,8,active and P.text or P.label,true,w-12)
+    local f=font(8,true)
+    local label=I18N.tr(it[2])
+    lg.setFont(f)
+    color(active and P.text or P.label)
+    lg.print(label,x+6,y+math.floor((h-f:getHeight())/2),0,math.min(1,(w-12)/math.max(1,f:getWidth(label))),1)
   end
 end
 local function recent_slide(self,P)
@@ -247,17 +216,29 @@ local function recent_slide(self,P)
   local p=item and item.port
   G.clip(x+1,y+1,w-2,h-2)
   if p then
-    local img=Covers.get(p)
-    if img then
-      local iw,ih=img:getDimensions()
-      local scale=math.max(w/iw,h/ih)
-      color(hex("#FFFFFF"))
-      lg.draw(img,x+(w-iw*scale)/2,y+(h-ih*scale)/2,0,scale,scale)
+    local function poster(port,top)
+      G.clip(x,top,w,h)
+      local img=Covers.get(port)
+      if img then
+        local iw,ih=img:getDimensions()
+        local scale=math.max(w/iw,h/ih)
+        color(hex("#FFFFFF"))
+        lg.draw(img,x+(w-iw*scale)/2,top+(h-ih*scale)/2,0,scale,scale)
+      else
+        gradient(x,top,w,h,P.side1,P.poster)
+        color(P.accent,.16)
+        lg.circle("fill",x+w*.86,top+45,55)
+        Icons.draw("games",x+55,top+64,P.label,46/24)
+      end
+      G.unclip()
+    end
+    local prev=feed[self.fn_from]
+    if prev and self.fn_elapsed<.45 and App.animations() then
+      local shift=self.fn_dir*math.floor(h*(1-(1-self.fn_elapsed/.45)^3))
+      poster(prev.port,y-shift)
+      poster(p,y+self.fn_dir*h-shift)
     else
-      gradient(x,y,w,h,P.side1,P.poster)
-      color(P.accent,.16)
-      lg.circle("fill",x+w*.86,y+45,55)
-      Icons.draw("games",x+55,y+64,P.label,46/24)
+      poster(p,y)
     end
     -- REGRA PERMANENTE: sem nome, data, selo 'adicionado ao catalogo' na vitrine.
 
@@ -340,17 +321,15 @@ local function cover(p,x,y,w,h,P)
     txt("—",x+27,y+28,20,P.faint,true)
     return
   end
-  require("ui.aurora_case").draw(p,x+w/2,y+h,w,h,-0.45,function(_,xx,yy,ww,hh)
-    Icons.draw("games",xx+ww/2-12,yy+hh/2-12,P.label,1)
-  end,false,false)
+  G.cover_fit(Covers.get(p),p,x,y,w,h-18,Covers.is_loading(p),App.t)
 end
 local function top(self,P,templ)
   if not templ then
     panel(208,242,418,188,P.rank1,P.rank2,P.rankedge,false,P,11)
     txt(L("TOP 5 DOWNLOADS"),221,253,11,P.text,true,302)
-    txt(L("5 CAPAS · 1 LINHA"),534,253,9,P.subtle,false,85)
+    txt(L(Ranking.status_key()),410,253,9,P.subtle,false,208)
   end
-  local ranked=Stats.get_top(Catalog.catalog_source()) or {}
+  local ranked=Ranking.get() or {}
   local limit=math.min(5,#ranked)
   for i=1,5 do
     local item=ranked[i]
@@ -368,10 +347,10 @@ local function top(self,P,templ)
     txt(string.format("%02d",i),x+7,y+8,9,P.text,true)
     if p then
       -- REGRA PERMANENTE: Top 5 exibe somente capa, posicao e total de downloads.
-      txt(tostring(item.downloads or 0).."↓",x+51,y+7,9,P.text,true,22)
+      G.rect(x+2,y+h-20,w-4,18,P.index,3);txt(tostring(item.downloads).."↓",x+6,y+h-16,10,P.text,true,w-12)
     else
       if limit==0 and i==1 then
-        txt("0",x+5,y+117,11,P.subtle,true)
+        txt("—",x+5,y+117,11,P.subtle,true)
       end
       txt("—",x+5,y+118,10,P.faint,true)
     end
@@ -396,27 +375,16 @@ local function tiles(self,P,templ)
       txt("↗",x+112,y+7,13,selected and P.label or P.faint,true,20)
       local upper=I18N.upper(L(item.label))
       local f=font(11,true)
-      local rows=wrap_text(upper,f,108,2)
-      for k=1,#rows do
-        G.text_fit(f,rows[k],x+11,y+84-12*#rows-10+(k-1)*12,110,P.text)
+      local rows=upper:find("%s") and wrap_text(upper,f,113,2) or {upper}
+      G.color(P.text); lg.setFont(f)
+      for k,row in ipairs(rows) do
+        lg.print(row,x+11,y+84-13*#rows-9+(k-1)*13,0,math.min(1,113/math.max(1,f:getWidth(row))),1)
       end
     end
   end
 end
 local function footer(P,templ)
-  -- Sobrescreve tambem os botoes incorporados ao PNG dos temas.
-  G.rect(0,446,640,34,P.footer)
-  G.rect(0,446,640,1,P.sideedge)
-  local segments={
-    {x=18,key="a",text=L("Selecionar")},
-    {x=118,key="dpad",text=L("Carrossel")},
-    {x=218,key="l1/r1",text=L("Navegar")},
-  }
-  for _,b in ipairs(segments) do
-    local w=G.button_icon(b.key,b.x,457)
-    txt(b.text,b.x+w+6,460,10,P.subtle,false,95)
-  end
-  txt(P.name.." · R36S PORTS BR STORE",474,460,9,P.faint,false,160)
+  G.hints({{"dpad",L("Navegar")},{"a",L("Abrir")},{"b",L("Sair")},{"l1r1",L("Novidades")},{"x",L("Aba")},{"y",L("Pesquisar")},{"start",L("Downloads")}})
 end
 function M.draw(S,self)
   M.update(S,self,0)
@@ -442,7 +410,7 @@ local function show_recent(self)
   end
 end
 local function show_top(self)
-  local item=(Stats.get_top(Catalog.catalog_source()) or {})[self.fn_top]
+  local item=(Ranking.get() or {})[self.fn_top]
   local p=item and Catalog.by_id and Catalog.by_id[item.port_id]
   if p then App.push("details",{port=p}) else App.push("ranking") end
 end
@@ -453,6 +421,7 @@ function M.action(S,self,act)
     else S.exit_dialog() end
     return
   elseif act=="select" and require("core.updnotice").pending() then App.push("update");return
+  elseif act=="start" then S.open("downloads");return
   elseif act=="y" then App.push("search");return
   elseif act=="x" then
     choose_feed(self,self.fn_tab=="novos" and "breve" or "novos")
@@ -497,7 +466,7 @@ function M.action(S,self,act)
       if self.fn_top>1 then self.fn_top=self.fn_top-1 else self.fn_zone="recent" end
     elseif act=="right" then self.fn_top=math.min(5,self.fn_top+1)
     elseif act=="up" then
-      self.fn_zone="tiles";self.fn_tile=math.min(3,math.floor((self.fn_top-1)*3/5)+4)
+      self.fn_zone="tiles";self.fn_tile=math.min(6,math.floor((self.fn_top-1)*3/5)+4)
     end
   elseif z=="recent" then
     if act=="left" then recent_move(self,-1)

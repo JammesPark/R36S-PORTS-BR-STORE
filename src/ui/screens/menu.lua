@@ -7,6 +7,7 @@ local U = require("lib.util")
 local C = require("config")
 local Catalog = require("core.catalog")
 local Covers = require("core.covers")
+local Ranking = require("core.ranking")
 local Net = require("core.net")
 local Battery = require("core.battery")
 local lg = love.graphics
@@ -16,7 +17,7 @@ local S = {}
 -- Layouts alternativos da tela inicial (carregados so quando o tema usa):
 --   "channels"  -> ui/channels.lua  (grade de canais: Wii Blue e Neon Grid)
 --   "dashboard" -> ui/neon_dash.lua (painel NEON GRID antigo)
-local LAYOUTS = { voltage = "ui.voltage_dash", ubuntu = "ui.ubuntu_menu", windowsvista = "ui.vista_menu", windows7 = "ui.win7_menu", windowsxp = "ui.xp_menu", channels = "ui.channels", dashboard = "ui.neon_dash", carousel = "ui.carousel", xdash = "ui.xdash", force = "ui.force_dash", rebel = "ui.rebel_menu", frame = "ui.modern_menu", prism = "ui.modern_menu", cinema = "ui.signature_menu", terminal = "ui.signature_menu", sakura = "ui.signature_menu", xbox360metro = "ui.console_menu", seriesx = "ui.console_menu", ps4 = "ui.console_menu", ps5 = "ui.console_menu", aurora = "ui.aurora_menu", metro360 = "ui.aurora_menu" }
+local LAYOUTS = { voltage = "ui.voltage_dash", force = "ui.force_dash", rebel="ui.rebel_menu", frame="ui.modern_menu", aurora="ui.aurora_menu", metro360="ui.aurora_menu", windowsxp="ui.xp_menu", windows7="ui.win7_menu", windowsvista="ui.vista_menu", ubuntu="ui.ubuntu_menu", channels = "ui.channels", dashboard = "ui.neon_dash", carousel = "ui.carousel", xdash = "ui.xdash", sky = "ui.skymenu", blade = "ui.blademenu" }
 local function dash()
   local mod = LAYOUTS[T.style.layout or ""]
   if not mod then return nil end
@@ -25,24 +26,22 @@ end
 
 
 local ITEMS = {
-  { id = "store", label = L("Central de Conteúdo"), sub = L("Jogos, PortMaster e ferramentas"), icon = "store" },
-  { id = "installed", label = L("Meus Ports"), sub = L("Ports instalados no console"), icon = "mine" },
+  { id = "store", label = L("Central de Conteúdo"), sub = L("Jogos, utilitários e ferramentas"), icon = "store" },
   { id = "categories", label = L("Categorias"), sub = L("Navegue por gênero"), icon = "cats" },
-  { id = "esthemes", label = L("Loja de Temas").." ES", sub = "EmulationStation", icon = "themes" },
+  { id = "installed", label = L("Meus Ports"), sub = L("Ports instalados no console"), icon = "mine" },
   { id = "downloads", label = L("Downloads em segundo plano"), sub = L("Progresso e histórico (atalho: START)"), icon = "download" },
-  { id = "settings", label = L("Configurações"), sub = L("Música, catálogo e preferências"), icon = "settings" },
+  { id = "settings", label = L("Configurações"), sub = L("Música, catálogo e runtimes"), icon = "settings" },
   { id = "about", label = L("Sobre o Projeto"), sub = L("Informações e créditos"), icon = "about" },
-  { id = "exit", label = L("Sair"), sub = L("Fechar o R36SPORTSBR STORE"), icon = "exit" },
+  { id = "exit", label = L("Sair"), sub = L("Fechar o R36S PORTS STORE"), icon = "exit" },
 }
 if C.OS_MODE then
   ITEMS[#ITEMS] = { id = "exit", label = L("Energia"), sub = L("Desligar, reiniciar ou reabrir a interface"), icon = "exit" }
 end
 
-S.items = ITEMS -- mesmos oito destinos para os layouts modernos
+-- Original native layouts consume the actual menu routes.
+S.items = { ITEMS[1], ITEMS[3], ITEMS[2], {id="esthemes",label=L("Loja de Temas ES"),sub="EmulationStation",icon="themes"}, ITEMS[4],ITEMS[5],ITEMS[6],ITEMS[7] }
 
--- Vitrine EM DESTAQUE: so itens marcados no catalogo ("featured": true),
--- jogos e utilitarios na mesma sequencia, na ordem do catalogo (ou pela
--- "featured_order" opcional). Uma transicao por vez.
+table.insert(ITEMS,4,S.items[4])
 local DWELL = 5.0        -- segundos de exibicao de cada destaque
 local TRANS = 0.55       -- duracao da troca
 local TICK_X, TICK_SPEED = 150, 42   -- faixa de versao nova (x inicial, pixels/s)
@@ -50,9 +49,13 @@ local HOLD = 8.0         -- pausa extra depois de uma troca manual
 local SHINE = 0.7        -- brilho que passa na capa ao chegar
 
 function S:enter()
+  self.ch_items = nil
   self.ch_t = 0          -- animacao de entrada dos canais (layout "channels")
   self.xd_recent, self.xd_feat = nil, nil   -- painel verde (Neon Grid): relê os recentes
-  self.sel = self.sel or 1
+  -- arquivos de port soltos na pasta ports (ex.: do Telegram): avisa uma vez por sessao
+  local PP = require("core.pendports")
+  PP.request(false)
+  self.sel = math.max(1,math.min(dash() and #S.items or #ITEMS,self.sel or 1))
   self.feat_i = self.feat_i or 1
   self.feat_t = 0
   self.feat_hold = 0
@@ -65,20 +68,10 @@ end
 function S:on_catalog()
   local cur = self.featured and self.featured[self.feat_i]
   local list = {}
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then
-    list = require("ui.aurora_menu").recent_ports()
-  else
-    local f = {}
-    for i, p in ipairs(Catalog.ports) do
-      if p.featured then f[#f + 1] = { p = p, i = i } end
-    end
-    table.sort(f, function(a, b)
-      local oa, ob = a.p.featured_order or math.huge, b.p.featured_order or math.huge
-      if oa ~= ob then return oa < ob end
-      return a.i < b.i
-    end)
-    for k, e in ipairs(f) do list[k] = e.p end
+  for _,entry in ipairs(require("core.force_feed").build().novos) do
+    list[#list+1]=entry.port
   end
+  self.feat_t,self.feat_hold=0,0
   self.featured = list
   -- continua no mesmo item depois de atualizar o catalogo, se ele ainda estiver em destaque
   self.feat_i = 1
@@ -109,9 +102,23 @@ function S:feat_go(dir, manual)
   self.shine = nil
 end
 
+-- Keep the scissor in screen coordinates. Each skin draws its own content.
+function S:slide(x,y,w,h,draw)
+  local list=self.featured
+  local tr=self.trans
+  if not tr or not list[tr.from] then return draw(list[self.feat_i],x,self.feat_i) end
+  local shift=math.floor(ease(math.min(1,tr.t/TRANS))*w)*tr.dir
+  G.clip(x,y,w,h)
+  draw(list[tr.from],x-shift,tr.from)
+  draw(list[self.feat_i],x+tr.dir*w-shift,self.feat_i)
+  G.unclip()
+end
+
 function S:update(dt)
   local d = dash()
   if d then d.update(S, self, dt) end
+  -- Shared client handles rate-limiting, retries, cache and network state.
+  Ranking.poll()
   local anim = App.animations()
   if anim and require("core.updnotice").pending() then self.tick = (self.tick or 0) + TICK_SPEED * dt end
   if self.trans then
@@ -139,6 +146,7 @@ function S:update(dt)
 end
 
 local function icon(kind, x, y, c)
+  if require("ui.symbols").draw(kind,x,y,c,20/24,true) then return end
   G.color(c)
   lg.setLineWidth(2)
   if kind == "store" then
@@ -149,9 +157,6 @@ local function icon(kind, x, y, c)
     lg.rectangle("line", x + 1, y + 6, 18, 10, 4, 4)
     lg.line(x + 5, y + 11, x + 9, y + 11); lg.line(x + 7, y + 9, x + 7, y + 13)
     lg.circle("fill", x + 13, y + 10, 1.2); lg.circle("fill", x + 15, y + 12, 1.2)
-  elseif kind == "themes" then
-    lg.polygon("line", x+3,y+3,x+17,y+3,x+17,y+17,x+3,y+17)
-    lg.circle("fill",x+7,y+7,2); lg.line(x+4,y+15,x+9,y+10,x+12,y+13,x+16,y+8)
   elseif kind == "cats" then
     for i = 0, 1 do for j = 0, 1 do lg.rectangle("fill", x + 2 + i * 9, y + 2 + j * 9, 7, 7, 1, 1) end end
   elseif kind == "mine" then
@@ -195,7 +200,7 @@ function S:draw()
   G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION .. "  •  " .. C.VERSION) or C.VERSION, 28, 86, T.c.faint)
 
   -- 8 itens entre a versao (y 86) e o rodape: passo de 44 px
-  local y0, step = 98, 44
+  local y0, step = 98, 43
   for i, it in ipairs(ITEMS) do
     local y = y0 + (i - 1) * step
     local on = i == self.sel
@@ -224,7 +229,7 @@ function S:draw()
   -- coluna direita: destaque + status
   local px, py, pw, ph = 340, 24, 280, 330
   G.panel(px, py, pw, ph, { bg = T.c.bg1 })
-  G.text(T.f.pix8, L("EM DESTAQUE"), px + 16, py + 14, T.c.yellow)
+  G.text_fit(T.base_font(T.f.bodyb),L("Adicionados recentes"),px+16,py+9,pw-83,T.c.yellow)
   self:draw_featured(px, py, pw, ph)
   -- status
   local sy = py + ph + 12
@@ -243,9 +248,9 @@ function S:draw()
   if require("core.updnotice").pending() then hints[#hints + 1] = { "select", L("Atualizar") } end
   -- texto maior: se dicas + rede + bateria nao couberem no rodape, ele usa o tamanho padrao
   if G.hints_width(hints, T.f.small) + 24 > self:wifi_left() then
-    T.with_base_fonts(function() G.hints(hints); self:draw_wifi() end)
+    T.with_base_fonts(function() G.hints(hints,nil,self:wifi_left()-8); self:draw_wifi() end)
   else
-    G.hints(hints)
+    G.hints(hints,nil,self:wifi_left()-8)
     self:draw_wifi()
   end
 end
@@ -293,7 +298,7 @@ function S:draw_featured(px, py, pw, ph)
   local list = self.featured or {}
   local n = #list
   if n == 0 then
-    local msg = #Catalog.ports == 0 and L("Nenhum port no catálogo ainda.") or L("Nenhum destaque no catálogo.")
+    local msg = #Catalog.ports == 0 and L("Nenhum port no catálogo ainda.") or L("Sem adições recentes")
     G.text(T.f.body, msg, px + 16, py + 140, T.c.dim, "center", pw - 32)
     return
   end
@@ -413,13 +418,13 @@ end
 
 local function battery_text()
   local b = Battery.get()
-  if not b.ok then return L("INDISPONÍVEL") end
+  if not b.ok then return "--" end
   return b.pct .. "%"
 end
 
 --- onde comeca (x) o bloco rede + bateria do rodape, com a fonte atual
 function S:wifi_left()
-  local bw = T.f.small:getWidth(battery_text()) + 28
+  local bw = T.base_font(T.f.small):getWidth(battery_text()) + 28
   return T.W - 14 - bw - 18 - 18
 end
 
@@ -430,7 +435,7 @@ function S:draw_wifi()
   local _, c, off = wifi_text()
   local bw = self:draw_battery(y)          -- bateria no canto direito
   local x = T.W - 14 - bw - 18 - 18        -- Wi-Fi logo a esquerda dela
-  wifi_icon(x, y - 1, c, off)
+  wifi_icon(x, y, c, off)
 end
 
 --- icone de bateria: contorno, carga proporcional e raio quando carregando
@@ -440,7 +445,7 @@ local function battery_icon(x, y, frac, c, charging, unknown)
   lg.rectangle("line", x + 0.5, y + 3.5, 20, 10)
   lg.rectangle("fill", x + 21, y + 6, 2, 5)
   if unknown then
-    G.text(T.f.pix8, "?", x + 6, y + 5, c)
+    lg.rectangle("fill",x+7,y+8,7,1)
     return
   end
   -- 4 segmentos (alta, media, baixa, critica)
@@ -459,7 +464,7 @@ function S:draw_battery(y, right)
   local b = Battery.get()
   local text, c, frac, charging, unknown
   if not b.ok then
-    text, c, unknown = L("INDISPONÍVEL"), T.c.faint, true
+    text, c, unknown = "--", T.c.faint, true
   else
     frac = b.pct / 100
     charging = b.charging
@@ -470,10 +475,11 @@ function S:draw_battery(y, right)
     -- bateria critica: pisca devagar (sem custo extra)
     if lv == "critical" and not charging and math.floor(App.t * 2) % 2 == 0 then c = T.c.orange end
   end
-  local tw = T.f.small:getWidth(text)
+  local font=T.base_font(T.f.small)
+  local tw = font:getWidth(text)
   local x = (right or (T.W - 14)) - tw
-  G.text(T.f.small, text, x, y + 1, c)
-  battery_icon(x - 28, y - 1, frac or 0, c, charging, unknown)
+  G.text(font, text, x, y+math.floor((16-font:getHeight())/2), c)
+  battery_icon(x - 28, y, frac or 0, c, charging, unknown)
   return tw + 28
 end
 
@@ -482,8 +488,8 @@ local function power_confirm(kind)
   App.show_dialog({
     title = off and L("Desligar o console?") or L("Reiniciar o console?"),
     kind = "warn",
-    body = (off and L("O R36SPORTSBR STORE será fechado e o console será desligado.")
-      or L("O R36SPORTSBR STORE será fechado e o console será reiniciado."))
+    body = (off and L("O R36S PORTS STORE será fechado e o console será desligado.")
+      or L("O R36S PORTS STORE será fechado e o console será reiniciado."))
       .. "\n" .. L("Jogos e arquivos abertos em outros apps não são salvos."),
     buttons = {
       { label = off and L("DESLIGAR") or L("REINICIAR"), danger = true, fn = function() App.power_request(kind) end },
@@ -508,13 +514,17 @@ local function exit_dialog()
     })
     return
   end
+  pcall(function() require("core.assistant").event("goodbye") end)
   App.show_dialog({
-    title = L("Sair do R36SPORTSBR STORE"),
+    title = L("Sair do R36S PORTS STORE"),
     kind = "info",
     list = true,
     body = L("O que você quer fazer?"),
     buttons = {
-      { label = L("Sair"), sub = L("Fechar o R36SPORTSBR STORE e voltar ao EmulationStation"), fn = App.quit },
+      { label = L("Sair"), sub = L("Fechar o R36S PORTS STORE e voltar ao EmulationStation"), fn = function()
+        pcall(function() require("core.achievements").unlock_later("goodbye") end)   -- conquista "Ate logo"
+        App.quit()
+      end },
       { label = L("Reiniciar lista"), sub = L("Use se instalou ports nesta sessão: reinicia o EmulationStation"), fn = App.request_es_restart },
       { label = L("Reiniciar console"), sub = L("Fecha o hub e reinicia o R36S"), danger = true, fn = function() power_confirm("reboot") end },
       { label = L("Desligar console"), sub = L("Fecha o hub e desliga o R36S"), danger = true, fn = function() power_confirm("poweroff") end },
@@ -542,13 +552,14 @@ end
 --- abre uma area do menu (usado tambem pelo dashboard NEON GRID)
 function S.open(id)
   if id == "store" then App.push("sections")
-  elseif id == "esthemes" or id == "theme_store" then App.push("esthemes", { from = "menu" })
   elseif id == "categories" then App.push("categories")
   elseif id == "installed" then App.push("store", { mine = true })
   elseif id == "favorites" then App.push("store", { favs = true })
   elseif id == "downloads" then App.open_downloads(false)
   elseif id == "news" then App.push("news")
   elseif id == "themes" then App.push("themes")
+  elseif id == "esthemes" then App.push("esthemes")
+  elseif id == "ranking" then App.push("ranking")
   elseif id == "update" then App.push("update")
   elseif id == "settings" then App.push("settings")
   elseif id == "about" then App.push("about")

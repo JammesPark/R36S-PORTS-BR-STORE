@@ -10,6 +10,7 @@ function M.clear()
  for _,c in pairs(cache) do if c.release then c:release() end end
  cache,order={},{}
 end
+M.reset_display=M.clear
 local palettes={
  hub_tool_sd={{.09,.24,.30},{.13,.73,.77},"sd"},
  hub_tool_sdcheck={{.17,.25,.13},{.64,.87,.23},"check"},
@@ -50,7 +51,7 @@ function M.get(p)
  rgb(lg,fg);lg.setLineWidth(1);lg.rectangle("line",11,12,158,224)
  local T=require("ui.theme");local font=T.text_font("bodyb",16)
  lg.setFont(font);lg.setColor(1,1,1,1);lg.printf(name,12,174,156,"center")
- lg.setFont(T.text_font("bodyb",10));rgb(lg,fg);lg.printf("R36S PORTS BR STORE",12,222,156,"center")
+ lg.setFont(T.text_font("bodyb",10));rgb(lg,fg);lg.printf("R36S PORTS STORE",12,222,156,"center")
  if old then lg.setCanvas(old)else lg.setCanvas()end;lg.pop()
  cache[key]=canvas;touch(key);return canvas
 end

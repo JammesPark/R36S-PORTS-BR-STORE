@@ -23,6 +23,13 @@ local WHY = {
 local seq = 0
 function S:job(op, params, cb)
   if self.busy then return end
+  params = params or {}
+  if op ~= "status" and not params.confirmed then
+    App.show_dialog({ title = L("Confirmar alteração do sistema?"), kind = "warn",
+      body = L("Operação: ") .. op .. L(". Destino: /etc/r36_config.ini e arquivos do R36 Control do firmware. Valor: ") .. tostring(params.value or params.name or "padrão"),
+      buttons = { { label = L("CONFIRMAR"), fn = function() params.confirmed = true; self:job(op, params, cb) end }, { label = L("CANCELAR") } }, sel = 2 })
+    return
+  end
   seq = seq + 1
   local name = "hub_r36_" .. seq
   local ch = love.thread.getChannel(name)

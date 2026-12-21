@@ -31,7 +31,7 @@ D.stream=function()outline(3,3,21,3,19,20,1,20);poly(9,7,15,11,8,16);line(7,23,1
 D.record=function()outline(5,2,19,2,23,7,21,17,16,22,4,22,1,17,2,7);poly(8,6,17,6,19,11,17,17,8,18,5,12)end
 D.stop=function()outline(4,3,22,3,19,21,1,21);poly(8,7,17,7,15,17,6,17)end
 D.pause=function()poly(5,3,11,3,9,21,3,21);poly(15,3,21,3,19,21,13,21)end
-local A={theme_store="themes",set_store="store",set_grid="categories",set_myports="installed",download="downloads",set_prefs="settings",set_about="about",set_exit="exit",set_tools="tools",manutencao="tools",testes_de_controles="games",set_favorites="favorites",favs="favorites",set_appearance="themes",esthemes="themes",set_clock="clock",generic="favorites",set_wifi="wifi",set_network="wifi",set_audio="audio",set_music="audio",set_storage="storage",set_sd="storage",set_update="update"}
+local A={theme_store="themes",set_store="store",set_grid="categories",set_myports="installed",download="downloads",set_prefs="settings",set_about="about",set_exit="exit",set_tools="tools",testes_de_controles="games",set_favorites="favorites",favs="favorites",esthemes="themes",set_clock="clock",set_wifi="wifi",set_network="wifi",set_audio="audio",set_storage="storage",set_sd="storage",set_update="update"}
 function M.draw(id,x,y,c,scale)
   local fn=D[A[id] or id]
   if not fn then return false end

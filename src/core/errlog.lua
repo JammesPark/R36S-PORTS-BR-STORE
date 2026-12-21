@@ -1,5 +1,5 @@
 -- =============================================================================
---  Registro de erros do R36SPORTSBR STORE
+--  Registro de erros do R36S PORTS STORE
 --  Tudo fica dentro da pasta do port: r36sportsbrstore/logs/
 --    - erro_AAAAMMDD_HHMMSS.txt : uma travada do app (erro fatal) ou de uma tarefa
 --      em segundo plano, com a mensagem, onde aconteceu (traceback), tela aberta,
@@ -19,7 +19,7 @@ M.ring = {}
 --- guarda as ultimas linhas do registro do app (chamado pelo U.log)
 function M.remember(line)
   local r = M.ring
-  r[#r + 1] = os.date("%H:%M:%S ") .. line
+  r[#r + 1] = os.date("%H:%M:%S ") .. require("lib.log_privacy").scrub(line)
   if #r > RING then table.remove(r, 1) end
 end
 
@@ -30,18 +30,7 @@ function M.dir() return C().APP_DIR .. "/logs" end
 local function shq(s) return "'" .. tostring(s or ""):gsub("'", "'\\''") .. "'" end
 
 --- tira dados sensiveis do texto
-local function scrub(s)
-  s = require("lib.log_privacy").text(s)
-  local ok, Ftp = pcall(require, "core.ftp")
-  local pass = ok and Ftp and Ftp.cfg and Ftp.cfg.pass
-  if type(pass) == "string" and #pass >= 3 then s = s:gsub(pass:gsub("%p", "%%%0"), "******") end
-  s = s:gsub("([Pp][Ss][Kk][%s=:]+)%S+", "%1******")
-  s = s:gsub("(802%-11%-wireless%-security%.psk%s+)%S+", "%1******")
-  s = s:gsub("([Ss]enha[%s=:]+)%S+", "%1******")
-  s = s:gsub("([Pp]assword[%s=:]+)%S+", "%1******")
-  s = s:gsub("(PASS )%S+", "%1******")
-  return s
-end
+local scrub = require("lib.log_privacy").scrub
 
 local function prune()
   local d = M.dir()
@@ -52,9 +41,10 @@ end
 
 local function write(path, text, append)
   os.execute("mkdir -p " .. shq(M.dir()) .. " 2>/dev/null")
+  local rc=os.execute("test -L "..shq(M.dir()).." || test -L "..shq(path));if rc==true or rc==0 then return false end
   local f = io.open(path, append and "ab" or "wb")
   if not f then return false end
-  f:write(text)
+  f:write(scrub(text))
   f:close()
   return true
 end
@@ -63,7 +53,7 @@ end
 local function header()
   local t = {}
   local okc, cfg = pcall(C)
-  t[#t + 1] = "R36SPORTSBR STORE " .. tostring(okc and cfg.VERSION or "?")
+  t[#t + 1] = "R36S PORTS STORE " .. tostring(okc and cfg.VERSION or "?")
   t[#t + 1] = "Data: " .. os.date("%Y-%m-%d %H:%M:%S")
   local okl, I18N = pcall(require, "lib.i18n")
   t[#t + 1] = "Idioma: " .. tostring(okl and I18N.lang or "?")
@@ -103,6 +93,8 @@ end
 --- problema mostrado ao usuario (sem travar): vai para o arquivo do dia
 local last_key, last_t = nil, 0
 function M.problem(title, body)
+  -- conquista "Deu ruim": o primeiro erro registrado
+  if rawget(_G, "App") and App.t then pcall(function() require("core.achievements").unlock("first_error") end) end
   pcall(function()
     local key = tostring(title) .. "|" .. tostring(body)
     -- a mesma mensagem repetida em seguida nao enche o arquivo
@@ -138,6 +130,7 @@ end
 
 --- le no maximo `max` bytes do fim de um arquivo
 local function tail_file(path, max)
+  local rc=os.execute("test -L "..shq(path));if rc==true or rc==0 then return nil end
   local f = io.open(path, "rb")
   if not f then return nil end
   local size = f:seek("end") or 0

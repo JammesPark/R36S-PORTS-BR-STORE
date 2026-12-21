@@ -27,6 +27,7 @@ function S:open()
     path = cur and cur.path
     self.fname = cur and cur.name
   end
+  if self.p.sensitive_log and path and U.exec_ok("test -L "..U.shq(path)) then path=nil end
   if not text and path then
     local f = io.open(path, "rb")
     if f then
@@ -35,7 +36,7 @@ function S:open()
       f:close()
     end
   end
-  self.raw = text
+  self.raw = self.p.sensitive_log and text and require("lib.log_privacy").scrub(text) or text
   self:layout()
 end
 
@@ -60,8 +61,6 @@ end
 function S:on_font() self:layout() end
 
 function S:draw()
-  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").textview(self) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").textview(self) end
   local sub = self.p.sub
   if self.p.files then sub = self.idx .. "/" .. #self.p.files .. "  •  " .. tostring(self.fname or "") end
   G.header(self.p.title or L("Leitor"), sub)

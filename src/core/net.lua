@@ -139,7 +139,7 @@ function N.current()
     st = N.out:pop()
   end
   if N.watch_thread:getError() then
-    print("[r36sbr] net_thread: " .. tostring(N.watch_thread:getError()))
+    print("[porthub] net_thread: " .. tostring(N.watch_thread:getError()))
     N.watch_thread = nil
     return N.get(3)
   end

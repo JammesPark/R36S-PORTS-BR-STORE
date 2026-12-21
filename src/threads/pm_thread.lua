@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE - thread do Gerenciador do PortMaster
+--  R36S PORTS STORE - thread do Gerenciador do PortMaster
 --
 --  Operacoes: check (descobre a versao estavel), install, update, verify, repair.
 --  Fluxo seguro (install/update/repair):
@@ -9,7 +9,7 @@
 --    mudar -> aplicacao (arquivo novo + rename, seguro com programas abertos) ->
 --    validacao (md5 de cada arquivo) -> limpeza so depois do sucesso.
 --  Se a aplicacao falhar, o backup e restaurado e a restauracao e conferida (md5).
---  Um diario (.r36sbr_pm/state) permite concluir a restauracao na proxima
+--  Um diario (.porthub_pm/state) permite concluir a restauracao na proxima
 --  abertura se o console desligar no meio.
 --  Nunca: executa scripts baixados, usa sudo, apaga ports/saves/configuracoes,
 --  remove runtimes (libs/*.squashfs) ou mexe fora da pasta do PortMaster.
@@ -21,8 +21,13 @@ local I18N = require("lib.i18n")
 I18N.set(job.lang or "pt-BR")
 local json = require("lib.json")
 local P = require("core.pmcore")
+local Recovery=require("core.pm_recovery")
 local OUT = love.thread.getChannel(job.out_channel)
 local IN = love.thread.getChannel(job.in_channel)
+local maintenance_allowed=job.os_confirmed or (job.os_id=="rocknix" and job.maintenance_approved==true)
+if (job.op=="update" or job.op=="repair" or job.op=="recover") and (not maintenance_allowed or not job.pm_dirs or not job.pm_dirs[1]) then
+  OUT:push({t="error",code="native_maintenance",detail=""});return
+end
 
 local function shq(s) return "'" .. tostring(s or ""):gsub("'", "'\\''") .. "'" end
 local function ok(r) return r == 0 or r == true end
@@ -37,7 +42,7 @@ end
 local function log(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring(select(i, ...)) end
-  print("[portmaster] " .. require("lib.log_privacy").text(table.concat(t, " ")))
+  print("[portmaster] " .. require("lib.log_privacy").scrub(table.concat(t, " ")))
   io.stdout:flush()
 end
 local function send(m) OUT:push(m) end
@@ -84,6 +89,7 @@ local function have(c) return sh("command -v " .. c .. " >/dev/null 2>&1") end
 local WORK = job.tmp_dir .. "/pm_job"
 local ZIP = WORK .. "/" .. P.ASSET
 local PART = ZIP .. ".part"
+local PIDF, RCF = WORK .. "/dl.pid", WORK .. "/dl.rc"
 local SRC = P.sources()
 
 -- ---------------------------------------------------------------------------
@@ -97,13 +103,11 @@ local function check_cancel()
   return cancelled
 end
 
+local maintenance_guard, maintenance_dir, maintenance_sig
 local staging -- pasta temporaria de extracao (apagada no fim)
-local Workspace=require("core.download_workspace")
-local preserve_workspace=false
 local function cleanup()
-  if preserve_workspace or Workspace.busy(WORK) then return end
   sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
-  if staging then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
+  if staging and (not maintenance_dir or maintenance_guard(maintenance_dir)) then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
 end
 local function fail(code, detail, extra)
   log("ERRO", code, detail or "")
@@ -117,47 +121,53 @@ local function cancel_done()
   cleanup()
   send({ t = "cancelled" })
 end
-local function phase(ph, label, total)
-  log("fase:",ph,label or "",total or "")
-  send({ t = "phase", phase = ph, label = label, total = total })
-end
+local function phase(ph, label, total) send({ t = "phase", phase = ph, label = label, total = total }) end
 
 local function ask(m)
   m.t = "confirm"
   send(m)
-  local deadline=love.timer.getTime()+300
-  while love.timer.getTime()<deadline do
+  while true do
     local r = IN:demand(0.5)
     if r then
       if r.t == "answer" then return r.yes and true or false end
       if r.t == "cancel" then return false end
     end
   end
-  log("confirmacao expirada; operacao cancelada")
-  return false
 end
 
 -- ---------------------------------------------------------------------------
 -- rede
 local function fetch_small(url, out, maxt)
-  if check_cancel() or preserve_workspace then return false,"cancel" end
   os.remove(out)
-  local rc=require("core.pm_download_supervisor").run({
-    fetch=job.fetch_sh,url=url,out=out,maxt=maxt or 60,logfile=WORK.."/metadata.log",
-    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log
-  })
-  if rc=="active" then preserve_workspace=true end
-  return rc==0 and (fsize(out) or 0)>0,rc
+  local rcf, pidf = out .. ".rc", out .. ".pid"
+  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(pidf) .. " "
+    .. shq(rcf) .. " " .. tostring(maxt or 30) .. " 2 >/dev/null 2>&1")
+  local rc = tonumber((read_all(rcf) or ""):match("%d+") or "1")
+  os.remove(rcf); os.remove(pidf)
+  return rc == 0 and (fsize(out) or 0) > 0, rc
 end
 
 local function fetch_big(url, out, expected)
-  local result = require("core.pm_download_supervisor").run({
-    fetch=job.fetch_sh,url=url,out=out,expected=expected,engine=job.download_engine,verify_archive=true,logfile=WORK.."/fetch.log",
-    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log,
-    progress=function(done) send({t="progress",phase="download",done=done,total=expected}) end
-  })
-  if result=="active" then preserve_workspace=true end
-  return result
+  os.remove(RCF); os.remove(PIDF)
+  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
+    .. shq(RCF) .. " 2>&1 | " .. require("lib.log_privacy").native_filter(job.fetch_sh) .. " >" .. shq(WORK .. "/fetch.log") .. " &")
+  local last = -1
+  while true do
+    love.timer.sleep(0.3)
+    local s = read_all(RCF)
+    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
+    if check_cancel() then
+      local pid = (read_all(PIDF) or ""):match("%d+")
+      if pid then sh("kill " .. pid .. " 2>/dev/null") end
+      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
+      return "cancel"
+    end
+    local done = fsize(out) or 0
+    if done ~= last then
+      send({ t = "progress", phase = "download", done = done, total = expected })
+      last = done
+    end
+  end
 end
 
 local function md5(path) return (capture("md5sum " .. shq(path) .. " 2>/dev/null"):match("^(%x+)") or ""):lower() end
@@ -175,21 +185,9 @@ end
 
 --- pasta do PortMaster: a com mais arquivos do PortMaster; pasta vazia nao conta
 local function find_pm()
-  local seen, best, bs = {}, nil, -1
-  local list = {}
-  for _, d in ipairs(job.pm_dirs or {}) do list[#list + 1] = d end
-  if job.tools then list[#list + 1] = job.tools .. "/PortMaster" end
-  for _, d in ipairs(list) do
-    if d and d ~= "" and d ~= "/PortMaster" and not seen[d] then
-      seen[d] = true
-      if isdir(d) then
-        local nonempty = trim(capture("ls -A " .. shq(d) .. " 2>/dev/null | head -n 1")) ~= ""
-        local s = score_dir(d)
-        if nonempty and s > bs then best, bs = d, s end
-      end
-    end
-  end
-  return best
+  local chosen=job.pm_dirs and job.pm_dirs[1]
+  if chosen and require("core.environment").pm_paths()[1]==chosen then return chosen end
+  return nil
 end
 
 --- onde fica o PortMaster.sh (iniciador). No ArkOS/dArkOS ele sai da pasta PortMaster.
@@ -319,12 +317,7 @@ end
 
 local function remote_size(ref)
   if ref.size then return ref.size end
-  -- This optional HEAD must never keep the manager waiting indefinitely.
-  -- If timeout is unavailable or the probe fails, download without a size hint.
-  local s
-  if not check_cancel() and have("timeout") then
-    s=tonumber(capture("timeout 35 sh " .. shq(job.fetch_sh) .. " head " .. shq(ref.url) .. " 2>/dev/null"):match("^(%d+)%s*$"))
-  end
+  local s = tonumber(capture("sh " .. shq(job.fetch_sh) .. " head " .. shq(ref.url) .. " 2>/dev/null"):match("(%d+)"))
   ref.size = s
   return s
 end
@@ -340,7 +333,7 @@ local function download(ref)
     if r == 23 then return "no_space_dl", tostring(r) end
     return "net_error", tostring(r)
   end
-  if not os.rename(PART, ZIP) then return "net_error", "rename" end
+  os.rename(PART, ZIP)
   return true
 end
 
@@ -375,7 +368,6 @@ local function validate_zip(ref)
   end
   if #method == 0 then return nil, "no_checksum" end
   if not sh("unzip -tqq " .. shq(ZIP) .. " >/dev/null 2>&1") then return nil, "bad_zip" end
-  log("integrity verified",table.concat(method,"+"),"ZIP CRC",s)
   local names, total = list_zip(ZIP)
   if #names == 0 then return nil, "bad_zip" end
   local set = {}
@@ -392,9 +384,9 @@ end
 
 local function extract(into, ver)
   phase("extract", I18N.tr("Extraindo para uma pasta temporária"))
-  staging = into
-  sh("rm -rf " .. shq(staging))
-  if not sh("mkdir -p " .. shq(staging)) then return nil, "no_write", parent(staging) end
+  if not sh("mkdir " .. shq(into)) then return nil,"pending_recovery",into end
+  staging=into
+  if maintenance_sig and not Recovery.atomic(staging.."/.mount",maintenance_sig) then return nil,"no_write",staging end
   if not sh("unzip -qq -o " .. shq(ZIP) .. " -d " .. shq(staging) .. " >" .. shq(WORK .. "/unzip.log") .. " 2>&1") then
     return nil, "extract_failed", trim((read_all(WORK .. "/unzip.log") or ""):sub(1, 200))
   end
@@ -444,8 +436,13 @@ local function snapshot(dir)
   -- a pasta do PortMaster (se estiver em ports) e a do proprio hub (temporarios) ficam de fora
   local skip = (parent(dir) == ports) and dir:match("[^/]+$") or ""
   local app = (job.app_dir and parent(job.app_dir) == ports) and job.app_dir:match("[^/]+$") or ""
+  local owned = parent(dir)==ports
+  local launcher=launcher_of(dir)
+  local launcher_name=parent(launcher)==ports and launcher:match("[^/]+$") or ""
   s.ports = trim(capture("cd " .. shq(ports) .. " 2>/dev/null && for e in * .[!.]*; do [ -e \"$e\" ] || continue; "
     .. "[ \"$e\" = " .. shq(skip) .. " ] && continue; [ \"$e\" = " .. shq(app) .. " ] && continue; "
+    .. "[ \"$e\" = " .. shq(launcher_name) .. " ] && continue; "
+    .. (owned and "[ \"$e\" = .porthub_pm ] && continue; [ \"$e\" = .porthub_pm_staging ] && continue; " or "")
     .. "ls -lAR -- \"$e\"; done 2>/dev/null | md5sum"))
   -- runtimes: nome, tamanho e data de cada libs/*.squashfs (e .md5)
   -- (sem as permissoes: o ajuste oficial chmod -R 777 nao muda o conteudo)
@@ -463,15 +460,9 @@ end
 
 -- ---------------------------------------------------------------------------
 -- diario + backup + aplicacao (scripts sh simples, sem nada baixado)
-local function J(dir)
-  local base = parent(dir)
-  local current = base .. "/.r36sbr_pm"
-  local legacy = base .. "/.porthub_pm"
-  if not exists(current .. "/state") and exists(legacy .. "/state") then return legacy end
-  return current
-end
+local function J(dir) return parent(dir) .. "/.porthub_pm" end
 
-local function jwrite(jd, name, s) return write_all(jd .. "/" .. name, s) end
+local function jwrite(jd, name, s) return Recovery.atomic(jd .. "/" .. name,s) end
 
 --- plano: { {kind="B"|"N", src, dst, bk} }
 local function write_plan(jd, plan)
@@ -511,18 +502,22 @@ exit 0
 local SCRIPT_ROLLBACK = P.ROLLBACK_SH
 
 local function run_script(jd, body, name, total, ph)
-  if not write_all(jd .. "/" .. name .. ".sh",body) then return 23 end
+  write_all(jd .. "/" .. name .. ".sh", body)
   os.remove(jd .. "/progress"); os.remove(jd .. "/rc")
-  log("script transacional iniciado:",name)
-  send({t="script_progress",path=jd.."/progress",phase=ph,total=total})
-  -- Dedicated worker waits for the actual shell exit. Do not roll back
-  -- while a transaction is still writing.
-  local status,kind,code=os.execute("sh "..shq(jd.."/"..name..".sh").." "..shq(jd).." >"..shq(jd.."/"..name..".log").." 2>&1")
-  send({t="script_progress"})
-  local rc=ok(status) and 0 or (tonumber(code) or tonumber(status) or 23)
-  log("script transacional terminou:",name,rc,kind or "")
-  if rc==0 then send({t="progress",phase=ph,done=total,total=total}) end
-  return rc
+  sh("( sh " .. shq(jd .. "/" .. name .. ".sh") .. " " .. shq(jd) .. " >" .. shq(jd .. "/" .. name .. ".log")
+    .. " 2>&1; echo $? > " .. shq(jd .. "/rc") .. " ) &")
+  local last = -1
+  while true do
+    love.timer.sleep(0.15)
+    local rc = read_all(jd .. "/rc")
+    if rc and rc:match("%d+") then
+      send({ t = "progress", phase = ph, done = total, total = total })
+      return tonumber(rc:match("%d+"))
+    end
+    local n = tonumber((read_all(jd .. "/progress") or ""):match("%d+") or "")
+    if n and n ~= last then send({ t = "progress", phase = ph, done = n, total = total }); last = n end
+    check_cancel()
+  end
 end
 
 --- desfaz e CONFERE: so diz "restaurado" se o md5 de cada arquivo voltou
@@ -548,23 +543,47 @@ end
 --- aplica um plano com backup; devolve true ou (false, codigo, recuperado?)
 local function apply_plan(dir, plan, op, from, to)
   local jd = J(dir)
+  if not maintenance_guard(dir) then return false,"unsupported_os" end
+  -- The imported manager must never overwrite user content or follow links.
+  local launcher=launcher_of(dir)
+  for _,e in ipairs(plan) do
+    local rel=e.dst:sub(#dir+2)
+    if e.dst~=launcher and (e.dst:sub(1,#dir+1)~=dir.."/" or rel:match("^libs/") or rel:match("^config/") or rel:match("^themes/") or rel:match("^autoinstall/") or rel:match("^saves/")) then return false,"unsafe_zip" end
+    local E=require("core.environment")
+    local base=e.dst:sub(1,#dir+1)==dir.."/" and dir or parent(dir)
+    local target_mount,base_mount=E.mount_for(e.dst),E.mount_for(base)
+    if not target_mount or not base_mount or target_mount.dev~=base_mount.dev or target_mount.path~=base_mount.path or target_mount.root~=base_mount.root then return false,"unsafe_zip" end
+    local q=e.dst
+    while q~=dir and q~=parent(dir) do
+      if sh("test -L "..shq(q)) then return false,"unsafe_zip" end
+      q=parent(q)
+      if not q or q=="" then return false,"unsafe_zip" end
+    end
+  end
+  if sh("test -L "..shq(jd)) then return false,"unsafe_zip" end
   local st = trim(read_all(jd .. "/state") or "")
-  if st == "applying" or st == "backup" or st == "rollback_failed" then return false, "pending_recovery" end
+  if st == "applying" or st == "backup" or st == "validating" or st == "rollback_failed" then return false, "pending_recovery" end
   sh("rm -rf " .. shq(jd))
   if not sh("mkdir -p " .. shq(jd .. "/backup")) then return false, "no_write", parent(dir) end
   local nb = 0
-  for _, e in ipairs(plan) do
-    if e.kind == "B" then
-      nb = nb + 1
-      e.bk = jd .. "/backup/" .. tostring(nb)
-    end
+  local rows={}
+  for i,e in ipairs(plan) do
+    local rel=e.dst==launcher and "@launcher" or e.dst:sub(#dir+2)
+    if Recovery.pm_destination(dir,launcher,rel)~=e.dst then return false,"unsafe_zip" end
+    local old=e.kind=="B" and Recovery.hash(e.dst) or false
+    local new=Recovery.hash(e.src)
+    if not new or (e.kind=="B" and not old) then return false,"backup_failed" end
+    rows[i]={rel=rel,old=old,new=new}
+    if e.kind=="B" then nb=nb+1;e.bk=jd.."/backup/"..i end
   end
-  write_plan(jd, plan)
+  if not Recovery.prepare(jd.."/transaction.json",maintenance_sig,rows) or not write_plan(jd,plan) then return false,"backup_failed" end
   jwrite(jd, "info", string.format("op=%s\nfrom=%s\nto=%s\ndir=%s\ntime=%d\n", op, from or "", to or "", dir, os.time()))
   -- 1) backup
-  jwrite(jd, "state", "backup\n")
+  if not jwrite(jd, "state", "backup\n") then return false,"backup_failed" end
   phase("backup", I18N.tr("Fazendo backup dos arquivos que vão mudar"), nb)
-  if run_script(jd, SCRIPT_BACKUP, "backup", nb, "backup") ~= 0 then
+  local backup_rc=run_script(jd, SCRIPT_BACKUP, "backup", nb, "backup")
+  if not maintenance_guard(dir) then return false,"pending_recovery" end
+  if backup_rc ~= 0 then
     sh("rm -rf " .. shq(jd))
     return false, "backup_failed"
   end
@@ -577,10 +596,11 @@ local function apply_plan(dir, plan, op, from, to)
       lines[#lines + 1] = h .. "  " .. e.dst
     end
   end
-  jwrite(jd, "backup.md5", table.concat(lines, "\n") .. "\n")
+  if not jwrite(jd, "backup.md5", table.concat(lines, "\n") .. "\n") then return false,"backup_failed" end
   -- 2) aplicacao (a partir daqui nao da para cancelar)
+  if not maintenance_guard(dir) then return false,"pending_recovery" end
   no_cancel = true
-  jwrite(jd, "state", "applying\n")
+  if not jwrite(jd, "state", "applying\n") then return false,"backup_failed" end
   phase("apply", I18N.tr("Aplicando os arquivos oficiais"), #plan)
   if job.test_fail == "apply" then
     -- teste do desenvolvedor: simula falha no meio da aplicacao
@@ -601,8 +621,9 @@ local function apply_plan(dir, plan, op, from, to)
     return false, "interrupted_test"
   end
   local rc = run_script(jd, SCRIPT_APPLY, "apply", #plan, "apply")
+  if not maintenance_guard(dir) then return false,"pending_recovery" end
   if rc ~= 0 then return false, "apply_failed", rollback(jd) end
-  jwrite(jd, "state", "validating\n")
+  if not jwrite(jd, "state", "validating\n") then return false,"pending_recovery" end
   return true, jd
 end
 
@@ -610,7 +631,14 @@ end
 local function fix_perms(dir, launcher)
   local t = fs_type(dir)
   if not posix_fs(t) then return "skip" end
-  local okp = sh("chmod -R 777 " .. shq(dir) .. " 2>/dev/null")
+  local okp=true
+  if job.op=="install" then okp=sh("chmod -R 777 " .. shq(dir) .. " 2>/dev/null")
+  else
+    for _,n in ipairs(P.executables(job.arch)) do
+      local path=dir.."/"..n
+      if isfile(path) and not sh("test -L "..shq(path)) then okp=sh("chmod a+x "..shq(path)) and okp end
+    end
+  end
   if launcher and isfile(launcher) then okp = sh("chmod 777 " .. shq(launcher) .. " 2>/dev/null") and okp end
   return okp and "ok" or "failed"
 end
@@ -684,7 +712,9 @@ local function op_install()
   phase("check", I18N.tr("Verificando o console"))
   local miss = tools_needed()
   if miss then return fail("missing_tool", miss) end
-  if not job.tools then return fail("unsupported_os") end
+  local E=require("core.environment")
+  if not job.tools or job.os_family~="arkos" or not job.os_confirmed or not E.pm_write_path(job.tools) then return fail("unsupported_os") end
+  if (os.getenv("PORTSSTORE_OFFICIAL_PM_DIR") or "")~="" or E.pm_paths()[1] then return fail("already_installed",E.pm_paths()[1] or "caminho do launcher") end
   if job.arch ~= "aarch64" and job.arch ~= "armhf" then return fail("arch", tostring(job.arch)) end
   local found = find_pm()
   if found then return fail("already_installed", found) end
@@ -703,19 +733,22 @@ local function op_install()
   end
   local v, c2, d2 = download_validate(st)
   if not v then if c2 == "cancel" then return cancel_done() end return fail(c2, d2) end
+  if not E.pm_write_path(job.tools) or E.pm_paths()[1] then return fail("unsupported_os") end
   local okk, sp = space_ok(job.tools, v.total + job.margin)
   if not okk then return fail("no_space", sp) end
-  local ref, n, edet = extract(job.tools .. "/.r36sbr_pm_staging", st.version)
+  local ref, n, edet = extract(job.tools .. "/.porthub_pm_staging", st.version)
   if not ref then return fail(n, edet) end
   if check_cancel() then return cancel_done() end
   -- aplicacao: move a pasta pronta (rename na mesma particao) e o iniciador
   no_cancel = true
   phase("apply", I18N.tr("Instalando o PortMaster"), 2)
   if exists(dest) then return fail("already_installed", dest) end
-  local jd = job.tools .. "/.r36sbr_pm"
+  local jd = job.tools .. "/.porthub_pm"
+  local previous=trim(read_all(jd.."/state") or "")
+  if sh("test -L "..shq(jd)) or (Recovery.exists(jd) and previous~="done" and previous~="rolledback") then return fail("pending_recovery") end
   sh("rm -rf " .. shq(jd)); sh("mkdir -p " .. shq(jd .. "/backup"))
   jwrite(jd, "info", string.format("op=install\nto=%s\ndir=%s\ntime=%d\n", st.version, dest, os.time()))
-  jwrite(jd, "state", "installing\n")
+  if not jwrite(jd, "state", "installing\n") then return fail("backup_failed") end
   local launcher = job.tools .. "/PortMaster.sh"
   local had_launcher = isfile(launcher)
   if had_launcher then
@@ -758,11 +791,62 @@ local function op_install()
     perms = perm, method = v.method, src = st.src, url = st.url, others = d.others })
 end
 
+maintenance_guard=function(dir)
+  local E=require("core.environment")
+  if not maintenance_allowed then log("manutencao bloqueada: firmware");return false end
+  if E.pm_paths()[1]~=dir then log("manutencao bloqueada: destino mudou");return false end
+  if not E.pm_write_path(dir) then log("manutencao bloqueada: montagem PortMaster");return false end
+  if not E.pm_write_path(parent(dir)) then log("manutencao bloqueada: montagem backup");return false end
+  local m=E.mount_for(dir)
+  local p=E.mount_for(parent(dir))
+  if not m or not p then return false end
+  -- Backups use copies, not cross-device renames. Allow independently
+  -- confirmed mounts for an existing PortMaster and its sibling launcher.
+  local sig=table.concat({dir,m.dev,m.path,m.root,m.fs,m.source},"|")
+  if m.dev~=p.dev or m.path~=p.path or m.root~=p.root then
+    sig=sig.."|parent|"..table.concat({p.dev,p.path,p.root,p.fs,p.source},"|")
+  end
+  if maintenance_sig and sig~=maintenance_sig then return false end
+  maintenance_sig=sig
+  maintenance_dir=dir
+  return true
+end
+local function op_recover()
+  local dir=find_pm()
+  if not dir or not maintenance_guard(dir) then return fail("unsupported_os") end
+  local jd=J(dir)
+  local state=trim(read_all(jd.."/state") or "")
+  local stage=parent(dir).."/.porthub_pm_staging"
+  local pending=state=="backup" or state=="applying" or state=="validating" or state=="rollback_failed"
+  if state=="installing" then return fail("pending_recovery") end
+  if not pending and not Recovery.exists(stage) then return send({t="done",op="recover",nothing=true}) end
+  if not pending and (sh("test -L "..shq(stage)) or read_all(stage.."/.mount")~=maintenance_sig) then return fail("pending_recovery") end
+  if not ask({kind="recover",dest=dir}) then return cancel_done() end
+  no_cancel=true
+  phase("apply",I18N.tr("Recuperação após operação interrompida"))
+  local launcher=launcher_of(dir)
+  local ok=not pending or Recovery.restore({root=parent(dir),journal=jd,signature=maintenance_sig,
+    guard=function()return maintenance_guard(dir) end,
+    path_guard=function(p)
+      local E=require("core.environment")
+      local base=p:sub(1,#dir+1)==dir.."/" and dir or parent(dir)
+      local a,b=E.mount_for(p),E.mount_for(base)
+      return a and b and a.dev==b.dev and a.path==b.path and a.root==b.root
+    end,
+    destination=function(rel)return Recovery.pm_destination(dir,launcher,rel) end,
+    backup=function(i)return jd.."/backup/"..i end})
+  if not ok or not maintenance_guard(dir) then return fail("pending_recovery","",{recovered=false}) end
+  if pending and not jwrite(jd,"state","rolledback\n") then return fail("pending_recovery","",{recovered=false}) end
+  if not sh("test -L "..shq(stage)) and maintenance_guard(dir) then sh("rm -rf "..shq(stage)) end
+  cleanup()
+  send({t="done",op="recover",recovered=true})
+end
 local function op_update()
   phase("check", I18N.tr("Verificando a instalação atual"))
   local miss = tools_needed()
   if miss then return fail("missing_tool", miss) end
   local dir = find_pm()
+  if not maintenance_allowed or (dir and not maintenance_guard(dir)) then return fail("unsupported_os") end
   if not dir then return fail("not_installed") end
   local ins = inspect(dir)
   if not ins.readable then return fail("no_read", dir) end
@@ -785,9 +869,12 @@ local function op_update()
   end
   local v, c2, d2 = download_validate(st)
   if not v then if c2 == "cancel" then return cancel_done() end return fail(c2, d2) end
+  if not maintenance_guard(dir) then return fail("unsupported_os") end
   local okk, sp = space_ok(parent(dir), v.total * 2 + job.margin)
   if not okk then return fail("no_space", sp) end
-  local ref, n, edet = extract(parent(dir) .. "/.r36sbr_pm_staging", st.version)
+  local destok,destspace=space_ok(dir,v.total+job.margin)
+  if not destok then return fail("no_space",destspace) end
+  local ref, n, edet = extract(parent(dir) .. "/.porthub_pm_staging", st.version)
   if not ref then return fail(n, edet) end
   if check_cancel() then return cancel_done() end
   -- plano: so os arquivos do pacote (config/, themes/, libs/*.squashfs nao estao nele)
@@ -802,6 +889,7 @@ local function op_update()
     if kind == "B" then nb = nb + 1 else nn = nn + 1 end
     plan[#plan + 1] = { kind = kind, src = staging .. "/" .. f, dst = dst }
   end
+  if not maintenance_guard(dir) then return fail("unsupported_os") end
   local before = snapshot(dir)
   local okp, pcode, recovered = apply_plan(dir, plan, "update", ins.version, st.version)
   if not okp then
@@ -809,6 +897,7 @@ local function op_update()
     return fail(pcode, "", { recovered = recovered })
   end
   local jd = pcode
+  if not maintenance_guard(dir) then return fail("pending_recovery") end
   local perm = fix_perms(dir, launcher)
   local gcd = restore_gcd(dir)
   phase("validate", I18N.tr("Conferindo a atualização"))
@@ -817,6 +906,7 @@ local function op_update()
     if not (f == "PortMaster/gamecontrollerdb.txt" and gcd) then map[target_of(dir, launcher, f)] = h end
   end
   local m1, c1 = md5_check(map)
+  if not maintenance_guard(dir) then return fail("pending_recovery") end
   local after = snapshot(dir)
   local diff = snapshot_diff(before, after)
   if #m1 > 0 or #c1 > 0 or #diff > 0 or perm == "failed" then
@@ -827,7 +917,7 @@ local function op_update()
     end
     return fail("validate_failed", tostring(#m1 + #c1), { recovered = rec, preserved_changed = diff })
   end
-  jwrite(jd, "state", "done\n")
+  if not jwrite(jd, "state", "done\n") then return fail("pending_recovery") end
   save_manifest(st.version, dir, launcher, ref)
   cleanup()
   sh("sync")
@@ -919,6 +1009,7 @@ local function op_repair()
   local miss = tools_needed()
   if miss then return fail("missing_tool", miss) end
   local dir = find_pm()
+  if not maintenance_allowed or (dir and not maintenance_guard(dir)) then return fail("unsupported_os") end
   if not dir then return fail("not_installed") end
   local ins = inspect(dir)
   if not ins.readable then return fail("no_read", dir) end
@@ -935,7 +1026,12 @@ local function op_repair()
   end
   local v, c2, d2 = download_validate(r)
   if not v then if c2 == "cancel" then return cancel_done() end return fail(c2, d2) end
-  local ref, n, edet = extract(parent(dir) .. "/.r36sbr_pm_staging", ins.version)
+  if not maintenance_guard(dir) then return fail("unsupported_os") end
+  local okk,sp=space_ok(parent(dir),v.total*2+job.margin)
+  if not okk then return fail("no_space",sp) end
+  local destok,destspace=space_ok(dir,v.total+job.margin)
+  if not destok then return fail("no_space",destspace) end
+  local ref, n, edet = extract(parent(dir) .. "/.porthub_pm_staging", ins.version)
   if not ref then return fail(n, edet) end
   phase("validate", I18N.tr("Comparando cada arquivo com o pacote oficial (md5)"))
   local m, c = compare(dir, ins.launcher, ref)
@@ -961,6 +1057,8 @@ local function op_repair()
   if not ask({ kind = "repair", version = ins.version, missing = #m, changed = #c, perms = need_perm, items = names }) then
     return cancel_done()
   end
+  if not maintenance_guard(dir) then return fail("unsupported_os") end
+  local before=snapshot(dir)
   local jd
   if #plan > 0 then
     local okp, pcode, recovered = apply_plan(dir, plan, "repair", ins.version, ins.version)
@@ -970,16 +1068,19 @@ local function op_repair()
     end
     jd = pcode
   end
+  if not maintenance_guard(dir) then return fail("pending_recovery") end
   local perm = fix_perms(dir, ins.launcher)
   phase("validate", I18N.tr("Conferindo o reparo"))
   local m2, c2b = compare(dir, ins.launcher, ref)
   -- arquivos que o usuario escolheu manter alterados nao existem aqui: tudo que estava no plano precisa conferir
+  if not maintenance_guard(dir) then return fail("pending_recovery") end
   local bad = #m2 + #c2b
-  if bad > 0 or perm == "failed" then
+  local diff=snapshot_diff(before,snapshot(dir))
+  if bad > 0 or perm == "failed" or #diff>0 then
     local rec = jd and rollback(jd) or nil
     return fail("validate_failed", tostring(bad), { recovered = rec })
   end
-  if jd then jwrite(jd, "state", "done\n") end
+  if jd and not jwrite(jd, "state", "done\n") then return fail("pending_recovery") end
   save_manifest(ins.version, dir, ins.launcher, ref)
   cleanup()
   sh("sync")
@@ -987,8 +1088,7 @@ local function op_repair()
     backup = jd and (jd .. "/backup") or nil, method = v.method, url = r.url, items = names })
 end
 
-local OPS = { check = op_check, install = op_install, update = op_update, verify = op_verify, repair = op_repair }
-if Workspace.busy(WORK) then return fail("no_write",WORK) end
+local OPS = { check = op_check, install = op_install, verify = op_verify, update=op_update, repair=op_repair, recover=op_recover }
 local okrun, err = pcall(OPS[job.op] or function() fail("internal", "op") end)
 if not okrun then
   log("erro interno:", err)

@@ -259,6 +259,8 @@ class State:
                         self.nav.append(('K', code))
                         self.last_key = '%s (0x%x) apertado' % (b.label, code)
                     b.press(now)
+                    if code in START_ANY + SELECT_ANY and self.held((START_ANY, SELECT_ANY), 0, now):
+                        self.chord_seen = True
                 else:
                     b.release(now)
         elif typ == EV_ABS:
@@ -428,8 +430,10 @@ def pump(state, devs, timeout):
     for fd in r:
         try:
             data = os.read(fd, SZ * 64)
-        except OSError:
+        except BlockingIOError:
             continue
+        if not data:
+            raise OSError("input closed")
         for i in range(0, len(data) - SZ + 1, SZ):
             _, _, typ, code, val = struct.unpack(FMT, data[i:i + SZ])
             state.handle(typ, code, val, now)
@@ -456,12 +460,26 @@ def logic_step(state, now):
     both = state.held((START_ANY, SELECT_ANY), 0.3, now) and not state.combo_latch
     back = both or (state.held((L1, R1), 1.0, now) and not state.combo_latch)
 
+    # Defer START confirmation until release. The chord must not choose Exit.
+    if state.screen == 'menu':
+        if any(k in [('K', c) for c in START_ANY] for k in nav):
+            state.pending_start = True
+        nav = [k for k in nav if k not in [('K', c) for c in START_ANY]]
+        if both_down or getattr(state, "chord_seen", False) or state.held((SELECT_ANY,), 0, now):
+            state.pending_start = False
+        elif getattr(state, 'pending_start', False) and not state.held((START_ANY,), 0, now):
+            state.pending_start = False
+            nav.append(('K', START))
+    else:
+        state.pending_start = False
+
+    state.chord_seen = False
     if state.screen == 'splash':
         if nav or now - state.t_screen > 20:
             go(state, 'menu', now)
     elif state.screen == 'menu':
-        if both:
-            return True
+        if both_down:
+            return False
         sticks = state.sticks()
         if sticks:
             y = sticks[0][1].norm(sticks[0][1].val)
@@ -1078,7 +1096,7 @@ def draw_menu(c, state, devs, now):
         card(c, 100, y, 440, 58, 14, fill, GREEN if sel else GREY, 2 if sel else 1)
         c.ftext(label, 320, y + 29, WHITE if sel else DIM, 'item', fill, 'c')
     draw_hint(c, '{DPAD} ou {STICK} navegar      {A} ou {START} confirmar', 320, 372)
-    draw_hint(c, '{START}+{SELECT} sair', 320, 402)
+    draw_hint(c, 'Selecione Sair para voltar à loja', 320, 402)
     c.ftext('Controles detectados: %d     Último botão: %s' % (len(devs), state.last_key[:34]),
             320, 438, MUTED, 'hint', BG, 'c')
     c.ftext('Desenvolvido por LagdoLira', 320, 462, ORANGE, 'hint', BG, 'c')
@@ -1407,17 +1425,23 @@ def draw(c, state, devs, now):
 
 def setup_pygame():
     import pygame
+    progress("pygame")
     pygame.display.init()
+    if pygame.display.get_driver().lower() != os.environ["SDL_VIDEODRIVER"]:
+        raise RuntimeError("driver")
     pygame.mouse.set_visible(False)
     try:
         screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
     except pygame.error:
         screen = pygame.display.set_mode((640, 480))
+    progress("janela")
     sw, sh = screen.get_size()
     soft = Soft(640, 480, 'rgb')
 
     def present():
-        pygame.event.pump()
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                raise InterruptedError()
         img = pygame.image.frombuffer(soft.buf, (640, 480), 'RGB')
         if (sw, sh) == (640, 480):
             screen.blit(img, (0, 0))
@@ -1427,118 +1451,102 @@ def setup_pygame():
             sc = pygame.transform.smoothscale(img, (int(640 * k), int(480 * k)))
             screen.blit(sc, ((sw - sc.get_width()) // 2, (sh - sc.get_height()) // 2))
         pygame.display.flip()
+        # Compositors may not give focus before the first buffer is committed.
+        return pygame.display.get_active() and (pygame.display.get_driver().lower() == 'kmsdrm'
+                                                 or pygame.key.get_focused())
 
     return soft, present, pygame.quit
 
 
-def setup_fb():
-    fd = os.open('/dev/fb0', os.O_RDWR)
-    buf = bytearray(160)
-    fcntl.ioctl(fd, 0x4600, buf)  # FBIOGET_VSCREENINFO
-    xres, yres, _, _, _, _, bpp = struct.unpack('7I', bytes(buf[:28]))
-    red_off = struct.unpack('I', bytes(buf[32:36]))[0]
-    if xres < 640 or yres < 480:
-        os.close(fd)
-        raise RuntimeError('framebuffer %dx%d menor que 640x480' % (xres, yres))
-    fmt = {32: 'rgba' if red_off == 0 else 'bgra', 16: 'rgb565', 24: 'rgb'}.get(bpp)
-    if not fmt:
-        os.close(fd)
-        raise RuntimeError('framebuffer com %d bpp nao suportado' % bpp)
-    try:
-        stride = int(open('/sys/class/graphics/fb0/stride').read())
-    except (OSError, ValueError):
-        stride = xres * bpp // 8
-    soft = Soft(640, 480, fmt)
-    ox, oy = (xres - 640) // 2, (yres - 480) // 2
-    row = 640 * soft.bpp
-    try:
-        tty = os.open('/dev/tty1', os.O_RDWR)
-        fcntl.ioctl(tty, 0x4B3A, 1)  # KD_GRAPHICS
-    except OSError:
-        tty = None
-    if (ox, oy) != (0, 0):
-        os.pwrite(fd, bytes(stride * yres), 0)
+def progress(stage):
+    os.write(3, (stage + '\n').encode('ascii'))
 
-    def present():
-        if stride == row and ox == 0:
-            os.pwrite(fd, soft.buf, oy * stride)
-        else:
-            for y in range(480):
-                os.pwrite(fd, soft.buf[y * row:(y + 1) * row], (oy + y) * stride + ox * soft.bpp)
 
-    def close():
-        if tty is not None:
-            try:
-                fcntl.ioctl(tty, 0x4B3A, 0)
-                os.close(tty)
-            except OSError:
-                pass
-        os.close(fd)
-
-    return soft, present, close
+def driver(env):
+    # Never bypass a compositor, even when its socket is missing.
+    if (env.get('WAYLAND_DISPLAY') or env.get('SWAYSOCK') or
+            env.get('XDG_SESSION_TYPE') == 'wayland'):
+        import stat
+        path = env.get('WAYLAND_DISPLAY', 'wayland-0')
+        if not os.path.isabs(path):
+            if not env.get('XDG_RUNTIME_DIR'):
+                return
+            path = os.path.join(env['XDG_RUNTIME_DIR'], path)
+        try:
+            if stat.S_ISSOCK(os.stat(path).st_mode) and os.access(path, os.W_OK):
+                return 'wayland'
+        except OSError:
+            pass
+        return
+    if env.get('DISPLAY'):
+        return 'x11'
+    if env.get('XDG_SESSION_TYPE') == 'x11':
+        return
+    if any(os.access(f, os.R_OK | os.W_OK) for f in glob.glob('/dev/dri/card[0-9]*')):
+        return 'kmsdrm'
 
 
 def run_gui(state, devs, soft, present, close):
+    last = None
     try:
         while True:
             now = pump(state, devs, 0.04)
-            if logic_step(state, now):
-                break
+            if state.held((BTN_B,), 3, now) or logic_step(state, now):
+                if state.report_saved:
+                    progress("relatorio")
+                return 0
             draw(soft, state, devs, now)
-            present()
+            if not present():
+                continue
+            tick = time.monotonic()
+            if last is None:
+                progress('frame')
+                progress('pronto')
+                last = tick
+            elif tick - last >= 1:
+                progress('pulso')
+                last = tick
     finally:
         close()
 
 
-# ------------------------------------------------------------ fallback texto
-def run_text(state, devs):
-    try:
-        out = open('/dev/tty1', 'w')
-    except OSError:
-        out = sys.stdout
-    while True:
-        now = pump(state, devs, 0.15)
-        if logic_step(state, now):
-            break
-        out.write('\033[H\033[2J')
-        out.write('R36S Analog Tester (modo texto) - por LagdoLira\r\n\r\n')
-        if state.screen == 'splash':
-            out.write('Teste de analógicos e botões do R36S.\r\nPressione qualquer botão...\r\n')
-        elif state.screen == 'menu':
-            for i, m in enumerate(MENU_ITEMS):
-                out.write('%s %s\r\n' % ('>' if i == state.menu_idx else ' ', m))
-        else:
-            ls = state.axis_lines() if state.screen == 'analog' else state.button_lines(now)
-            for n, s, e in ls:
-                out.write('%-16s %-18s %s\r\n' % (n, s, e))
-            out.write('\r\nSTART+SELECT = voltar ao menu\r\n')
-        out.flush()
-
-
 def main():
+    progress('python')
+    video = driver(os.environ)
+    if not video:
+        progress('sem_video')
+        return 69
+    progress(video)
+    os.environ['SDL_VIDEODRIVER'] = video
     devs = open_devices()
-    if not devs:
-        msg = 'Nenhum controle encontrado em /dev/input (verifique permissoes).'
+    try:
+        if not any(d['keys'].intersection({SOUTH, EAST, *START_ANY}) for d in devs):
+            progress('sem_input')
+            return 66
+        for d in devs:
+            fcntl.ioctl(d['fd'], ioc_read(0x18, 96), bytearray(96))
+        progress('input')
+        state = State(devs)
         try:
-            open('/dev/tty1', 'w').write(msg + '\n')
-        except OSError:
-            print(msg)
-        time.sleep(5)
-        return
-    state = State(devs)
-    want = os.environ.get('BACKEND', 'auto')
-    order = {'pygame': ['pygame'], 'fb': ['fb'], 'text': []}.get(want, ['pygame', 'fb'])
-    for name in order:
-        try:
-            soft, present, close = (setup_pygame if name == 'pygame' else setup_fb)()
-        except Exception as e:  # backend indisponivel -> tenta o proximo
-            sys.stderr.write('backend %s falhou: %r\n' % (name, e))
-            continue
-        sys.stderr.write('usando backend %s\n' % name)
-        run_gui(state, devs, soft, present, close)
-        return
-    run_text(state, devs)
+            renderer = setup_pygame()
+        except ImportError as exc:
+            progress("pygame_ausente" if getattr(exc,"name",None)=="pygame" else "pygame_dependencia")
+            return 68
+        except Exception:
+            return 69
+        return run_gui(state, devs, *renderer)
+    except InterruptedError:
+        return 125
+    except OSError:
+        return 66
+    except Exception:
+        progress('erro')
+        return 70
+    finally:
+        for d in devs:
+            os.close(d['fd'])
+        progress('saida')
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

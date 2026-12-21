@@ -11,6 +11,10 @@ local R = require("core.r36ctl")
 
 local r = { t = "done", op = job.op }
 local ok, err = pcall(function()
+  if job.op ~= "status" then
+    local valid, why = R.validate_target(job)
+    if not valid then r.ok, r.why = false, why; return end
+  end
   if job.op == "led" then r.ok, r.why = R.apply_led(job.name)
   elseif job.op == "gamma" then r.ok, r.why = R.set_gamma(job.value)
   elseif job.op == "path" then r.ok, r.why = R.set_path(job.value)

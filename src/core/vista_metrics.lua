@@ -66,8 +66,11 @@ function M.get(id,now)
  elseif id=="temp" then sample(id,10,now,M.temperature)
  elseif id=="storage" then
   sample(id,30,now,function()
-   local P=require("core.portstorage");local out={}
-   for _,card in ipairs({"sd1","sd2"})do local x=P.get_cached(card);if x and x.available and type(x.free)=="number" then out[card]=x.free end end
+   local P=require("core.sysinfo");local out={}
+   for _,x in ipairs(P.collect_storage().storage or {}) do
+    local card=tostring(x.label):lower()
+    if (card=="sd1" or card=="sd2") and x.ok and type(x.free)=="number" then out[card]=x.free end
+   end
    return out
   end)
  elseif id=="network" then sample(id,5,now,function()

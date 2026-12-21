@@ -17,7 +17,7 @@ local function shq(s) return "'" .. tostring(s or ""):gsub("'", "'\\''") .. "'" 
 local function sh(cmd) local r = os.execute(cmd); return r == 0 or r == true end
 local now = love.timer.getTime
 
-local FILE = job.dir .. "/.r36sbr_speedtest.tmp"
+local FILE = job.dir .. "/.porthub_speedtest.tmp"
 local MB = job.mb
 local res = { mb = MB }
 

@@ -9,13 +9,13 @@ local function line(c,w,...)col(c);lg.setLineWidth(w);lg.line(...)end
 local function poly(c,...)col(c);lg.polygon("fill",...)end
 local white="#FFF8F0"
 local specs={
- store={"#E95420","bag"},library={"#786473","pad"},games={"#786473","pad"},cats={"#6C6576","tiles"},categories={"#6C6576","tiles"},
- mine={"#537E63","check"},installed={"#537E63","check"},storage={"#537E63","disk"},downloads={"#368BAA","down"},download={"#368BAA","down"},
+ store={"#E95420","bag"},games={"#786473","pad"},cats={"#6C6576","tiles"},categories={"#6C6576","tiles"},
+ mine={"#537E63","check"},installed={"#537E63","check"},downloads={"#368BAA","down"},download={"#368BAA","down"},
  settings={"#777178","gear"},about={"#377DAA","info"},exit={"#B64339","power"},pm={"#3D8490","sail"},tools={"#AD8249","wrench"},
- themes={"#8D5AA5","shirt"},theme={"#8D5AA5","shirt"},esthemes={"#8D5AA5","shirt"},star={"#BA8B39","star"},ranking={"#C88A3F","trophy"},news={"#A35D68","news"},
+ themes={"#C15B34","display"},theme={"#8D5AA5","shirt"},esthemes={"#C15B34","display"},star={"#BA8B39","star"},ranking={"#C88A3F","trophy"},news={"#A35D68","news"},
  folder={"#AE846D","folder"},files={"#AE846D","folder"},search={"#787078","search"},network={"#677B8C","wifi"},wifi={"#677B8C","wifi"},
- audio={"#7C647C","audio"},battery={"#537E63","battery"},clock={"#827183","clock"},appearance={"#8D5AA5","shirt"},language={"#377DAA","info"},update={"#368BAA","down"},
- console={"#786473","pad"},system={"#777178","gear"},controls={"#786473","pad"},apps={"#514052","dots"}
+ audio={"#7C647C","audio"},battery={"#537E63","battery"},clock={"#827183","clock"},appearance={"#8D5AA5","shirt"},
+ system={"#777178","gear"},controls={"#786473","pad"},apps={"#514052","dots"}
 }
 local function glyph(k)
  if k=="bag"then rect(6,10,20,18,white,4);col(white);lg.setLineWidth(3);lg.arc("line","open",16,10,6,math.pi,2*math.pi);rect(11,15,10,3,"#E95420",1);rect(11,21,10,2,"#E95420",1)
@@ -28,6 +28,7 @@ local function glyph(k)
  elseif k=="power"then col(white);lg.setLineWidth(3);lg.arc("line","open",16,17,10,-.8,3.94);line(white,3,16,4,16,16)
  elseif k=="sail"then poly(white,15,5,15,21,4,21);poly("#E6F0EC",18,9,26,21,18,21);poly(white,4,23,28,23,24,27,9,27);circle(25,7,3,"#F7C75D")
  elseif k=="wrench"then line(white,7,7,25,21,11);circle(22,10,7,white);poly("#AD8249",23,2,30,3,30,9,24,14,21,10)
+ elseif k=="display"then rect(3,5,26,18,white,3);rect(6,8,20,12,"#6E466D",1);rect(8,10,8,8,"#E7A05A",1);rect(18,10,6,8,"#86B390",1);rect(14,23,4,4,white);rect(9,27,14,2,white,1)
  elseif k=="shirt"then poly(white,5,7,12,5,16,10,20,5,27,7,30,15,23,18,23,27,9,27,9,18,2,15);rect(12,19,8,5,"#E95420",1)
  elseif k=="star"then local p={};for j=0,9 do local a=j*math.pi/5-math.pi/2;local rr=j%2==0 and 13 or 6;p[#p+1]=16+rr*math.cos(a);p[#p+1]=16+rr*math.sin(a)end;poly("#FFF1C8",unpack(p))
  elseif k=="trophy"then rect(9,5,14,12,white,2);line(white,2,9,7,4,7,4,12,9,15);line(white,2,23,7,28,7,28,12,23,15);rect(14,15,4,9,white);rect(9,24,14,3,white,1)
@@ -41,8 +42,28 @@ local function glyph(k)
  elseif k=="dots"then for j=0,8 do circle(7+j%3*9,7+math.floor(j/3)*9,2,white)end end
 end
 function M.draw(id,x,y,c,scale)
- local q=specs[id]or specs[(id or ""):gsub("^set_","")]or specs.folder
- lg.push();lg.translate(x,y);lg.scale((scale or 1)*.75)
- rect(0,2,32,30,"#221C24",8);rect(0,0,32,30,q[1],8);rect(3,2,26,2,"#FFFFFF30",2);glyph(q[2]);lg.pop();lg.setLineWidth(1);return true
+ local sym=require("ui.symbols")
+ if id=="pm" then require("ui.central_icons").draw("pm",x,y,24*(scale or 1),c);return true end
+ if sym.has(id) and not specs[id] then
+   local size=math.floor((scale or 1)*24+.5)
+   x,y=math.floor(x+.5),math.floor(y+.5)
+   lg.push("all")
+   local col=T.parse_hex("#893B64")
+   lg.setColor(col);lg.rectangle("fill",x,y,size,size,size*.21)
+   lg.setColor(1,1,1,.14);lg.rectangle("fill",x+1,y+1,size-2,size*.43,size*.17)
+   sym.draw(id,x+size*.1,y+size*.1,{1,1,1,1},size/30)
+   lg.pop();return true
+ end
+ 
+ local q=specs[id]or specs[(id or ""):gsub("^set_","")]
+ if not q then return false end
+ lg.push("all");lg.translate(x,y);lg.scale((scale or 1)*.75)
+ rect(0,3,32,29,"#271925",7)
+ rect(0,0,32,30,q[1],7)
+ -- subtle top light, darker lower edge, crisp pictogram in generous inset.
+ rect(2,2,28,13,"#FFFFFF15",6);rect(3,26,26,3,"#23152336",2)
+ col("#FFFFFF55");lg.setLineWidth(.8);lg.rectangle("line",.8,.8,30.4,28.4,7,7)
+ lg.push();lg.translate(1,0);lg.scale(.94,.94);glyph(q[2]);lg.pop()
+ lg.pop();return true
 end
 return M

@@ -1,0 +1,11 @@
+R36S PORTS STORE — 0.7.2 Oficial
+Desenvolvedor: James Park - Lukaz Alves.
+Baseado no R36S PORT HUB, por Lag do Lira.
+
+Feche a loja e faça backup do cartão antes de atualizar.
+Extraia os três itens do ZIP completo na pasta ports. Não apague conf, tmp,
+backups, jogos ou saves. Abra R36S PORTS BR STORE.sh (nome técnico legado).
+Requer LÖVE 11.5. Para migrar da 0.7.2-beta ou anteriores, use o ZIP completo.
+A recuperação de registros antigos em Meus Ports exige confirmação dos cartões
+originais; casos ambíguos continuam pendentes. Não altera jogos ou saves.
+OTA pública sem chave, usando o mesmo ZIP completo.

@@ -21,8 +21,8 @@ local X = { job = nil, seq = 0 }
 
 -- nomes que nunca sao apagados, mesmo que algum metadado os cite
 local NEVER = {
-  ["r36sporthub"] = true, ["portmaster"] = true, ["portmaster.sh"] = true, ["r36sportsbrstore"] = true, ["r36sportsbrstore_experimental"] = true, ["r36sportsbr store.sh"] = true, ["r36s ports br store.sh"] = true, ["r36s port hub.sh"] = true, ["r36sportsbr store experimental.sh"] = true, ["r36s ports br store experimental.sh"] = true,
-  ["gamelist.xml"] = true, ["images"] = true, ["videos"] = true, ["manuals"] = true,
+  ["r36sportsbrstore_experimental"]=true, ["r36s ports store experimental.sh"]=true, ["portmaster"] = true, ["portmaster.sh"] = true, ["r36sportsbrstore"] = true, ["r36s ports br store.sh"] = true,
+  ["gamelist.xml"] = true, ["image"] = true, ["images"] = true, ["videos"] = true, ["manuals"] = true,
   ["libs"] = true, ["runtimes"] = true, ["ports"] = true, ["bios"] = true, ["themes"] = true,
   ["tools"] = true, ["roms"] = true, ["roms2"] = true, ["."] = true, [".."] = true,
 }
@@ -42,187 +42,137 @@ local function mounts()
   return t
 end
 
--- Cria o plano exclusivamente para o cartao escolhido, inclusive para ports
--- manuais, de PortMaster e de outros instaladores, sem depender do installed.json.
--- Nenhum alvo e apagado aqui: esta funcao e apenas leitura.
-function X.plan(p, selected_dir)
-  local Storage = require("core.portstorage")
-  local dir = selected_dir or Manifest.installed_dir(p)
-  local card = Storage.card_for(dir)
-  if not card then return nil, L("Selecione SD1 ou SD2 para desinstalar.") end
-  local sd = Storage.get(card)
-  if not sd or not sd.readable then
-    return nil, L("O cartao selecionado nao esta montado separadamente: ") .. card
+--- Monta o plano de exclusao. Devolve plano ou (nil, motivo)
+function X.plan(p)
+  Manifest.rescan(true)
+  local ports_real = U.trim(U.capture("readlink -f " .. U.shq(C.PORTS_DIR) .. " 2>/dev/null") or "")
+  if ports_real == "" or ports_real == "/" or not U.is_dir(ports_real) then
+    return nil, L("A pasta de ports não pôde ser verificada.")
   end
-  if not U.exec_ok("test -w " .. U.shq(dir)) then
-    return nil, L("Sem permissao para remover arquivos no ") .. card
-  end
-  local base = U.trim(U.capture("readlink -f " .. U.shq(dir) .. " 2>/dev/null") or "")
-  if (not sd.mount_id and not require("core.ports_paths").canonical_card(base)) or base~=sd.real or not U.is_dir(base) then
-    return nil, L("Caminho de instalacao nao seguro. Nada foi apagado.")
-  end
-  local snap = Scan.snapshot(dir,sd.scripts)
-  if not snap then return nil, L("Nao foi possivel verificar os arquivos do cartao.") end
 
-  local found, by = {}, "console"
-  if p.mine_card then
-    if p.mine_dir~=dir or not snap.by_script[p.mine_script] then return nil,L("Port não encontrado no cartão selecionado.") end
-    found={p.mine_script}
-  elseif p.is_local then
-    -- O ID de ports locais contem o nome EXATO do .sh; nao usar a lista de
-    -- itens do outro cartao para evitar excluir pastas diferentes.
-    local script = type(p.id) == "string" and p.id:match("^local:(.+)$")
-    if script and snap.by_script[script] then found = { script } end
-  else
-    found = Scan.find_in_snapshot(p, snap) or {}
-  end
-  local record_id=p.mine_card and p.mine_record_id or (not p.mine_card and p.id or nil)
-  local rec=record_id and Manifest.record_at(record_id,dir)
-  if rec and rec.scripts_dir and rec.scripts_dir~=(sd.scripts or sd.real) then
-    return nil,L("Arquivos alterados. Confira novamente antes de remover.")
-  end
-  if p.mine_card and p.mine_record_id then
-    local match=false
-    for _,n in ipairs(rec and rec.entries or {}) do if n==p.mine_script then match=true end end
-    if not match then return nil,L("Arquivos alterados. Confira novamente antes de remover.") end
-  end
-  if rec and type(rec.entries) == "table" then
-    local recorded = {}
-    local has_sh = false
-    for _, n in ipairs(rec.entries) do
-      if type(n) == "string" and snap.entries[n] then
-        recorded[#recorded + 1] = n
-        if n:lower():match("%.sh$") and snap.entries[n] == "file" then has_sh = true end
-      end
-    end
-    if has_sh then found, by = recorded, "hub" end
-  end
+  local found, by = Manifest.found(p)
   if not found or #found == 0 then
-    return nil, L("Nenhum script deste port foi localizado no ") .. card, { nothing = true }
+    return nil, L("Os arquivos deste jogo não foram encontrados no cartão."), { nothing = true }
   end
-  local targets, set, scripts, evidence = {}, {}, {}, {}
-  local preserved, preserved_set = {}, {}
+  -- nada do que estava registrado existe mais (apagado por fora, ex.: pelo FTP)
+  local any = false
+  for _, n in ipairs(found) do if Scan.exists(n) then any = true end end
+  if not any then
+    return nil, L("O arquivo .sh e a pasta deste jogo não existem mais no cartão. Nada precisa ser apagado."), { nothing = true }
+  end
+
+  local targets, set, evidence = {}, {}, {}
   local function add(n)
-    if type(n) == "string" and snap.entries[n] and not set[n] then
-      -- The top-level EmulationStation artwork directory is shared.
-      -- Preserve it even if an old installation manifest or port.json
-      -- lists it. Never send this directory (or any of its contents) to rm.
-      if n:lower()=="images" and snap.entries[n]=="dir" then
-        if not preserved_set[n] then
-          preserved_set[n]=true
-          preserved[#preserved+1]=n
-        end
-        return
-      end
+    -- Shared artwork is often listed in ZIP / port.json metadata. Preserve
+    -- the entire directory; it is not an owned game payload. Other protected
+    -- items still fail closed in valid_name below.
+    if type(n) == "string" and (n:lower() == "image" or n:lower() == "images") and Scan.entries[n] == "dir" then return end
+    if n and not set[n] and Scan.exists(n) then
       set[n] = true
       targets[#targets + 1] = n
     end
   end
+
+  local scripts = {}
   for _, n in ipairs(found) do
-    if type(n) == "string" and n:lower():match("%.sh$") and snap.entries[n] == "file" then
-      scripts[#scripts + 1] = n
-    end
+    if n:lower():match("%.sh$") and Scan.entries[n] == "file" then scripts[#scripts + 1] = n end
   end
   if #scripts == 0 then
-    return nil, L("O arquivo .sh nao foi identificado com seguranca. Nada foi apagado.")
+    return nil, L("O arquivo de inicialização (.sh) deste jogo não existe no cartão, então os arquivos dele não podem ser identificados com segurança. Nada foi apagado."), { no_script = true }
   end
+
+  local certain = false
   if by == "hub" then
+    -- o hub instalou: o registro lista exatamente os itens
     for _, n in ipairs(found) do add(n) end
-    evidence[#evidence + 1] = L("registro de instalacao da loja")
+    certain = true
+    evidence[#evidence + 1] = L("registro de instalação da loja")
   end
   for _, sh in ipairs(scripts) do
     add(sh)
-    local lp = snap.by_script[sh]
+    local lp = Scan.by_script[sh]
     if lp then
       if lp.pm_items then
         for _, n in ipairs(lp.pm_items) do add(n) end
-        evidence[#evidence + 1] = "port.json PortMaster"
+        certain = true
+        evidence[#evidence + 1] = L("port.json do PortMaster")
       elseif lp.port_items then
         for _, n in ipairs(lp.port_items) do add(n) end
+        certain = true
         evidence[#evidence + 1] = L("arquivo .port")
-      elseif lp.gamedir and snap.entries[lp.gamedir] == "dir" then
-        add(lp.gamedir)
-        evidence[#evidence + 1] = "GAMEDIR"
-      elseif lp.refdir and snap.entries[lp.refdir] == "dir" then
-        add(lp.refdir)
-        evidence[#evidence + 1] = L("pasta citada no script")
-      elseif lp.dir and snap.entries[lp.dir] == "dir" then
-        -- Nome parecido é só uma sugestão: exige seleção manual da pasta.
-        if by=="hub" and set[lp.dir] then evidence[#evidence+1]=L("pasta correspondente ao .sh") end
+      elseif lp.gamedir then
+        add(lp.gamedir)           -- se a pasta ja nao existir, so o script e removido
+        certain = true
+        evidence[#evidence + 1] = L("GAMEDIR do script")
       end
     end
   end
-  -- Registro e metadados podem conter nomes indevidos: validar TUDO antes
-  -- de mostrar a confirmacao ou criar uma thread de remocao.
-  local selected_scripts={};for _,sh in ipairs(scripts) do selected_scripts[sh]=true end
-  local function target(n)
-    return require("core.storage_layout").target(base,sd.scripts,n,snap.entries[n]=="dir")
+  local note
+  if not certain then
+    -- sem registro/port.json/GAMEDIR: usa a pasta que o script cita (cd, gamedir=...)
+    -- ou a pasta com o mesmo nome do script. O usuario ve a lista exata antes de confirmar.
+    for _, sh in ipairs(scripts) do
+      local lp = Scan.by_script[sh]
+      if lp and lp.refdir and Scan.entries[lp.refdir] == "dir" then
+        add(lp.refdir); evidence[#evidence + 1] = L("pasta citada no script")
+      elseif lp and lp.dir and lp.dir_source == "nome" and Scan.entries[lp.dir] == "dir" then
+        add(lp.dir); evidence[#evidence + 1] = L("pasta com o mesmo nome do script")
+      end
+    end
+    if #targets == #scripts then
+      note = L("A pasta do jogo não foi encontrada: só o script será removido.")
+    end
   end
+
+  -- validacoes de seguranca
   local mts = mounts()
   for _, n in ipairs(targets) do
-    if snap.by_script[n] and not selected_scripts[n] then return nil,L("Arquivo protegido ou inseguro: ")..n end
     if not valid_name(n) then
-      return nil, L("Arquivo protegido ou inseguro: ") .. tostring(n)
+      return nil, L("O item \"") .. n .. L("\" é protegido (sistema, PortMaster ou runtimes) e não pode ser apagado. Nada foi apagado.")
     end
-    for id in pairs(Manifest.data) do
-      local other=Manifest.record_at(id,dir)
-      if id~=record_id and other then
-        for _,name in ipairs(other.entries or {}) do if name==n then return nil,L("Arquivo protegido ou inseguro: ")..n end end
-        for _,name in ipairs(other.files or {}) do if type(name)=="string" and (name==n or name:sub(1,#n+1)==n.."/") then return nil,L("Arquivo protegido ou inseguro: ")..n end end
-      end
-    end
-    local path = target(n)
-    if U.exec_ok("test -L " .. U.shq(path)) then
-      return nil, L("Link simbolico nao pode ser removido por esta ferramenta: ") .. n
-    end
-    if snap.entries[n] == "dir" then
+    local abs = ports_real .. "/" .. n
+    if Scan.entries[n] == "dir" then
       for _, mp in ipairs(mts) do
-        if mp == path or mp:sub(1, #path + 1) == path .. "/" then
-          return nil, L("Pasta montada ou em uso: ") .. n
+        if mp == abs or mp:sub(1, #abs + 1) == abs .. "/" then
+          return nil, L("A pasta \"") .. n .. L("\" está em uso (há algo montado nela). Feche os jogos e tente de novo. Nada foi apagado.")
         end
       end
-      for _, other in ipairs(snap.ports) do
+      -- pasta usada por outro jogo?
+      for _, other in ipairs(Scan.ports) do
         if not set[other.script] then
-          local uses = other.dir == n or other.gamedir == n or other.refdir == n
-          for _, it in ipairs(other.pm_items or other.port_items or {}) do
-            if it == n then uses = true end
-          end
+          local uses = other.dir == n or other.gamedir == n
+          for _, it in ipairs(other.pm_items or other.port_items or {}) do if it == n then uses = true end end
           if uses then
-            return nil, L("Pasta compartilhada com outro port: ") .. n
-          end
-        end
-      end
-      for id in pairs(Manifest.data) do
-        local other=Manifest.record_at(id,dir)
-        if id ~= record_id and other then
-          for _, name in ipairs(other.entries or {}) do
-            if name == n then return nil, L("Pasta registrada por outro port: ") .. n end
+            return nil, L("A pasta \"") .. n .. L("\" também é usada por \"") .. other.script .. L("\". Para não quebrar o outro jogo, nada foi apagado.")
           end
         end
       end
     end
   end
+
+  -- tamanho (informativo; limitado a poucos segundos)
   local sizes = {}
   for _, n in ipairs(targets) do
-    local kb = tonumber((U.capture("timeout 4 du -sk " .. U.shq(target(n)) .. " 2>/dev/null") or ""):match("^(%d+)"))
+    local out = U.capture("timeout 4 du -sk " .. U.shq(ports_real .. "/" .. n) .. " 2>/dev/null") or ""
+    local kb = tonumber(out:match("^(%d+)"))
     sizes[n] = kb and kb * 1024 or nil
   end
+  -- a pasta do jogo nao foi localizada (so o .sh): a tela oferece escolher a pasta a mao
+  local has_dir = false
+  for _, n in ipairs(targets) do if Scan.entries[n] == "dir" then has_dir = true end end
+  local expected
+  for _, sh in ipairs(scripts) do
+    local lp = Scan.by_script[sh]
+    expected = expected or (lp and (lp.gamedir or lp.refdir)) or nil
+  end
   table.sort(targets, function(a, b)
-    local da, db = snap.entries[a] == "dir", snap.entries[b] == "dir"
+    local da, db = Scan.entries[a] == "dir", Scan.entries[b] == "dir"
     if da ~= db then return not da end
     return a:lower() < b:lower()
   end)
-  local has_dir = false
-  local expected
-  for _, n in ipairs(targets) do if snap.entries[n] == "dir" then has_dir = true end end
-  for _, sh in ipairs(scripts) do
-    local lp = snap.by_script[sh]
-    expected = expected or (lp and (lp.gamedir or lp.refdir or lp.dir))
-  end
-  return { port = p, record_id=record_id, base = base, selected_dir = dir, device=sd.device, scripts_base=sd.scripts or base, layout=Storage.layout and Storage.layout(sd), scan = snap, targets = targets,
-    sizes = sizes, evidence = evidence, scripts = scripts, set = set, preserved = preserved,
-    missing_dir = not has_dir, expected_dir = expected,
-    is_dir = function(n) return snap.entries[n] == "dir" end }
+  return { port = p, base = ports_real, targets = targets, sizes = sizes, evidence = evidence, note = note,
+    scripts = scripts, missing_dir = not has_dir, expected_dir = expected, set = set,
+    is_dir = function(n) return Scan.entries[n] == "dir" end }
 end
 
 --- Pasta escolhida a mao para um port cujo .sh existe mas a pasta nao foi
@@ -255,20 +205,13 @@ function X.check_folder(plan, abs)
       return nil, L("A pasta \"") .. name .. L("\" está em uso (há algo montado nela). Nada foi apagado.")
     end
   end
-  for _, other in ipairs(plan.scan.ports) do
+  for _, other in ipairs(Scan.ports) do
     if not plan.set[other.script] then
       local uses = other.dir == name or other.gamedir == name or other.refdir == name
       for _, it in ipairs(other.pm_items or other.port_items or {}) do if it == name then uses = true end end
       if uses then
         return nil, L("A pasta \"") .. name .. L("\" é usada por outro jogo (\"") .. other.script .. L("\"). Nada foi apagado.")
       end
-    end
-  end
-  for id in pairs(Manifest.data) do
-    local other=Manifest.record_at(id,plan.selected_dir)
-    if id~=plan.record_id and other then
-      for _,n in ipairs(other.entries or {}) do if n==name then return nil,L("Pasta registrada por outro port: ")..name end end
-      for _,n in ipairs(other.files or {}) do if type(n)=="string" and (n==name or n:sub(1,#name+1)==name.."/") then return nil,L("Pasta registrada por outro port: ")..name end end
     end
   end
   return name
@@ -303,42 +246,29 @@ end
 
 function X.busy() return X.job ~= nil and not X.job.finished end
 
+function X.start_scoped(p,confirmed)
+  if X.busy() or not p.scoped_instance then return false end
+  X.seq=X.seq+1
+  local j={plan={port=p,scoped=true,confirmed=confirmed},finished=false,out="hub_del_out_"..X.seq}
+  j.ch=love.thread.getChannel(j.out)
+  j.ch:clear()
+  j.thread=love.thread.newThread("threads/delete_target_thread.lua")
+  j.thread:start({out_channel=j.out,port={id=p.id,scoped_instance=true,target_ref=p.target_ref,instance_script=p.instance_script},
+    confirmed=confirmed})
+  X.job=j
+  return true
+end
+
 function X.start(plan)
   if X.busy() then return false end
-  local d=require("core.portstorage").from_path(plan.selected_dir)
-  if not d or not d.available or not d.readable or d.real~=plan.base or d.device~=plan.device then
-    if App and App.toast then App.toast(L("Cartão indisponível"),"warn") end
-    return false
-  end
-  -- Refaça o plano imediatamente antes da exclusão; mudanças exigem nova confirmação.
-  local fresh=X.plan(plan.port,plan.selected_dir)
-  if not fresh or fresh.device~=plan.device or fresh.base~=plan.base or fresh.scripts_base~=plan.scripts_base then return false end
-  if plan.manual_dir then
-    local name=X.check_folder(fresh,fresh.base.."/"..plan.manual_dir)
-    if not name then return false end
-    X.add_folder(fresh,name)
-  end
-  if #fresh.targets~=#plan.targets then return false end
-  for _,n in ipairs(plan.targets) do if not fresh.set[n] then return false end end
-  plan=fresh
   X.seq = X.seq + 1
-  local j = { plan = plan, finished = false, out = "r36sbr_del_out_" .. X.seq }
+  local j = { plan = plan, finished = false, out = "hub_del_out_" .. X.seq }
   j.ch = love.thread.getChannel(j.out)
   j.ch:clear()
   j.thread = love.thread.newThread("threads/delete_thread.lua")
-  local protected={}
-  for n,v in pairs(C.PROTECTED_NAMES or {}) do if v then protected[n]=true end end
-  for n,v in pairs(NEVER) do if v then protected[n]=true end end
-  local launchers={}
-  for _,name in ipairs(plan.targets) do
-    if not plan.is_dir(name) and name:lower():match("%.sh$") then launchers[name]=true end
-  end
-  j.thread:start({ layout=plan.layout, scripts_base=plan.scripts_base, launchers=launchers, out_channel = j.out, base = plan.base, device=plan.device, items = plan.targets, protected=protected })
+  j.thread:start({ out_channel = j.out, base = plan.base, items = plan.targets })
   X.job = j
   U.log("excluindo:", plan.port.name, table.concat(plan.targets, ", "))
-  if #(plan.preserved or {})>0 then
-    U.log("desinstalacao: pastas compartilhadas preservadas:",table.concat(plan.preserved,", "))
-  end
   return true
 end
 
@@ -354,24 +284,53 @@ function X.update()
   while m do
     if m.t == "done" then
       j.finished, j.ok, j.failed = true, (#(m.failed or {}) == 0), m.failed or {}
+      -- algo saiu da pasta ports: a lista do EmulationStation fica desatualizada
+      if rawget(_G, "App") then App.ports_changed = true end
+      -- conquista "Arrancou pela raiz": desinstalou um port
+      if rawget(_G, "App") and #(m.failed or {}) == 0 then pcall(function() require("core.achievements").unlock("uninstall") end) end
+      if rawget(_G, "App") and #(m.failed or {}) == 0 then pcall(function() require("core.assistant").event("uninstall", j.plan and j.plan.port and j.plan.port.name) end) end
       -- remove o registro do hub so se tudo foi apagado; atualiza a lista de instalados
       local p = j.plan.port
+      if j.plan.scoped then
+        -- The worker already checked the exact destination. Never touch
+        -- legacy manifest or gamelist for the alternate card.
+        if j.ok and j.plan.confirmed.record_id then
+          local ok,removed=pcall(function()
+            local confirmed=j.plan.confirmed
+            local t=require("core.install_target").guard(p.target_ref,confirmed.target)
+            if not t then return false end
+            local reg=require("core.installed_targets").open()
+            if not reg then return false end
+            local rec=reg.get(confirmed.record_id,t.ref)
+            if not rec or #rec.entries~=#confirmed.items then return false end
+            local expected={}
+            for _,it in ipairs(confirmed.items) do expected[it.root.."\0"..it.name]=true end
+            for _,e in ipairs(rec.entries) do
+              if not expected[e.root.."\0"..e.name] then return false end
+            end
+            return reg.remove(confirmed.record_id,t.ref)
+          end)
+          if not ok or not removed then
+            j.ok=false
+            j.error=L("Arquivos removidos, mas o registro do cartão não foi atualizado.")
+          end
+        end
+        Manifest.rescan(true)
+        return
+      end
       -- desfaz a capa que o hub colocou no gamelist.xml (so o que ele criou)
-      local rec = j.plan.record_id and Manifest.record_at(j.plan.record_id,j.plan.selected_dir)
+      local rec = Manifest.data[p.id]
       if j.ok and rec and rec.gamelist then
         local ok, err = pcall(require("core.esgamelist").remove_port, rec.gamelist)
         if not ok then U.log("gamelist.xml: erro ao remover a capa:", tostring(err)) end
       end
-      if j.ok and rec then Manifest.remove_at(j.plan.record_id,j.plan.selected_dir) end
+      if j.ok and Manifest.data[p.id] then
+        Manifest.data[p.id] = nil
+        Manifest.save()
+      end
       Manifest.rescan(true)
-      Manifest.refresh_locations()
     end
     m = j.ch:pop()
-  end
-  if not j.finished and not j.thread:isRunning() and j.ch:getCount()==0 then
-    j.finished, j.ok, j.error = true, false, L("Erro interno: ") .. "worker ended without completion"
-    Manifest.invalidate()
-    Manifest.rescan(true)
   end
 end
 

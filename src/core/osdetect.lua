@@ -6,17 +6,19 @@
 --        + /home/ark/.config/.VERSION + /etc/emulationstation/themes -> /roms/themes
 --    AmberELEC / ROCKNIX / JELOS / KNULLI / Batocera: /etc/os-release (NAME/ID)
 --        + pastas e arquivos proprios de cada sistema
---  R36SBR_ROOTFS (so testes) prefixa todos os caminhos.
+--  PORTSSTORE_OFFICIAL_ROOTFS (so testes) prefixa todos os caminhos.
 -- =============================================================================
 local L = require("lib.i18n").L
 local U = require("lib.util")
 
 local D = {}
-local R = os.getenv("R36SBR_ROOTFS") or ""
+local R = os.getenv("PORTSSTORE_OFFICIAL_ROOTFS") or ""
 
-D.NAMES = { darkosre = "dArkOSRE", darkos = "dArkOS", arkos = "ArkOS", amberelec = "AmberELEC",
-  rocknix = "ROCKNIX", knulli = "KNULLI", jelos = "JELOS", batocera = "Batocera", archr = "ArchR" }
-D.ORDER = { "darkosre", "darkos", "arkos", "archr", "amberelec", "rocknix", "knulli", "jelos", "batocera" }
+local F=require("core.firmware")
+local registry=F.registry()
+D.NAMES,D.ORDER={},registry.order
+for id,v in pairs(registry.ids) do D.NAMES[id]=v.name end
+function D.family(id) return registry.ids[id] and registry.ids[id].family end
 
 local function read(p, n)
   local f = io.open(R .. p, "r")
@@ -32,9 +34,9 @@ local function link_target(p)
   return U.trim(t)
 end
 
-local function os_release(reader)
+local function os_release()
   local t = {}
-  for line in (reader("/etc/os-release") or ""):gmatch("[^\n]+") do
+  for line in (read("/etc/os-release") or ""):gmatch("[^\n]+") do
     local k, v = line:match("^([%w_]+)=(.*)$")
     if k then t[k] = (v:gsub('^"(.*)"$', "%1")) end
   end
@@ -43,12 +45,7 @@ end
 
 --- Devolve { id, name, version, confidence = "alta"|"media"|"baixa"|nil,
 ---           confirmed = bool, evidence = { textos } }
-function D.detect(probe)
-  -- Injectable read-only probes for synthetic firmware fixtures.
-  probe=probe or {}
-  local read=probe.read or read
-  local exists=probe.exists or exists
-  local link_target=probe.link_target or link_target
+function D.detect()
   local ev = {}
   local scores = {}
   local versions = {}
@@ -61,98 +58,111 @@ function D.detect(probe)
   -- familia ArkOS: titulo de boot gravado pelo proprio sistema
   local title = (read("/usr/share/plymouth/themes/text.plymouth") or ""):match("title=([^\n]*)")
   local ark_ver = U.trim(read("/home/ark/.config/.VERSION") or "")
-  local fam,variant
+  local fam
   if title then
-    local tl = U.trim(title):lower()
-    if tl:match("^darkosre") then fam = "darkosre"
-    elseif tl:match("^darkos") then
-      fam = "darkos"
-      if tl:match("^darkosen") or tl:match("^darkos%s+enhanced") then variant="dArkOSen" end
-    elseif tl:match("^arkos") then fam = "arkos"
-    elseif tl:match("^archr%f[%W]") or tl=="archr" then fam="archr" end
+    local label=U.trim(title):gsub("%s*%b()$",""):gsub("%s+%d.*$","")
+    fam=F.select(registry,nil,label,nil)
     if fam then
       add(fam, 2, L("título do sistema: ") .. U.trim(title))
       versions[fam] = title:match("%(([^%)]+)%)") or title:match("(%d%d+[%d%.]*)")
     end
   end
-  if fam and fam~="archr" then
+  if fam and D.family(fam)=="arkos" then
     if ark_ver ~= "" then add(fam, 1, L("versão em /home/ark/.config/.VERSION: ") .. ark_ver); versions[fam] = versions[fam] or ark_ver end
     local lt = link_target("/etc/emulationstation/themes")
     if lt:match("/roms/themes") then add(fam, 1, L("temas do EmulationStation apontam para /roms/themes")) end
   end
 
   -- sistemas baseados em os-release
-  local osr = os_release(read)
-  local name = ((osr.NAME or "") .. " " .. (osr.ID or "")):lower()
-  local function osr_match(id, pat, extra_paths)
-    if name:find(pat) then
-      add(id, 2, "/etc/os-release: " .. (osr.PRETTY_NAME or osr.NAME or id))
-      versions[id] = osr.VERSION_ID or osr.VERSION
-      for _, p in ipairs(extra_paths or {}) do
-        if exists(p) then add(id, 1, L("encontrado ") .. p) break end
-      end
+  local osr = os_release()
+  local selected=F.select(registry,osr.ID,osr.NAME,nil)
+  local hint=R=="" and F.select(registry,nil,nil,os.getenv("PORTSSTORE_OFFICIAL_FIRMWARE")) or nil
+  if selected then
+    add(selected,2,"/etc/os-release: "..(osr.PRETTY_NAME or osr.NAME or selected))
+    versions[selected]=osr.VERSION_ID or osr.VERSION
+    if selected=="archr" and is_dir("/run/archr") then add(selected,1,"/run/archr") end
+    if (selected=="rocknix" or selected=="amberelec" or selected=="jelos") and is_dir("/storage/roms") then add(selected,1,"/storage/roms") end
+    if (selected=="knulli" or selected=="batocera") and is_dir("/userdata/roms") then add(selected,1,"/userdata/roms") end
+  elseif hint then
+    -- The launcher hint is not independent evidence of an OS release.
+    add(hint,1,"identificação do launcher")
+  end
+  if selected and fam and selected~=fam then
+    local generic,specific
+    if F.refines(selected,fam) then generic,specific=selected,fam
+    elseif F.refines(fam,selected) then generic,specific=fam,selected end
+    if specific then
+      scores[specific]=(scores[specific] or 0)+(scores[generic] or 0)
+      scores[generic]=0
+      ev[specific]=ev[specific] or {}
+      for _,v in ipairs(ev[generic] or {}) do ev[specific][#ev[specific]+1]=v end
+      versions[specific]=versions[specific] or versions[generic]
     end
   end
-  -- Explicit branding only; generic Arch Linux is not ArchR.
-  local osid=(osr.ID or ""):lower()
-  local osname=U.trim(osr.NAME or ""):lower()
-  -- Explicit Ark-family branding also works without a Plymouth title.
-  local ark_ids={arkos="arkos",darkos="darkos",darkosre="darkosre",darkosen="darkos"}
-  local branded=ark_ids[osid] or ark_ids[osname]
-  if branded then
-    add(branded,2,"/etc/os-release: "..(osr.PRETTY_NAME or osr.NAME or branded))
-    versions[branded]=osr.VERSION_ID or osr.VERSION or versions[branded]
-    if branded=="darkos" and (osid=="darkosen" or osname=="darkosen") then variant="dArkOSen" end
-    if fam~=branded and ark_ver~="" then add(branded,1,L("versão em /home/ark/.config/.VERSION: ")..ark_ver) end
-  end
-  if osid=="archr" or osname=="archr" then
-    add("archr",2,"/etc/os-release: "..(osr.PRETTY_NAME or osr.NAME or "ArchR"))
-    versions.archr=osr.VERSION_ID or osr.VERSION or versions.archr
-  end
-  osr_match("amberelec", "amberelec", { "/storage/.config/emulationstation", "/storage/roms" })
-  osr_match("rocknix", "rocknix", { "/storage/.emulationstation", "/storage/roms" })
-  osr_match("jelos", "jelos", { "/storage/.config/emulationstation", "/storage/roms" })
-  osr_match("knulli", "knulli", { "/userdata/themes", "/userdata/roms" })
-  if not name:find("knulli") then
-    osr_match("batocera", "batocera", { "/usr/share/batocera/batocera.version", "/userdata/roms" })
-  end
   local bv = U.trim(read("/usr/share/batocera/batocera.version") or "")
-  if bv ~= "" and not scores.knulli then add("batocera", 1, L("batocera.version: ") .. bv); versions.batocera = versions.batocera or bv end
+  if bv ~= "" and not selected and not scores.knulli then add("batocera", 1, L("batocera.version: ") .. bv); versions.batocera = versions.batocera or bv end
 
   -- melhor resultado
   local best, bs = nil, 0
   for _, id in ipairs(D.ORDER) do
     if (scores[id] or 0) > bs then best, bs = id, scores[id] end
   end
+  if selected and (scores[selected] or 0)>0 and (not fam or D.family(selected)~=D.family(fam)) then best,bs=selected,scores[selected] end
   if not best then return { confidence = nil, confirmed = false, evidence = {} } end
   local conf = bs >= 3 and "alta" or (bs == 2 and "media" or "baixa")
-  -- Conflicting independently branded systems cannot be confirmed by score alone.
-  for id,score in pairs(scores) do
-    if id~=best and score>=2 then conf="baixa";break end
-  end
-  return { id = best, name = (best=="darkos" and variant) or D.NAMES[best], version = versions[best], confidence = conf,
+  return { id = best, name = D.NAMES[best], version = versions[best], confidence = conf,
     confirmed = conf == "alta", evidence = ev[best] or {} }
 end
 
---- pasta de temas do EmulationStation para um sistema, so se existir de fato
-function D.themes_dir(id, catalog_dir)
-  local dir = catalog_dir
-  if not dir then return nil, L("pasta de temas não definida para este sistema") end
-  if not is_dir(dir) then return nil, L("a pasta ") .. dir .. L(" não existe neste console") end
-  return R .. dir
+-- Discover existing ES roots. Never create a guessed system directory, use
+-- a firmware-only tree as a destination or trust a path supplied by a feed.
+local ark={"/home/ark/.emulationstation/themes","/home/ark/.config/emulationstation/themes","/roms/themes","/roms2/themes"}
+local storage={"/storage/.config/emulationstation/themes","/storage/.emulationstation/themes","/storage/roms/themes","/storage/roms2/themes"}
+local userdata={"/userdata/themes","/userdata/system/configs/emulationstation/themes"}
+local other={"/root/.emulationstation/themes","/etc/emulationstation/themes"}
+local groups={batocera=userdata,knulli=userdata,rocknix=storage,amberelec=storage,emuelec=storage,jelos=storage,unofficialos=storage}
+function D.theme_paths(id,catalog_dir)
+  local paths,seen={},{}
+  local function add(d)
+    if not seen[d] then paths[#paths+1]=d;seen[d]=true end
+  end
+  local preferred=groups[id] or ark
+  for _,d in ipairs(preferred) do if d==catalog_dir and preferred~=ark then add(d) end end
+  for _,group in ipairs({preferred,ark,storage,userdata,other}) do
+    for _,d in ipairs(group) do add(d) end
+  end
+  return paths
+end
+
+function D.themes_dir(id,catalog_dir)
+  for _,d in ipairs(D.theme_paths(id,catalog_dir)) do
+    if d~="/etc/emulationstation/themes" and is_dir(d) then
+      local p=R..d
+      local target=U.trim(U.capture("readlink -f -- "..U.shq(p).." 2>/dev/null") or "")
+      if target:match("/themes$") and target:sub(1,5)~="/etc/" and target:sub(1,5)~="/usr/"
+        and U.exec_ok("test -r "..U.shq(p).." && test -w "..U.shq(p).." && test -x "..U.shq(p)) then return p end
+    end
+  end
+  return nil,L("A pasta de temas não pôde ser verificada.")
 end
 
 --- tema em uso no EmulationStation (ThemeSet do es_settings.cfg), se encontrado
 function D.active_theme()
-  for _, p in ipairs({ "/home/ark/.emulationstation/es_settings.cfg", "/storage/.config/emulationstation/es_settings.cfg",
-      "/storage/.emulationstation/es_settings.cfg", "/userdata/system/configs/emulationstation/es_settings.cfg" }) do
-    local s = read(p)
-    if s then
-      local v = s:match('name="ThemeSet"%s+value="([^"]*)"')
-      if v then return v end
+  local dirs={"/home/ark/.emulationstation","/home/ark/.config/emulationstation",
+    "/storage/.config/emulationstation","/storage/.emulationstation","/userdata/system/configs/emulationstation","/root/.emulationstation"}
+  if groups[os.getenv("PORTSSTORE_OFFICIAL_FIRMWARE") or ""]==storage then
+    dirs={dirs[3],dirs[4],dirs[5]}
+  end
+  for _,dir in ipairs(dirs) do
+    local s=read(dir.."/es_settings.cfg")
+    if s and #s>0 then
+      s=s:gsub("<!%-%-.-%-%->","")
+      for tag in s:gmatch("<string%s[^>]*>") do
+        if tag:match('%sname%s*=%s*"ThemeSet"') then return tag:match('%svalue%s*=%s*"([^"]+)"') end
+      end
+      return nil
     end
   end
-  return nil
 end
 
 return D

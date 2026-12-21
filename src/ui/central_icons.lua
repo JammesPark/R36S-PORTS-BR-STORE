@@ -76,9 +76,19 @@ local function search(c)
   ink(GOLD);lg.setLineWidth(2.6);lg.arc("line","open",20,20,7,3.3,5.1)
 end
 local function favorites(c)
-  disk(LIGHT,16,17,10);disk(LIGHT,32,17,10);poly(LIGHT,6,19,42,19,24,42)
-  disk(c,16,17,8);disk(c,32,17,8);poly(c,8,19,40,19,24,39)
-  stroke(GOLD,2.5,12,17,14,13,18,12)
+  -- Same star meaning as the quick menus; retain the two-tone content-card style.
+  local pts={}
+  for j=0,9 do
+    local a=j*math.pi/5-math.pi/2
+    local r=j%2==0 and 19 or 9
+    pts[#pts+1]=24+r*math.cos(a);pts[#pts+1]=24+r*math.sin(a)
+  end
+  for j=0,9 do
+    local k=(j+1)%10
+    poly(j%2==0 and c or GOLD,24,24,pts[j*2+1],pts[j*2+2],pts[k*2+1],pts[k*2+2])
+  end
+  pts[#pts+1]=pts[1];pts[#pts+1]=pts[2]
+  stroke(LIGHT,2.5,unpack(pts))
 end
 local function newspaper(c)
   rect(NAVY,7,6,34,37,4);outline(LIGHT,7,6,34,37,4)

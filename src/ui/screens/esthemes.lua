@@ -1,6 +1,6 @@
 -- =============================================================================
---  Loja de Temas (EmulationStation) - Utilitarios & Ferramentas
---  Mostra so os temas compativeis com o sistema identificado (ou escolhido).
+--  Loja de Temas (EmulationStation)
+--  R2 opções. Todos os sistemas podem baixar ZIPs verificados.
 --  L1/R1 filtros | A visualizar | X baixar e instalar | Y remover
 --  SELECT trocar sistema | B voltar
 --  Reconhece os temas que ja existem no console (core/esthemes_scan.lua):
@@ -48,7 +48,7 @@ function S:enter(params)
   self.update_revision=ES.update_revision or 0
   self.install_revision=ES.install_revision or 0
   self.os = OS.detect()
-  self.os_id = self.os.confirmed and self.os.id or nil
+  self.os_id = self.os.id
   self.manual = false
   self.secondary,self.sort,self.query='all','az',''
   self.options,self.searchbox=nil,nil
@@ -93,7 +93,8 @@ end
 --- varre os temas do console (abrir, instalar, remover, ativar)
 function S:rescan()
   local sysinfo = ES.systems[self.os_id or ""] or {}
-  ES.scan(self.os_id, sysinfo.themes_dir or "/roms/themes")
+  ES.scan(self.os_id, sysinfo.themes_dir)
+  self.target=self:sys_dir()
   self.local_items = {}
   self:refresh()
 end
@@ -131,6 +132,9 @@ function S:res_of(th) return (th.res or {})[self.size] or "untested" end
 
 function S:status(th) return Unified.status(th,self.os_id,self.size) end
 function S:can_install(th) return Unified.can_install(th,self.os_id,self.size) end
+function S:archive_only(th)
+  return not self.target or not self:can_install(th)
+end
 function S:refresh()
   local mode=FILTERS[self.filter].id
   local source={}
@@ -168,7 +172,7 @@ end
 
 -- ---------------------------------------------------------------------------
 -- escolha manual do sistema
---- so aparecem os sistemas que tem temas no catalogo
+--- Todos os sistemas registrados, com rolagem até o último.
 function S:picker_ids()
   local ids = {}
   for _, id in ipairs(OS.ORDER) do
@@ -196,7 +200,7 @@ function S:draw_size_tab(x, y, w)
     if on then G.rect(x + 16, yy - 2, w - 32, 28, T.c.bg3, 5); G.frame(x + 16, yy - 2, w - 32, 28, T.c.accent, 5, 2) end
     G.text(T.f.bodyb, sz .. (sz == det and L("  (este console)") or ""), x + 28, yy + 3, on and T.c.text or T.c.dim)
     local ok, un = 0, 0
-    for _, th in ipairs(ES.for_os(self.os_id)) do
+    for _, th in ipairs(ES.themes) do
       if not th.collection then
         local r = (th.res or {})[sz] or "untested"
         if r == "yes" then ok = ok + 1 elseif r == "untested" then un = un + 1 end
@@ -238,20 +242,26 @@ function S:draw_picker()
   if #self.picker.ids == 0 then
     G.text(T.f.body, L("O catálogo ainda não tem temas para nenhum sistema."), x + 20, yy + 10, T.c.faint, "left", w - 40)
   end
-  for i, id in ipairs(self.picker.ids) do
+  local ids=self.picker.ids
+  local rows=math.max(1,math.floor((y+h-yy-10)/31))
+  local first=math.max(1,math.min(#ids-rows+1,self.picker.sel-math.floor(rows/2)))
+  G.text(T.f.small,tostring(self.picker.sel).."/"..#ids,x+w-60,y+15,T.c.dim)
+  for i=first,math.min(#ids,first+rows-1) do
+    local id=ids[i]
     local on = i == self.picker.sel
     if on then G.rect(x + 16, yy - 2, w - 32, 28, T.c.bg3, 5); G.frame(x + 16, yy - 2, w - 32, 28, T.c.accent, 5, 2) end
     G.text(T.f.bodyb, OS.NAMES[id], x + 28, yy + 3, on and T.c.text or T.c.dim)
     -- quantos temas e como estao classificados para este sistema
-    local n, comp = 0, 0
-    for _, th in ipairs(ES.for_os(id)) do
-      n = n + 1
-      if th.compat[id] == "compativel" or th.compat[id] == "testado" then comp = comp + 1 end
+    local n,comp=0,0
+    for _,th in ipairs(ES.themes) do
+      if Unified.can_download(th) then
+        n=n+1
+        local status=Unified.status(th,id,self.size)
+        if status=="testado" or status=="compativel" then comp=comp+1 end
+      end
     end
-    local ex = n - comp
-    local info = n .. L(" temas  •  ") .. comp .. (comp == 1 and L(" compatível, ") or L(" compatíveis, "))
-      .. ex .. (ex == 1 and L(" experimental") or L(" experimentais"))
-    G.text(T.f.small, info, x + w - 28 - T.f.small:getWidth(info), yy + 5, T.c.faint)
+    local info=n..L(" temas  •  ")..comp..L(" compatíveis")
+    G.text_fit(T.f.small,info,x+206,yy+5,w-236,T.c.faint)
     yy = yy + 31
   end
 end
@@ -399,16 +409,16 @@ function S:draw()
     G.text_fit(T.f.small, info, px + 12, y, pw - 24, T.c.dim)
   end
 
-  local hints = { { "l1", L("Filtro") } }
+  local hints = { { "dpad", L("Navegar") } }
   if th then hints[#hints + 1] = { "a", L("Visualizar") } end
-  if th and not th.is_local and not loc_of(th) and self:can_install(th) then hints[#hints + 1] = { "x", L("Instalar") } end
+  if th and not th.is_local and not loc_of(th) and Unified.can_download(th) then hints[#hints + 1] = { "x", self:archive_only(th) and L("Baixar ZIP") or L("Instalar") } end
   if th and loc_of(th) then hints[#hints + 1] = { "y", L("Remover") } end
-  hints[#hints + 1] = { "l2", L("Opções") }
+  hints[#hints + 1] = { "r2", L("Opções") }
   hints[#hints + 1] = { "select", L("Sistema / tela") }
   hints[#hints + 1] = { "b", L("Voltar") }
   G.hints(hints)
 
-  if self.view then self:draw_view() end
+  if self.view then self:draw_view();G.hints({{"dpad",L("Escolher")},{"a",L("Confirmar")},{"b",L("Voltar")}}) end
   if self.options or self.searchbox then self:draw_options() end
   if self.picker then self:draw_picker() end
 end
@@ -442,7 +452,7 @@ function S:draw_view()
         for _, sz in ipairs(Gal.SIZES) do if th.res[sz] == "yes" then t[#t + 1] = sz end end
         return #t > 0 and table.concat(t, ", ") or nil
       end)() },
-    { L("Fonte"), (not th.is_local) and ({ catalog = L("catálogo do R36S PORTS BR STORE"), ["catalog+gallery"] = L("catálogo da loja + galeria OGA"),
+    { L("Fonte"), (not th.is_local) and ({ catalog = L("catálogo do R36S PORTS STORE"), ["catalog+gallery"] = L("catálogo da loja + galeria OGA"),
         gallery = L("galeria OGA (ThemeMaster)"), themegallery="ThemeGallery (djparentx)", collection = L("coleção do GitHub: ") .. tostring(th.collection) })[th.src or "catalog"] or nil },
     { L("Tamanho"), (not th.is_local) and (th.size and U.format_bytes(th.size) or th.gallery_size or L("informado no download")) or nil },
     { L("Tipo"), th.weight and (require("lib.i18n").tr(th.weight) .. (th.files and (" (" .. th.files .. L(" arquivos)")) or "")) or nil },
@@ -509,23 +519,27 @@ function S:ask_install(th, force)
   end
   if th.is_local then return end
   if loc and loc.origin=="firmware" then App.toast(L("Tema de fábrica protegido."),"warn");return end
-  if es=="unverified" and not loc then App.toast(L("A pasta de temas não pôde ser verificada."),"warn");return end
-  if not self.os_id then App.toast(L("Escolha o sistema do console antes (SELECT)."), "warn"); return end
+  if not Unified.can_download(th) then App.toast(L("Link de download indisponível."),"error");return end
   local st = (th.compat or {})[self.os_id]
-  if not self:can_install(th) then
-    local a=th.download_audit
-    App.toast(a and a.url==th.download_url and (a.status=="missing" or a.status=="not_zip") and L("Link de download indisponível.") or L("Este tema não é compatível com o sistema escolhido."), "error")
-    return
+  local dir = loc and loc.root or self:sys_dir()
+  if not loc and dir and (es=="unverified" or not self.target) then
+    self:rescan()
+    if loc_of(th) then return self:ask_install(th,false) end
+    dir=self.target
   end
-  local dir, why = self:sys_dir()
-  if not dir then
-    App.show_dialog({ title = L("Não é possível instalar"), kind = "error",
-      body = L("A pasta de temas deste sistema não foi encontrada (") .. tostring(why) .. L(").\nNada foi alterado.") })
+  if not dir or not self:can_install(th) then
+    local why=self:status(th)=="incompatible" and L("Este tema não é compatível com o sistema escolhido.")
+      or not self.os_id and L("Escolha o sistema do console antes (SELECT).") or L("A pasta de temas não pôde ser verificada.")
+    App.show_dialog({title=L("Baixar ZIP"),kind="warn",sel=2,
+      body=th.name.."\n"..why.."\n"..L("O ZIP será salvo sem instalar ou ativar o tema.")..L("\n\nDestino: ")..ES.archive_dir,
+      buttons={{label=L("Baixar ZIP"),fn=function()
+        local ok,e=ES.queue_archive(th)
+        if ok then App.toast(th.name..L(" adicionado à Central de Downloads."),"info") else App.toast(e,"error") end
+      end},{label=L("CANCELAR")}}})
     return
   end
   -- reinstalar/atualizar vai para a MESMA pasta (nunca duplica o tema)
   local folder = (loc and loc.folder) or th.folder
-  if loc then dir = loc.root end
   local existed=U.exec_ok("test -e "..U.shq(dir.."/"..folder))
   local unknown=Unified.needs_confirmation(th,self.os_id,self.size)
   local os_id,size=self.os_id,self.size
@@ -536,6 +550,7 @@ function S:ask_install(th, force)
   elseif existed then
     body = body .. L("\n\nJá existe uma pasta com esse nome. Ela será guardada como backup antes da troca.")
   end
+  if not self.os.confirmed and not self.manual then body=body.."\n"..L("Possível sistema: ")..OS.NAMES[self.os_id] end
   if unknown then body = body .. L("\n\nCompatibilidade não verificada: este tema ainda não foi testado neste sistema. Pode apresentar problemas de resolução ou funcionamento no EmulationStation.")
   elseif st == "experimental" then body = body .. L("\n\nAtenção: tema EXPERIMENTAL neste sistema (ainda não confirmado).") end
   local r = self:res_of(th)
@@ -553,7 +568,7 @@ function S:view_buttons(th)
   local b = {}
   local es, loc = state_of(th)
   if not loc then
-    if not th.is_local and es ~= "unverified" and self:can_install(th) then b[#b + 1] = { id = "install", label = L("BAIXAR E INSTALAR") } end
+    if not th.is_local and Unified.can_download(th) then b[#b + 1] = { id = "install", label = self:archive_only(th) and L("Baixar ZIP") or L("BAIXAR E INSTALAR") } end
   else
     if es ~= "active" and loc.xml_ok and not loc.incomplete then b[#b + 1] = { id = "activate", label = L("ATIVAR TEMA") } end
     local upd,have=ES.update_available(th,loc)
@@ -603,7 +618,7 @@ function S:ask_activate(th)
   if not loc then return end
   App.show_dialog({ title = L("Ativar tema?"), kind = "info",
     body = th.name .. L("\n\nO tema é ativado pelo próprio EmulationStation (opção ThemeSet do es_settings.cfg, a mesma do menu Configurações da interface > Tema).")
-      .. L("\n\nPara isso o R36S PORTS BR STORE fecha e o EmulationStation reinicia. Uma cópia do es_settings.cfg é guardada antes da troca.")
+      .. L("\n\nPara isso o R36S PORTS STORE fecha e o EmulationStation reinicia. Uma cópia do es_settings.cfg é guardada antes da troca.")
       .. (ES.active and (L("\n\nTema atual: ") .. ES.active) or ""),
     buttons = { { label = L("ATIVAR E REINICIAR"), fn = function()
       if d.active() or d.waiting_count()>0 then App.toast(L("Termine os downloads antes de ativar um tema."),"warn");return end
@@ -741,6 +756,7 @@ end
 
 -- START continua abrindo a Central de Downloads.
 function S:action(act)
+  if self.options and not self.searchbox and act=="r2" then self.options=nil;return end
   if self.options or self.searchbox then self:options_action(act);return end
   if self.picker and (act == "left" or act == "right") then
     self.picker.tab = self.picker.tab == 1 and 2 or 1
@@ -810,7 +826,7 @@ function S:action(act)
     self.sel, self.scroll = 1, 0
     Covers.reset_pending()
     self:refresh()
-  elseif act == "l2" then
+  elseif act == "r2" then
     local n=1;for i,v in ipairs(SECONDARY) do if v[1]==self.secondary then n=i end end
     self.options={sel=1,secondary=n}
   elseif act == "select" then self:open_picker()

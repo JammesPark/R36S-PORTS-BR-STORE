@@ -10,7 +10,7 @@
 local U = require("lib.util")
 
 local B = { info = nil, t = -1, INTERVAL = 20 }
-local ROOT = os.getenv("R36SBR_POWER_DIR") or "/sys/class/power_supply"
+local ROOT = os.getenv("PORTSSTORE_OFFICIAL_POWER_DIR") or "/sys/class/power_supply"
 
 local function read(path)
   local f = io.open(path, "r")
@@ -65,6 +65,11 @@ function B.get()
     local ok, r = pcall(B.read_now)
     B.info = ok and r or { ok = false }
     B.t = now
+    -- conquista "No osso": bateria em 10% ou menos, fora do carregador
+    local inf = B.info
+    if inf.ok and inf.pct and inf.pct <= 10 and not inf.charging and rawget(_G, "App") then
+      pcall(function() require("core.achievements").unlock("low_battery") end)
+    end
   end
   return B.info
 end
@@ -162,7 +167,7 @@ end
 -- a corrente media considerada e TAPER_FACTOR da corrente em carga normal.
 B.TAPER_AT, B.TAPER_FACTOR = 80, 0.5
 -- tempo minimo de observacao para a estimativa aproximada (testes no PC podem encurtar)
-B.OBS_MIN_SECS = tonumber(os.getenv("R36SBR_BATT_OBS_SECS") or "") or 120
+B.OBS_MIN_SECS = tonumber(os.getenv("PORTSSTORE_OFFICIAL_BATT_OBS_SECS") or "") or 120
 
 --- tempo (s) para ir de pct a 100% com corrente I (mA) e capacidade C (mAh).
 --- Se a leitura ja foi feita na fase final, a corrente medida ja esta reduzida.

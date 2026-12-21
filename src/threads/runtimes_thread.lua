@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE - thread de atualizacao dos runtimes do PortMaster
+--  R36S PORTS STORE - thread de atualizacao dos runtimes do PortMaster
 --
 --  Estrutura real do pacote (verificada): runtimes.all.aarch64.zip contem apenas
 --  arquivos *.squashfs na raiz (sem pastas). O PortMaster carrega esses arquivos
@@ -14,6 +14,7 @@
 require("love.timer")
 
 local job = ...
+local Recovery=require("core.pm_recovery")
 local I18N = require("lib.i18n")
 I18N.set(job.lang or "pt-BR")
 local L = function(t) return I18N.tr(t) end
@@ -33,7 +34,7 @@ end
 local function log(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring(select(i, ...)) end
-  print("[runtimes] " .. require("lib.log_privacy").text(table.concat(t, " ")))
+  print("[runtimes] " .. require("lib.log_privacy").scrub(table.concat(t, " ")))
   io.stdout:flush()
 end
 local function send(m) OUT:push(m) end
@@ -63,6 +64,7 @@ end
 local WORK = job.tmp_dir .. "/runtimes_job"
 local ZIP = WORK .. "/" .. job.zip_name
 local PART = ZIP .. ".part"
+local PIDF, RCF = WORK .. "/dl.pid", WORK .. "/dl.rc"
 
 local cancelled = false
 local function check_cancel()
@@ -75,12 +77,10 @@ local function check_cancel()
 end
 
 local staging -- pasta temporaria dentro de libs
-local Workspace=require("core.download_workspace")
-local preserve_workspace=false
+local storage_valid -- recheck exact physical mount before cleaning staging
 local function cleanup()
-  if preserve_workspace or Workspace.busy(WORK) then return end
   sh("rm -rf " .. shq(WORK) .. " 2>/dev/null")
-  if staging then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
+  if staging and storage_valid and storage_valid() then sh("rm -rf " .. shq(staging) .. " 2>/dev/null") end
 end
 local function fail(code, detail)
   log("ERRO", code, detail or "")
@@ -95,25 +95,37 @@ end
 
 --- download bloqueante pequeno (indice/API)
 local function fetch_small(url, out, maxt)
-  if check_cancel() or preserve_workspace then return false,"cancel" end
   os.remove(out)
-  local rc=require("core.pm_download_supervisor").run({
-    fetch=job.fetch_sh,url=url,out=out,maxt=maxt or 60,logfile=WORK.."/metadata.log",
-    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log
-  })
-  if rc=="active" then preserve_workspace=true end
-  return rc==0 and (fsize(out) or 0)>0,rc
+  local rcf, pidf = out .. ".rc", out .. ".pid"
+  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(pidf) .. " "
+    .. shq(rcf) .. " " .. tostring(maxt or 60) .. " >/dev/null 2>&1")
+  local rc = tonumber((read_all(rcf) or ""):match("%d+") or "1")
+  os.remove(rcf); os.remove(pidf)
+  return rc == 0 and (fsize(out) or 0) > 0, rc
 end
 
 --- download grande, em segundo plano, com progresso e cancelamento
 local function fetch_big(url, out, expected, phase)
-  local result = require("core.pm_download_supervisor").run({
-    fetch=job.fetch_sh,url=url,out=out,expected=expected,engine=job.download_engine,verify_archive=true,logfile=WORK.."/fetch.log",
-    now=love.timer.getTime,sleep=love.timer.sleep,cancel=check_cancel,log=log,
-    progress=function(done) send({t="progress",phase=phase,done=done,total=expected}) end
-  })
-  if result=="active" then preserve_workspace=true end
-  return result
+  os.remove(RCF); os.remove(PIDF)
+  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
+    .. shq(RCF) .. " 2>&1 | " .. require("lib.log_privacy").native_filter(job.fetch_sh) .. " >" .. shq(WORK .. "/fetch.log") .. " &")
+  local last = -1
+  while true do
+    love.timer.sleep(0.3)
+    local s = read_all(RCF)
+    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
+    if check_cancel() then
+      local pid = (read_all(PIDF) or ""):match("%d+")
+      if pid then sh("kill " .. pid .. " 2>/dev/null") end
+      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
+      return "cancel"
+    end
+    local done = fsize(out) or 0
+    if done ~= last then
+      send({ t = "progress", phase = phase, done = done, total = expected })
+      last = done
+    end
+  end
 end
 
 -- md5 de um arquivo (md5sum do coreutils/busybox)
@@ -123,7 +135,6 @@ end
 
 -- ---------------------------------------------------------------------------
 local function run()
-  if Workspace.busy(WORK) then return fail("no_write",WORK) end
   send({ t = "phase", phase = "check", label = L("Localizando o PortMaster") })
   cleanup()
   if not sh("mkdir -p " .. shq(WORK)) then return fail("no_write", job.tmp_dir) end
@@ -131,25 +142,69 @@ local function run()
     if not sh("command -v " .. c .. " >/dev/null 2>&1") then return fail("missing_tool", c) end
   end
 
-  -- 1) PortMaster: prefere a pasta com control.txt E libs/
-  local pm, best = nil, 0
-  for _, d in ipairs(job.pm_dirs) do
-    if d and d ~= "" and d ~= "/PortMaster" then
-      local score = 0
-      if sh("test -f " .. shq(d .. "/control.txt")) then score = score + 2 end
-      if sh("test -d " .. shq(d .. "/libs")) then score = score + 1 end
-      if score > best then pm, best = d, score end
-    end
+  -- Use the same selected installation as the UI, not a second score.
+  local pm=job.pm_dirs and job.pm_dirs[1]
+  if not pm or require("core.environment").pm_paths()[1]~=pm then return fail("no_pm") end
+  local E=require("core.environment")
+  local physical,signature=E.runtime_storage(pm)
+  if not physical then return fail("storage_unconfirmed",tostring(signature)) end
+  local LIBS = physical .. "/libs"
+  storage_valid=function()
+    if E.pm_paths()[1]~=pm then return false end
+    local p,sig=E.runtime_storage(pm)
+    return p==physical and sig==signature
   end
-  if not pm then return fail("no_pm") end
-  local LIBS = pm .. "/libs"
-  if not sh("mkdir -p " .. shq(LIBS)) or not sh("test -w " .. shq(LIBS)) then
-    return fail("no_write", LIBS)
-  end
-  log("PortMaster:", pm)
+  log("PortMaster:", pm,"destino físico:",physical)
+  log("runtimes: armazenamento confirmado",signature)
   send({ t = "info", pm = pm, libs = LIBS })
   if check_cancel() then return cancel_done() end
 
+  local stage_path=LIBS.."/.porthub_staging"
+  local journal=LIBS.."/.porthub_rt_recovery"
+  local function rt_destination(n)
+    if n:match("^[%w_.%-]+%.squashfs$") or n:match("^[%w_.%-]+%.squashfs%.md5$") then
+      if not n:find("..",1,true) then return LIBS.."/"..n end
+    end
+  end
+  local function recovery_options()
+    return {root=LIBS,journal=journal,signature=signature,guard=storage_valid,
+      destination=rt_destination,backup=function(_,n) return journal.."/backup/"..n end}
+  end
+  local function clean_verified()
+    if not storage_valid() or sh("test -L "..shq(journal)) or sh("test -L "..shq(stage_path)) then return false end
+    return sh("rm -rf "..shq(stage_path).." "..shq(journal)) and storage_valid()
+  end
+  local legacy= capture("find "..shq(LIBS).." -mindepth 1 -maxdepth 1 -name '.porthub_backup_*' -print 2>/dev/null | head -n 1")~=""
+  if legacy then return fail("recovery_required",LIBS) end
+  if job.mode=="recover" then
+    local has_journal=Recovery.exists(journal)
+    local has_stage=Recovery.exists(stage_path)
+    if not has_journal and not has_stage then
+      cleanup();return send({t="done",nothing=true,recovery=true,libs=LIBS})
+    end
+    send({t="confirm",recovery=true,libs=LIBS})
+    local yes
+    while yes==nil do
+      local m=IN:demand(0.5)
+      if m then if m.t=="answer" then yes=m.yes and true or false elseif m.t=="cancel" then yes=false end end
+    end
+    if not yes then return cancel_done() end
+    send({t="phase",phase="install"})
+    local state=read_all(journal.."/state")
+    if not has_journal then
+      if sh("test -L "..shq(stage_path)) or read_all(stage_path.."/.mount")~=signature then return fail("recovery_required",stage_path) end
+    elseif state=="done\n" then
+      -- A completed transaction can only be cleaned on its original mount.
+      local raw=read_all(journal.."/transaction.json")
+      local ok,d=pcall(require("lib.json").decode,raw or "")
+      if not ok or type(d)~="table" or d.format~=1 or d.signature~=signature then return fail("recovery_required",journal) end
+    elseif state~="applying\n" or not Recovery.restore(recovery_options()) then
+      return fail("recovery_required",journal)
+    end
+    if not clean_verified() then return fail("recovery_required",journal) end
+    cleanup();return send({t="done",recovery=true,libs=LIBS})
+  end
+  if Recovery.exists(journal) or Recovery.exists(stage_path) then return fail("recovery_required",journal) end
   -- 2) URL (fixa ou mais recente) + indice com md5/tamanho
   local zip_url, index_url = job.zip_url, job.index_url
   if job.auto_latest and job.api_url ~= "" then
@@ -157,7 +212,7 @@ local function run()
     local api = WORK .. "/releases.json"
     if fetch_small(job.api_url, api, 30) then
       local text = read_all(api) or ""
-      local pat = '"browser_download_url"%s*:%s*"(https://[^"]-/download/([^"/]+)/' .. job.zip_name:gsub("%.", "%%.") .. ')"'
+      local pat = '"browser_download_url"%s*:%s*"(https://github%.com/PortsMaster/PortMaster%-New/releases/download/([%w_.%-]+)/' .. job.zip_name:gsub("%.", "%%.") .. ')"'
       local u, tag = text:match(pat)
       if u then
         zip_url = u
@@ -171,24 +226,13 @@ local function run()
   local INDEX = WORK .. "/ports.json"
   local got, rc = fetch_small(index_url, INDEX, 90)
   if not got then
-    if rc=="cancel" then return cancel_done() end
-    if rc == 22 then return fail("index_missing") end
+    if rc == 22 then return fail("index_missing", index_url) end
     return fail("no_internet", tostring(rc))
   end
   local text = read_all(INDEX) or ""
-  local utils = text:match('"utils"%s*:%s*(%b{})')
-  if not utils then return fail("bad_index") end
-  local index = {}
-  for name, body in utils:gmatch('"([^"]+%.squashfs)"%s*:%s*(%b{})') do
-    local arch = body:match('"runtime_arch"%s*:%s*"([^"]+)"')
-    local m = body:match('"md5"%s*:%s*"(%x+)"')
-    local sz = tonumber(body:match('"size"%s*:%s*(%d+)'))
-    local title = body:match('"name"%s*:%s*"([^"]+)"')
-    if m and sz and (arch == nil or arch == job.arch) then
-      index[name] = { md5 = m:lower(), size = sz, title = title }
-    end
-  end
-  text, utils = nil, nil
+  local index=require("core.runtime_catalog").parse_index(text,job.arch,job.individual)
+  if not index then return fail("bad_index") end
+  text=nil
   local names = {}
   for n in pairs(index) do names[#names + 1] = n end
   table.sort(names)
@@ -200,9 +244,10 @@ local function run()
   for i, n in ipairs(names) do
     send({ t = "progress", phase = "check", done = i - 1, total = #names, label = L("Conferindo runtimes instalados") })
     local cur = LIBS .. "/" .. n
-    local s = fsize(cur)
+    local regular = sh("test -f "..shq(cur).." && ! test -L "..shq(cur))
+    local s = regular and fsize(cur) or nil
     local e = index[n]
-    if not s then
+    if not s and not Recovery.exists(cur) then
       todo[#todo + 1] = { name = n, kind = "new" }
       newc = newc + 1
     elseif s ~= e.size or md5(cur) ~= e.md5 then
@@ -214,7 +259,14 @@ local function run()
     if check_cancel() then return cancel_done() end
   end
   send({ t = "progress", phase = "check", done = #names, total = #names })
-  if #todo == 0 then
+  -- Verification is independent of the package download. No HEAD request,
+  -- extraction, confirmation or filesystem modification in libs here.
+  if job.mode=="verify" then
+    if not storage_valid() then return fail("storage_unconfirmed","mount_changed") end
+    cleanup()
+    return send({t="done",verified=true,total=#names,ok=#uptodate,new=newc,update=updc,pending=todo,libs=LIBS})
+  end
+  if #todo == 0 and job.mode~="popular" then
     cleanup()
     send({ t = "done", uptodate = true, total = #names, libs = LIBS })
     return
@@ -223,10 +275,14 @@ local function run()
   -- 4) espaco: ZIP na pasta temporaria + runtimes novos na pasta libs
   local zip_size = tonumber(capture("sh " .. shq(job.fetch_sh) .. " head " .. shq(zip_url) .. " 2>/dev/null"):match("(%d+)"))
   if not zip_size then return fail("no_internet", "sem tamanho do pacote") end
+  if job.individual and zip_size~=index[job.individual].size then return fail("size_mismatch",job.individual) end
   local need_libs = 0
-  for _, t in ipairs(todo) do need_libs = need_libs + index[t.name].size end
-  local same_fs = device_of(job.tmp_dir) == device_of(LIBS)
-  local free_tmp, free_libs = free_bytes(job.tmp_dir), free_bytes(LIBS)
+  if job.mode~="popular" then
+    for _, t in ipairs(todo) do need_libs = need_libs + index[t.name].size end
+  end
+  local space_root=sh("test -d "..shq(LIBS)) and LIBS or physical
+  local same_fs = device_of(job.tmp_dir) == device_of(space_root)
+  local free_tmp, free_libs = free_bytes(job.tmp_dir), free_bytes(space_root)
   if same_fs then
     if free_tmp and free_tmp < zip_size + need_libs + job.margin then
       return fail("no_space", string.format("%d|%d", zip_size + need_libs + job.margin, free_tmp))
@@ -243,8 +299,9 @@ local function run()
   -- 5) autorizacao do usuario (nada e substituido sem confirmacao)
   local list = {}
   for _, t in ipairs(todo) do list[#list + 1] = "• " .. t.name .. (t.kind == "new" and L("  (novo)") or L("  (atualização)")) end
+  if job.mode=="popular" then list={L("Pacote popular")};newc,updc=0,0 end
   send({ t = "confirm", new = newc, update = updc, ok = #uptodate, download = zip_size,
-    need = need_libs, libs = LIBS, items = list })
+    package_only=job.mode=="popular", need = need_libs, libs = LIBS, items = list })
   local answer
   while answer == nil do
     local m = IN:demand(0.5)
@@ -254,6 +311,7 @@ local function run()
     end
   end
   if not answer then return cancel_done() end
+  if not storage_valid() then return fail("storage_unconfirmed","mount_changed") end
 
   -- 6) download com progresso real
   send({ t = "phase", phase = "download", total = zip_size })
@@ -271,13 +329,14 @@ local function run()
   local f = io.open(PART, "rb")
   local head = f and f:read(4) or ""
   if f then f:close() end
-  if head:sub(1, 2) ~= "PK" then return fail("not_zip") end
-  if not sh("unzip -tqq " .. shq(PART) .. " >/dev/null 2>&1") then return fail("bad_zip") end
+  if job.individual then
+    if head~="hsqs" or md5(PART)~=index[job.individual].md5 then return fail("checksum",job.individual) end
+  elseif head:sub(1, 2) ~= "PK" then return fail("not_zip") end
   if not os.rename(PART, ZIP) then return fail("no_write", WORK) end
 
   local members = {}      -- nome do runtime -> caminho dentro do zip
   local ignored = 0
-  local listing = capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
+  local listing = job.individual or capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
   local count = 0
   for line in listing:gmatch("[^\n]+") do
     count = count + 1
@@ -285,7 +344,7 @@ local function run()
     local base = line:match("([^/]+)$")
     if base and base:match("%.squashfs$") and not line:match("/$") then
       -- aceita na raiz ou dentro de uma pasta (ex.: libs/x.squashfs); destino e sempre libs/x
-      if members[base] and members[base] ~= line then return fail("dup_runtime", base) end
+      if members[base] then return fail("dup_runtime", base) end
       members[base] = line
     else
       ignored = ignored + 1
@@ -298,18 +357,48 @@ local function run()
   for _, t in ipairs(todo) do
     if members[t.name] then final[#final + 1] = t else missing[#missing + 1] = t.name end
   end
-  if #final == 0 then return fail("nothing_in_zip") end
+  if job.mode=="popular" then
+    -- Only the subset actually included in the official archive is installed.
+    -- A separate confirmation lists its exact new/changed files.
+    local n,u,already,need=0,0,0,0
+    local rows={}
+    for member in pairs(members) do
+      if not index[member] then return fail("bad_index",member) end
+    end
+    for _,t in ipairs(final) do
+      if t.kind=="new" then n=n+1 else u=u+1 end
+      need=need+index[t.name].size
+      rows[#rows+1]=t.name
+    end
+    for _,name in ipairs(uptodate) do if members[name] then already=already+1 end end
+    missing={}
+    if #final==0 then cleanup();send({t="done",uptodate=true,total=already,libs=LIBS});return end
+    local free=free_bytes(space_root)
+    if not free or free<need+job.margin then return fail("no_space",string.format("%d|%d",need+job.margin,free or 0)) end
+    send({t="confirm",new=n,update=u,ok=already,download=0,need=need,libs=LIBS,items=rows})
+    local yes
+    while yes==nil do
+      local m=IN:demand(0.5)
+      if m then if m.t=="answer" then yes=m.yes and true or false elseif m.t=="cancel" then yes=false end end
+    end
+    if not yes then return cancel_done() end
+  elseif #final == 0 or #missing>0 then return fail("nothing_in_zip") end
   if check_cancel() then return cancel_done() end
 
   -- 8) extracao para pasta temporaria dentro de libs + md5 de cada arquivo
-  staging = LIBS .. "/.r36sbr_staging"
-  sh("rm -rf " .. shq(staging))
-  if not sh("mkdir -p " .. shq(staging)) then return fail("no_write", LIBS) end
+  if not storage_valid() then return fail("storage_unconfirmed","mount_changed") end
+  if not sh("mkdir -p "..shq(LIBS)) or not storage_valid() then return fail("no_write",LIBS) end
+  if not sh("mkdir "..shq(stage_path).." 2>/dev/null") then return fail("no_write",stage_path) end
+  staging=stage_path
+  if not Recovery.atomic(staging.."/.mount",signature) then return fail("no_write",staging) end
   send({ t = "phase", phase = "extract", total = #final })
   for i, t in ipairs(final) do
     send({ t = "progress", phase = "extract", done = i - 1, total = #final, label = t.name })
     local dst = staging .. "/" .. t.name
-    if not sh("unzip -p " .. shq(ZIP) .. " " .. shq(members[t.name]) .. " > " .. shq(dst) .. " 2>/dev/null") then
+    local extract_ok
+    if job.individual then extract_ok=sh("cp -- "..shq(ZIP).." "..shq(dst))
+    else extract_ok=sh("unzip -p " .. shq(ZIP) .. " " .. shq(members[t.name]) .. " > " .. shq(dst) .. " 2>/dev/null") end
+    if not extract_ok then
       return fail("bad_zip", t.name)
     end
     local e = index[t.name]
@@ -320,55 +409,58 @@ local function run()
   -- o ZIP ja nao e necessario: libera espaco antes da troca
   os.remove(ZIP)
 
+  if not storage_valid() then return fail("storage_unconfirmed","mount_changed") end
   -- 9) backup + troca (sem cancelamento a partir daqui)
   send({ t = "phase", phase = "install", total = #final })
-  local backup = LIBS .. "/.r36sbr_backup_" .. os.date("%Y%m%d_%H%M%S")
-  if not sh("mkdir -p " .. shq(backup)) then return fail("no_write", LIBS) end
-  local moved, placed = {}, {}
-  local function restore()
-    log("restaurando backup...")
-    return require("core.runtime_recovery").rollback(moved,placed,{
-      remove=function(n) return sh("rm -f -- "..shq(LIBS.."/"..n)) end,
-      restore=function(n) return sh("cp -p -- "..shq(backup.."/"..n).." "..shq(LIBS.."/"..n)) end,
-      sync=function() return sh("sync") end,
-      discard=function() return sh("rm -rf -- "..shq(backup)) end,
-    })
-  end
-  for i, t in ipairs(final) do
-    local cur = LIBS .. "/" .. t.name
-    -- arquivo atual e seu .md5 (se existir) vao para o backup
-    for _, n in ipairs({ t.name, t.name .. ".md5" }) do
-      if sh("test -e " .. shq(LIBS .. "/" .. n)) then
-        if not sh("mv -f " .. shq(LIBS .. "/" .. n) .. " " .. shq(backup .. "/" .. n)) then
-          return fail(restore() and "install_failed" or "restore_pending", n)
+  -- Durable plan BEFORE moving any old file. Backups remain until commit.
+  local rows={}
+  for _,t in ipairs(final) do
+    for _,n in ipairs({t.name,t.name..".md5"}) do
+      local cur=rt_destination(n)
+      if not cur or sh("test -L "..shq(cur)) or (Recovery.exists(cur) and not sh("test -f "..shq(cur))) then return fail("unsafe_zip",n) end
+      local old=Recovery.exists(cur) and Recovery.hash(cur) or false
+      if Recovery.exists(cur) and not old then return fail("checksum",n) end
+      if n==t.name or old then
+        local staged=staging.."/"..n
+        if n~=t.name then
+          local f=io.open(staged,"wb");if not f then return fail("no_write",staged) end
+          local ok=f:write(index[t.name].md5.."  "..t.name.."\n");f:close()
+          if not ok then return fail("no_write",staged) end
         end
-        moved[#moved + 1] = n
+        local new=Recovery.hash(staged)
+        if not new then return fail("checksum",n) end
+        rows[#rows+1]={rel=n,old=old,new=new}
       end
     end
-    if not sh("mv -f " .. shq(staging .. "/" .. t.name) .. " " .. shq(cur)) then
-      return fail(restore() and "install_failed" or "restore_pending", t.name)
-    end
-    placed[#placed + 1] = t.name
-    sh("chmod 644 " .. shq(cur) .. " 2>/dev/null")
-    -- se havia um .md5 ao lado, grava o md5 novo (mesmo formato do md5sum)
-    for _, n in ipairs(moved) do
-      if n == t.name .. ".md5" then
-        local fh = io.open(cur .. ".md5", "wb")
-        if fh then fh:write(index[t.name].md5 .. "  " .. t.name .. "\n"); fh:close(); placed[#placed + 1] = n end
-      end
-    end
-    send({ t = "progress", phase = "install", done = i, total = #final, label = t.name })
   end
-  if not sh("sync") then
-    return fail(restore() and "install_failed" or "restore_pending", LIBS)
+  if not storage_valid() or not sh("mkdir "..shq(journal)) or not sh("mkdir "..shq(journal.."/backup")) then return fail("recovery_required",journal) end
+  if not Recovery.prepare(journal.."/transaction.json",signature,rows) or not Recovery.atomic(journal.."/state","applying\n") then return fail("recovery_required",journal) end
+  local function restore()
+    return Recovery.restore(recovery_options()) and clean_verified()
   end
-
-  -- 10) limpeza
-  sh("rm -rf " .. shq(backup))
+  for i,e in ipairs(rows) do
+    if not storage_valid() then return fail("recovery_required",journal) end
+    local cur=LIBS.."/"..e.rel
+    if sh("test -L "..shq(cur)) or (e.old and Recovery.hash(cur)~=e.old) or (not e.old and Recovery.exists(cur)) then return fail("recovery_required",journal) end
+    local bk=journal.."/backup/"..e.rel
+    if e.old and (not os.rename(cur,bk) or not sh("sync")) then
+      local ok=restore();return fail(ok and "install_failed" or "recovery_required",ok and e.rel or journal)
+    end
+    if not storage_valid() then return fail("recovery_required",journal) end
+    if not os.rename(staging.."/"..e.rel,cur) or Recovery.hash(cur)~=e.new then
+      local ok=restore();return fail(ok and "install_failed" or "recovery_required",ok and e.rel or journal)
+    end
+    if job.test_fail=="interrupt" and i==1 then
+      sh("sync");return send({t="error",code="recovery_required",detail=journal})
+    end
+    send({t="progress",phase="install",done=i,total=#rows,label=e.rel})
+  end
+  if not sh("sync") or not storage_valid() or not Recovery.atomic(journal.."/state","done\n") then return fail("recovery_required",journal) end
+  if not clean_verified() then return fail("recovery_required",journal) end
+  staging=nil
   cleanup()
   local newn, updn = 0, 0
   for _, t in ipairs(final) do if t.kind == "new" then newn = newn + 1 else updn = updn + 1 end end
-  log("integrity verified: ZIP CRC, size and MD5 of selected runtimes")
   log(string.format("concluido: %d novos, %d atualizados em %s", newn, updn, LIBS))
   send({ t = "done", new = newn, update = updn, ok = #uptodate, missing = missing, libs = LIBS })
 end

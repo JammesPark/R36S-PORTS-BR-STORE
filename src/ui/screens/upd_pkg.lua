@@ -22,7 +22,7 @@ function S:enter(p)
 end
 
 function S:start_analyze()
-  local ok = Manager.start("analyze", { archive = self.p.path }, function(j)
+  local ok = Manager.start("analyze", { archive = self.p.path, expected=self.p.expected }, function(j)
     if j.state == "done" then self.report = j.result.report; self.state = "report"
     else self.err = Manager.message(j.error_code, j.detail); self.state = "error" end
   end)
@@ -142,11 +142,9 @@ function S:draw()
 end
 
 function S:install()
-  -- Notes may be opened after game.love has been replaced.
-  require("ui.screens.upd_notes")
   local r = self.report
   local p = self.p
-  local ok, why = Manager.start("install", { archive = p.path, origin = p.origin, package = p.name, version = r.version, ota_feed = p.ota_feed },
+  local ok, why = Manager.start("install", { archive = p.path, expected=p.expected, sha256=p.sha256, origin = p.origin, package = p.name, version = r.version },
     function(j)
       if j.state == "done" then
         self.state = "done"
@@ -233,7 +231,7 @@ function S:action(act)
     end
     -- os arquivos do hub foram trocados: continuar usando o app sem reiniciar
     -- faz ele fechar com erro ao abrir uma tela ou tarefa nova
-    if act == "a" or act == "b" then Manager.restart_app() end
+    if act == "a" or act == "b" then require("ui.screens.updmgr").restart_app() end
     return
   end
   if act == "b" then App.pop()

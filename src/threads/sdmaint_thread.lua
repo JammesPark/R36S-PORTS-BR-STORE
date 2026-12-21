@@ -304,27 +304,15 @@ local function op_sync()
   R.ok = U.exec_ok("sync")
 end
 
-local function op_cleantmp()
-  local dir = job.tmp
-  local list = U.capture("cd " .. U.shq(dir) .. " 2>/dev/null && ls -1d job_* runtimes_job 2>/dev/null") or ""
-  local n, bytes = 0, 0
-  for name in list:gmatch("[^\n]+") do
-    if name:match("^job_[%w_%-%.]+$") or name == "runtimes_job" then
-      local kb = tonumber((U.capture("du -sk " .. U.shq(dir .. "/" .. name) .. " 2>/dev/null") or ""):match("^(%d+)") or "") or 0
-      if U.exec_ok("rm -rf -- " .. U.shq(dir .. "/" .. name)) then n, bytes = n + 1, bytes + kb * 1024 end
-    end
-  end
-  R.removed, R.bytes = n, bytes
-end
-
 local ok, err = pcall(function()
+  local valid, why = M.validate_job(job)
+  if not valid then R.error = why; return end
   if job.op == "analyze" then op_analyze()
   elseif job.op == "dups" then op_dups()
   elseif job.op == "integrity" then op_integrity()
   elseif job.op == "fsck" then op_fsck()
   elseif job.op == "trim" then op_trim()
   elseif job.op == "sync" then op_sync()
-  elseif job.op == "cleantmp" then op_cleantmp()
   end
 end)
 if not ok then R.error = tostring(err) end

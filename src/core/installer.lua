@@ -5,39 +5,41 @@ local L = require("lib.i18n").L
 local C = require("config")
 local U = require("lib.util")
 local Manifest = require("core.manifest")
-local PortStorage = require("core.portstorage")
 
 local I = { job = nil, seq = 0 }
 
 local ERRORS = {
-  no_ports_dir = "A pasta de ports não foi encontrada: %s",
-  no_write = "Sem permissão para gravar em: %s",
-  no_unzip = "O comando 'unzip' não está disponível no sistema.",
-  no_curl = "Nem 'curl' nem 'wget' estão disponíveis no sistema.",
-  no_space = "Espaço insuficiente no cartão.",
-  http_error = "O servidor recusou o download (link inválido ou removido).",
-  net_error = "Falha de conexão durante o download. Verifique o Wi-Fi e tente de novo.",
-  empty_file = "O download terminou, mas o arquivo veio vazio.",
-  not_zip = "O arquivo baixado não é um pacote válido (ZIP, RAR, 7z ou TAR).",
-  no_extractor = "Não há extrator de %s disponível no console.",
-  encrypted = "Nenhuma senha salva abriu o arquivo compactado. Digite a senha no teclado do console.",
-  incomplete_parts = "Arquivo dividido incompleto ou primeira parte ausente: %s",
-  no_memory = "Memória insuficiente para extrair este arquivo no console.",
-  size_mismatch = "Download incompleto: o tamanho do arquivo não confere.",
-  checksum = "Arquivo corrompido: a verificação (checksum) falhou.",
-  checksum_unavailable = "Ferramenta de verificação de integridade indisponível: %s",
-  bad_zip = "O arquivo compactado está corrompido e não pôde ser extraído.",
-  unsafe_zip = "O pacote contém caminhos inseguros e foi recusado.",
-  empty_pkg = "O pacote não contém arquivos de port.",
-  no_script = "Pacote inválido: nenhum script .sh na raiz do port.",
-  install_failed = "Falha ao copiar para a pasta de ports: %s",
-  no_url = "Este port ainda não tem link de download cadastrado.",
-  busy = "Já existe uma instalação em andamento.",
-  internal = "Erro interno durante a instalação.",
+  source_changed = L("Arquivo local alterado ou ausente."),
+  target_changed = L("Restaure o cartão e destino originais."),
+  no_hash = "Ferramenta de verificação indisponível. Instalação bloqueada.",
+  no_ports_dir = L("A pasta de ports não foi encontrada: %s"),
+  no_write = L("Sem permissão para gravar em: %s"),
+  no_unzip = L("O comando 'unzip' não está disponível no sistema."),
+  no_curl = L("Nem 'curl' nem 'wget' estão disponíveis no sistema."),
+  no_space = L("Espaço insuficiente no cartão."),
+  http_error = L("O servidor recusou o download (link inválido ou removido)."),
+  net_error = L("Falha de conexão durante o download. Verifique o Wi-Fi e tente de novo."),
+  session_unavailable = L("Não foi possível iniciar uma sessão protegida de download. Verifique a instalação da Store e a compatibilidade do sistema."),
+  empty_file = L("O download terminou, mas o arquivo veio vazio."),
+  not_zip = L("O arquivo baixado não é um pacote válido (ZIP, RAR, 7z ou TAR)."),
+  no_extractor = L("Não há extrator de %s disponível no console."),
+  encrypted = L("O arquivo está protegido por senha e nenhuma das senhas salvas funcionou. Adicione a senha certa no arquivo senhas.txt da pasta do hub (Configurações > Downloads > Senhas de arquivos compactados) e tente de novo."),
+  stop_unconfirmed = L("Não foi possível confirmar o encerramento do download. Arquivos preservados; aguarde antes de tentar novamente."),
+  no_memory = L("Memória insuficiente para extrair este arquivo no console."),
+  size_mismatch = L("Download incompleto: o tamanho do arquivo não confere."),
+  checksum = L("Arquivo corrompido: a verificação (checksum) falhou."),
+  bad_zip = L("O arquivo compactado está corrompido e não pôde ser extraído."),
+  unsafe_zip = L("O pacote contém caminhos inseguros e foi recusado."),
+  empty_pkg = L("O pacote não contém arquivos de port."),
+  no_script = L("Pacote inválido: nenhum script .sh na raiz do port."),
+  install_failed = L("Falha ao copiar para a pasta de ports: %s"),
+  no_url = L("Este port ainda não tem link de download cadastrado."),
+  busy = L("Já existe uma instalação em andamento."),
+  internal = L("Erro interno durante a instalação."),
 }
 
 function I.error_text(code, detail)
-  local msg = ERRORS[code] and L(ERRORS[code]) or (L("Erro: ") .. tostring(code))
+  local msg = ERRORS[code] and require("lib.i18n").tr(ERRORS[code]) or (L("Erro: ") .. tostring(code))
   if msg:find("%%s") then msg = msg:format(detail or "") end
   if code == "no_space" and detail and detail:match("^%d+|%d+$") then
     local need, have = detail:match("^(%d+)|(%d+)$")
@@ -52,48 +54,60 @@ function I.error_text(code, detail)
   return msg
 end
 
--- Reconstroi erros no idioma ativo; registros antigos continuam legiveis.
-function I.localized_error(j)
-  if not j then return L("Erro desconhecido.") end
-  if j.error_wrong_password then return L("Senha incorreta.") end
-  if j.error_code and ERRORS[j.error_code] then return I.error_text(j.error_code, j.error_detail) end
-  return require("lib.i18n").tr(j.error or L("Erro desconhecido."))
-end
-
 function I.busy() return I.job ~= nil and not I.job.finished end
 
 --- Inicia a instalacao de um port. Devolve false, erro se nao puder.
 function I.start(p, opts)
   opts = opts or {}
-  if I.busy() then return false, L(ERRORS.busy) end
+  if I.busy() then return false, ERRORS.busy end
   if not opts.local_file and (not p.download_url or not p.download_url:match("^https?://")) then
-    return false, L(ERRORS.no_url)
+    return false, ERRORS.no_url
   end
-  local dest_dir = opts.dest_dir or PortStorage.path("sd1")
-  local storage
-  if (opts.mode or "port") ~= "extract" then
-    local valid, details = PortStorage.validate(dest_dir)
-    if not valid then return false, details end
-    storage=details
-    opts.dest_dir=dest_dir
-    opts.scripts_dir=storage.scripts
-    U.log("storage",storage.card,storage.method,"games",dest_dir,"launchers",storage.scripts or dest_dir)
+  local target,legacy_target
+  if opts.legacy_target_ref~=nil then
+    if opts.target_ref or opts.dest_dir then return false,ERRORS.target_changed end
+    local ok,t=pcall(function()return require("core.install_target").guard(opts.legacy_target_ref)end)
+    local root=U.trim(U.capture("readlink -f -- "..U.shq(C.PORTS_DIR).." 2>/dev/null") or "")
+    if not ok or not t or t.data~=root or t.scripts~=root then return false,ERRORS.target_changed end
+    legacy_target=t
   end
-  local AR = require("core.archives")
-  local parts
-  if opts.local_file then
-    local first, found = AR.validate_parts(opts.local_file)
-    if not first then return false, I.error_text("incomplete_parts", tostring(found or "")) end
-    parts = found
-    if first ~= opts.local_file then
-      opts.local_file = first
-      p.id = "file:" .. first
+  if opts.target_ref~=nil then
+    local local_ok=opts.local_file and opts.local_snapshot and require("core.local_archive").check(opts.local_file,opts.local_snapshot)
+    local remote_ok=not opts.local_file and opts.partial and type(p.sha256)=="string" and #p.sha256==64 and p.sha256:match("^%x+$")
+    if opts.mode=="extract" or opts.dest_dir or p.allow_no_script or not (local_ok or remote_ok) then
+      return false,L("Instalação com destino não validada.")
+    end
+    local ok,t=pcall(function()return require("core.install_target").guard(opts.target_ref)end)
+    if not ok or not t then return false,ERRORS.target_changed end
+    local okr,reg=pcall(function()return require("core.installed_targets").open()end)
+    if not okr or not reg then return false,L("Registro de instalação indisponível.") end
+    target=t
+  end
+  if opts.local_snapshot and not require("core.local_archive").check(opts.local_file,opts.local_snapshot) then
+    return false,L("Arquivo local alterado ou ausente.")
+  end
+  -- Scoped archives stay on their source volume; a registry failure must
+  -- not cause the loss of the only copy.
+  if target and opts.local_file then opts.delete_source=false end
+  local reserved={}
+  if target or legacy_target then
+    local ok,reg=pcall(function()return require("core.installed_targets").open()end)
+    if not ok or not reg then return false,L("Registro de instalação indisponível.") end
+    local key=require("core.port_inventory").key
+    local ref=(target or legacy_target).ref
+    for _,rec in ipairs(reg.list()) do
+      if key(rec.target)==key(ref) and (legacy_target or rec.id~=p.id) then
+        for _,e in ipairs(rec.entries) do
+          reserved[(legacy_target and "" or (e.root.."/"))..e.name:lower()]=true
+        end
+      end
     end
   end
   I.seq = I.seq + 1
   local j = {
     port = p,
     opts = opts,
+    target = target,
     phase = "prepare",
     done = 0, total = p.size,
     speed = 0, eta = nil,
@@ -112,31 +126,32 @@ function I.start(p, opts)
   j.thread:start({ lang = require("lib.i18n").lang,
     out_channel = j.out, in_channel = j.inn,
     name = p.name, slug = p.slug,
-    url = p.download_url,
+    url = p.download_url, partial=opts.partial,
     expected_size = p.size_exact and p.size or 0,
     sha256 = p.sha256, md5 = p.md5,
-    ports_dir = dest_dir, tmp_dir = (opts.mode == "extract") and C.TMP_DIR or PortStorage.tmp_dir(dest_dir,storage),
-    storage_layout=storage and PortStorage.layout(storage), scripts_dir=storage and storage.scripts,
-    ports_device=storage and storage.device, ports_real=storage and storage.real, ports_root_real=storage and storage.root_real,
-    local_file = opts.local_file, delete_source = opts.delete_source and true or false,
+    ports_dir = target and target.data or opts.dest_dir or C.PORTS_DIR, tmp_dir = C.TMP_DIR,
+    target_ref = target and target.ref or nil,
+    legacy_target_ref=legacy_target and legacy_target.ref or nil,
+    reserved=reserved,
+    local_file = opts.local_file, local_snapshot=opts.local_snapshot, delete_source = opts.delete_source and true or false,
     mode = opts.mode or "port",
     fetch_sh = C.FETCH_SH,
-    download_engine = require("core.prefs").get("download_engine") or "auto",
     margin = C.SPACE_MARGIN,
     protected = C.PROTECTED_NAMES,
-    shared_roots = require("core.install_safety").shared_roots(Manifest,p.id,dest_dir),
     allow_no_script = p.allow_no_script,
     bundled_7z = C.APP_DIR .. "/bin/7zzs",
-    secure_7z = C.APP_DIR .. "/bin/secure_7z.py",
-    sevenzip = os.getenv("R36SBR_7Z") or "",
+    sevenzip = os.getenv("PORTSSTORE_OFFICIAL_7Z") or "",
     preapproved = opts.preapproved and true or false,
-    passwords = opts.password and { opts.password } or AR.passwords(),
-    groups = AR.DEFAULT_PASSWORDS,
-    parts = parts,
-    multipart = parts and #parts > 1 or false,
+    -- senhas para arquivos protegidos (grupos de ports + senhas.txt)
+    -- senha digitada no teclado do hub (quando nenhuma salva funcionou): so ela
+    passwords = opts.password and { opts.password } or require("core.archives").passwords(),
+    groups = require("core.archives").DEFAULT_PASSWORDS,
+    -- arquivo local em partes (part1.rar, .7z.001, .zip.001, .z01...)
+    parts = opts.local_file and require("core.archives").parts(opts.local_file) or nil,
+    multipart = opts.local_file and require("core.archives").count(opts.local_file) > 1 or false,
   })
   I.job = j
-  U.log("instalacao iniciada:", p.name, storage and storage.card or "local")
+  U.log("instalacao iniciada:", p.name)
   return true
 end
 
@@ -161,7 +176,6 @@ function I.update()
   if err then
     U.log("thread de instalacao falhou:", err)
     j.finished, j.result, j.error = true, "error", I.error_text("internal", err)
-    j.error_code, j.error_detail = "internal", tostring(err)
     return
   end
   local m = j.out_ch:pop()
@@ -180,33 +194,143 @@ function I.update()
       j.confirm = m.items
     elseif m.t == "done" then
       -- so ports do catalogo entram no registro do hub (arquivos locais nao)
-      if not (j.opts and j.opts.local_file) then
-        local old=Manifest.record_at(j.port.id,j.opts.dest_dir or C.PORTS_DIR)
-        local prev=old and old.gamelist
-        Manifest.record(j.port, m.entries, j.opts.dest_dir or C.PORTS_DIR,m.files,j.opts.scripts_dir)
+      if j.target then
+        -- Do not publish a record for a different card, or write gamelist/
+        -- cover metadata through the legacy global C.PORTS_DIR callback.
+        local ok,recorded=pcall(function()
+          local t=require("core.install_target").guard(j.target.ref,j.target)
+          if not t then return false end
+          local reg=require("core.installed_targets").open()
+          return reg and reg.put(j.port,t.ref,m.target_entries)
+        end)
+        if not ok or not recorded then
+          j.finished,j.result,j.error_code=true,"error","registration"
+          j.error=L("Arquivos instalados, mas o registro do cartão não foi confirmado.")
+          return
+        end
+      elseif not (j.opts and j.opts.local_file) then
+        local prev = Manifest.data[j.port.id] and Manifest.data[j.port.id].gamelist
+        if not Manifest.record(j.port,m.entries) then
+          Manifest.rescan(true)
+          j.finished,j.result,j.error_code=true,"error","registration"
+          j.error="Arquivos instalados, mas o registro falhou. Confira o espaço e Meus Ports."
+          return
+        end
         I.apply_es_cover(j, m.entries, prev)
+      elseif (j.opts.mode or "port") == "port" then
+        -- arquivo local instalado como port: origem (grupo da senha) e a capa
+        -- que veio dentro do pacote, no EmulationStation e no hub
+        j.source = m.source
+        local okx, err = pcall(I.local_port_extras, j, m.entries or {}, m.source, m.porthub)
+        if not okx then U.log("port local: extras falharam:", tostring(err)) end
       end
       Manifest.rescan(true)
+      j.remote_verified = m.remote_verified == true
       j.finished, j.result, j.entries, j.deleted = true, "done", m.entries, m.deleted
+      -- port novo na pasta ports: a lista do EmulationStation fica desatualizada
+      if (j.opts.mode or "port") == "port" and rawget(_G, "App") then App.ports_changed = true end
     elseif m.t == "error" then
       j.finished, j.result = true, "error"
       j.error = I.error_text(m.code, m.detail)
-      j.error_code, j.error_detail = m.code, m.detail
+      j.error_code = m.code
       if m.code == "encrypted" and j.opts and j.opts.password then
         j.error = L("Senha incorreta.")
-        j.error_wrong_password, j.error_detail = true, nil
       end
+    elseif m.t=="paused" then
+      j.finished,j.result,j.done,j.error=true,"paused",m.done,m.detail
     elseif m.t == "cancelled" then
       j.finished, j.result = true, "cancelled"
     end
     m = j.out_ch:pop()
   end
-  if not j.finished and not j.thread:isRunning() and j.out_ch:getCount()==0 then
-    j.finished,j.result,j.error_code=true,"error","internal"
-    j.error_detail="worker ended without completion"
-    j.error=I.error_text("internal",j.error_detail)
-    U.log("instalacao: thread terminou sem resultado")
+end
+
+--- Port instalado de arquivo local: guarda de onde veio (grupo da senha) e
+--- usa a capa que veio dentro do pacote (cover/capa/boxart/folder/poster...)
+--- no gamelist.xml. O EmulationStation e o hub leem a mesma capa.
+I.LOCAL_FILE = "local_sources.json"
+function I.local_sources()
+  local ok, t = pcall(love.filesystem.read, I.LOCAL_FILE)
+  local d = ok and t and require("lib.json").decode(t)
+  return type(d) == "table" and d or {}
+end
+
+local IMG_RANK = { "cover", "capa", "boxart", "box", "poster", "folder", "portada", "screenshot" }
+function I.find_pack_cover(entries)
+  local dir = C.PORTS_DIR
+  local cands = {}
+  for _, n in ipairs(entries) do
+    local full = dir .. "/" .. n
+    if n:lower():match("%.png$") or n:lower():match("%.jpe?g$") then
+      cands[#cands + 1] = full
+    elseif U.is_dir(full) then
+      local out = U.capture("find " .. U.shq(full) .. " -maxdepth 2 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \\) -size -4M 2>/dev/null | head -n 200") or ""
+      for f in out:gmatch("[^\n]+") do cands[#cands + 1] = f end
+    end
   end
+  local best, best_rank
+  for _, f in ipairs(cands) do
+    local base = (f:match("([^/]+)$") or ""):lower()
+    for r, key in ipairs(IMG_RANK) do
+      if base:find(key, 1, true) and (not best_rank or r < best_rank) then best, best_rank = f, r end
+    end
+  end
+  return best
+end
+
+--- creditos do port: porthub.txt (do pacote ou ja dentro da pasta do jogo);
+--- sem ele, o "porter" do port.json do PortMaster
+function I.read_credits(entries, porthub_text)
+  local AR = require("core.archives")
+  local cr = AR.parse_credits(porthub_text)
+  if cr then return cr end
+  for _, n in ipairs(entries) do
+    local dir = C.PORTS_DIR .. "/" .. n
+    if U.is_dir(dir) then
+      cr = AR.parse_credits(U.read_file(dir .. "/porthub.txt"))
+      if cr then return cr end
+    end
+  end
+  for _, n in ipairs(entries) do
+    local pj = U.read_file(C.PORTS_DIR .. "/" .. n .. "/port.json")
+    local porter = pj and pj:match('"porter"%s*:%s*%[%s*"([^"]+)"') or (pj and pj:match('"porter"%s*:%s*"([^"]+)"'))
+    if porter and porter ~= "" then return { developer = porter } end
+  end
+  return nil
+end
+
+function I.local_port_extras(j, entries, source, porthub_text)
+  local scripts = {}
+  for _, n in ipairs(entries) do if n:lower():match("%.sh$") then scripts[#scripts + 1] = n end end
+  if #scripts == 0 then return end
+  local archive = (j.opts.local_file or ""):match("([^/]+)$")
+  local credits = I.read_credits(entries, porthub_text)
+  j.credits = credits
+  -- grupo informado pelo desenvolvedor vale quando nao veio da senha
+  if not source and credits and credits.group then source = credits.group; j.source = source end
+  -- 1) origem
+  local d = I.local_sources()
+  for _, sc in ipairs(scripts) do
+    d[sc] = { source = source, archive = archive, date = os.date("%Y-%m-%d"), credits = credits }
+  end
+  pcall(love.filesystem.write, I.LOCAL_FILE, require("lib.json").encode(d))
+  -- 2) capa que veio no pacote -> gamelist.xml (EmulationStation e hub)
+  local cover = I.find_pack_cover(entries)
+  j.pack_cover = cover
+  if cover then
+    local title = scripts[1]:gsub("%.[sS][hH]$", "")
+    local AR = require("core.archives")
+    local link = (credits and credits.link) or AR.GROUP_LINKS[source or ""]
+    local origin = source and (string.format(require("lib.i18n").tr(L("Baixado do grupo do Telegram %s.")), source)
+      .. (link and (" " .. link) or "")) or nil
+    local desc = credits and credits.description
+    if desc and origin then desc = desc .. "\n" .. origin elseif not desc then desc = origin end
+    local p = { id = "local-" .. title, name = (credits and credits.title) or title,
+      description = desc, developer = credits and credits.developer }
+    local okc, info, why = pcall(require("core.esgamelist").add_port, p, entries, cover)
+    U.log("port local: capa do pacote", cover, okc and info and "aplicada" or tostring(okc and why or info))
+  end
+  Manifest.rescan(true)
 end
 
 --- capa do port na lista de Ports do EmulationStation (gamelist.xml)
@@ -214,17 +338,15 @@ function I.apply_es_cover(j, entries, prev)
   local p = j.port
   local ok, err = pcall(function()
     require("core.covers").fetch_file(p, function(file)
-      local okc, info, why = pcall(require("core.esgamelist").add_port, p, entries, file,
-        j.opts.dest_dir or C.PORTS_DIR)
+      local okc, info, why = pcall(require("core.esgamelist").add_port, p, entries, file)
       if okc and info then
         -- reinstalacao: a entrada criada antes continua sendo do hub
-        if prev and (not prev.ports_dir or prev.ports_dir == (j.opts.dest_dir or C.PORTS_DIR))
-            and type(prev.entries) == "table" then
+        if prev and type(prev.entries) == "table" then
           local seen = {}
           for _, e in ipairs(info.entries) do seen[e.script] = true end
           for _, e in ipairs(prev.entries) do if not seen[e.script] then info.entries[#info.entries + 1] = e end end
         end
-        local rec=Manifest.record_at(p.id,j.opts.dest_dir or C.PORTS_DIR)
+        local rec = Manifest.data[p.id]
         if rec then rec.gamelist = info; Manifest.save() end
         j.es_cover = true
         U.log("gamelist.xml: capa de " .. tostring(p.name), #info.entries > 0 and info.entries[1].mode or "ja tinha imagem")
@@ -238,8 +360,9 @@ end
 
 function I.cancel()
   local j = I.job
-  if not j or j.finished then return end
+  if not j or j.finished or j.cancelling or j.phase=="install" then return end
   j.cancelling = true
+  U.log("cancelamento solicitado",j.phase)
   j.in_ch:push({ t = "cancel" })
 end
 

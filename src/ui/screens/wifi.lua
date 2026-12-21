@@ -1,6 +1,6 @@
 -- =============================================================================
 --  Configuracoes > Rede e conectividade > Gerenciar Wi-Fi
---  Abas: REDES DISPONIVEIS | REDES SALVAS (L1/R1). Gerenciador nativo do firmware.
+--  Abas: REDES DISPONIVEIS | REDES SALVAS (L1/R1). Serviço ativo do sistema.
 --  A: escolher | Y: pesquisar de novo | B: voltar
 -- =============================================================================
 local L = require("lib.i18n").L
@@ -51,6 +51,11 @@ end
 --- mensagem de cada estado de conexao
 function W.state_text(state)
   local M = {
+    service = L("Serviço Wi-Fi compatível indisponível. Confira a rede nas opções do sistema."),
+    dhcp = L("Sem endereço IPv4 válido. Verifique o DHCP."),
+    association = L("Não foi possível confirmar a associação à rede."),
+    busy = L("Serviço ocupado. Tente novamente."),
+    unsupported = L("Segurança da rede incompatível."),
     connected = L("Conectado."),
     auth = L("Senha incorreta ou autenticação recusada."),
     unavailable = L("Rede indisponível."),
@@ -92,6 +97,10 @@ end
 
 function S:request(op, params)
   if self.job then self.pending = { op, params }; return end   -- um pedido por vez
+  params = params or {}
+  if self.status and op ~= "scan" then
+    params.backend, params.iface = self.status.backend, self.status.iface
+  end
   self.busy = op
   self.job = J.start(op, params)
 end
@@ -106,17 +115,23 @@ function S:update()
     self.pending = nil
     self:request(p[1], p[2])
   end
-  if r.status then self.status = r.status end
-  if r.error and not r.list and r.op ~= "status" then self.err = r.error end
+  if r.status then
+    local st=self.status
+    if st and (st.backend~=r.status.backend or st.iface~=r.status.iface) then
+      self.saved,self.nets=nil,nil
+    end
+    self.status=r.status
+  end
+  if r.error and not r.list and r.op ~= "status" then self.err = W.state_text(r.error) end
   if r.op == "scan" then
-    self.nets = r.list or self.nets
+    self.nets = r.list or {}
     if r.list then self.err = nil end
-    if not self.saved then self:request("saved") end
+    if r.list then self:request("saved") end
   elseif r.op == "saved" or r.op == "forget" then
     self.saved = r.list or self.saved
-    if r.op == "forget" then App.toast(r.ok and L("Rede esquecida.") or (L("Falha: ") .. tostring(r.detail)), r.ok and "ok" or "error") end
+    if r.op == "forget" then App.toast(r.ok and L("Rede esquecida.") or (L("Falha: ") .. W.state_text(r.error or r.detail)), r.ok and "ok" or "error") end
   elseif r.op == "disconnect" then
-    App.toast(r.ok and L("Desconectado.") or (L("Falha: ") .. tostring(r.detail)), r.ok and "ok" or "error")
+    App.toast(r.ok and L("Desconectado.") or (L("Falha: ") .. W.state_text(r.error or r.detail)), r.ok and "ok" or "error")
     Net.invalidate()
     self:request("saved")
   elseif r.op == "reconnect" then
@@ -124,7 +139,7 @@ function S:update()
     if res.ok then
       App.toast(L("Conectado.") .. (res.ip and ("  IP " .. res.ip) or ""), "ok")
     else
-      App.toast(W.state_text(res.state), "error")
+      App.toast(W.state_text(r.error or res.state), "error")
     end
     Net.invalidate()
     self:request("saved")
@@ -133,7 +148,7 @@ end
 
 -- itens navegaveis da aba atual
 function S:items()
-  local t = {}
+  local t = { { kind = "status" } }
   if self.tab == 1 then
     t[#t + 1] = { kind = "scan" }
     for _, n in ipairs(self.nets or {}) do t[#t + 1] = { kind = "net", net = n } end
@@ -144,7 +159,8 @@ function S:items()
 end
 
 local function saved_for(self, ssid)
-  for _, s in ipairs(self.saved or {}) do if s.ssid == ssid then return s end end
+  for _, s in ipairs(self.saved or {}) do if s.ssid == ssid and s.active then return s end end
+  for _,s in ipairs(self.saved or {}) do if s.ssid==ssid then return s end end
 end
 
 -- ---------------------------------------------------------------------------
@@ -165,34 +181,27 @@ function S:draw()
     G.hints({ { "b", L("Voltar") } })
     return
   end
-  if not st.available then
-    self:draw_unavailable(L("GERENCIADOR DE REDE NÃO ENCONTRADO"),
-      L("O gerenciador de rede do sistema não foi encontrado. Ative o Wi-Fi nas configurações do sistema do console."))
-    G.hints({ { "b", L("Voltar") } })
-    return
-  end
-  if st.running == false then
-    self:draw_unavailable(L("GERENCIADOR DE REDE PARADO"),
-      L("O gerenciador de rede do sistema não está em execução. Ative o Wi-Fi nas configurações do sistema do console."))
-    G.hints({ { "b", L("Voltar") } })
+  if not st.backend then
+    self:draw_unavailable(L("WI-FI INDISPONÍVEL"), W.state_text(st.reason))
+    G.hints({ { "y", L("Pesquisar") }, { "b", L("Voltar") } })
     return
   end
 
   local items = self:items()
-  self.sel = math.max(1, math.min(self.sel, #items))
+  if self.sel > #items then self.sel = #items end
+  local cur = items[self.sel]
 
-  -- Estado informativo: ativar/desativar o radio apenas pelo firmware.
-  G.panel(12, 50, 640 - 24, 68, { bg = T.c.bg1, border = T.c.line, lw = 1 })
+  -- painel superior: serviço Wi-Fi + conexao atual
+  local on = cur and cur.kind == "status"
+  G.panel(12, 50, 640 - 24, 68, { bg = on and T.c.bg3 or T.c.bg1, border = on and T.c.accent or T.c.line, lw = on and 2 or 1 })
   Icons.draw("set_network", 26, 62, st.connected and T.c.green or T.c.dim, 1)
-  G.text(T.f.bodyb, "Wi-Fi" .. (st.backend == "archr" and " · ArchR / IWD" or ""), 60, 62, T.c.text)
-  local radio = st.radio
-  local lbl = (radio == nil) and L("INDISPONÍVEL") or (radio and L("ATIVADO") or L("DESATIVADO"))
-  G.text(T.f.pix8, lbl, 640 - 30 - T.f.pix8:getWidth(I18N.tr(lbl)), 67,
-    radio == nil and T.c.red or (radio and T.c.green or T.c.dim))
+  G.text(T.f.bodyb, "Wi-Fi", 60, 62, T.c.text)
+  local lbl
+  G.text(T.f.small, st.backend, 300, 62, T.c.dim, "right", 300)
   local line
-  if not st.iface then line, lbl = L("Adaptador Wi-Fi não encontrado.") .. " " .. L("O Wi-Fi está desativado. Ative-o pelo sistema do console."), T.c.red
+  if not st.iface then line, lbl = L("Adaptador Wi-Fi não encontrado. Conecte o adaptador USB e ative-o pelo \"Wifi Toggle\" do sistema."), T.c.red
   elseif st.connected then
-    local sig = Net.signal(st.iface)
+    local sig = st.signal
     line = L("Conectado a ") .. (st.connection or "?") .. "  •  IP " .. st.ip
       .. (sig and ("  •  " .. L("sinal ") .. sig.quality .. "%") or "") .. "  •  " .. st.iface
     lbl = T.c.green
@@ -213,8 +222,8 @@ function S:draw()
 
   -- lista
   local list = {}
-  for i = 1, #items do list[#list + 1] = { i = i, it = items[i] } end
-  local selpos = self.sel
+  for i = 2, #items do list[#list + 1] = { i = i, it = items[i] } end
+  local selpos = self.sel - 1
   if selpos > self.top + VISIBLE then self.top = selpos - VISIBLE end
   if selpos >= 1 and selpos <= self.top then self.top = selpos - 1 end
   if self.top < 0 then self.top = 0 end
@@ -232,7 +241,7 @@ function S:draw()
       local n = it.net
       W.draw_bars(26, y + 9, n.signal, n.in_use and T.c.green or T.c.accent2, T.c.line)
       local right = 640 - 30
-      if n.in_use then
+      if n.in_use and st.connected and st.connection==n.ssid then
         local tg = L("CONECTADA"); local tw = T.f.pix8:getWidth(I18N.tr(tg)) + 12
         G.tag(tg, right - tw, y + 10, T.c.green, T.c.bg0, T.f.pix8); right = right - tw - 8
       elseif saved_for(self, n.ssid) then
@@ -248,7 +257,7 @@ function S:draw()
       local s = it.saved
       Icons.draw("set_network", 24, y + 6, s.active and T.c.green or T.c.dim, 1)
       local right = 640 - 30
-      if s.active then
+      if s.active and st.connected and st.uuid==s.uuid then
         local tg = L("CONECTADA"); local tw = T.f.pix8:getWidth(I18N.tr(tg)) + 12
         G.tag(tg, right - tw, y + 10, T.c.green, T.c.bg0, T.f.pix8); right = right - tw - 8
       end
@@ -260,7 +269,7 @@ function S:draw()
   end
   if #list == 0 or (self.tab == 1 and #list == 1 and self.nets and #self.nets == 0 and not self.busy) then
     local msg = self.tab == 2 and (self.saved and L("Nenhuma rede Wi-Fi salva.") or L("Carregando..."))
-      or (st.radio == false and L("O Wi-Fi está desativado. Ative-o pelo sistema do console.") or L("Nenhuma rede encontrada. Tente pesquisar de novo."))
+      or (st.radio == false and L("O Wi-Fi está desativado. Ative-o pelo sistema.") or L("Nenhuma rede encontrada. Tente pesquisar de novo."))
     G.text(T.f.small, msg, 12, y + 14, T.c.dim, "center", 640 - 24)
   end
   if self.err then G.text_fit(T.f.small, L("Erro: ") .. self.err, 24, 418, 600, T.c.red) end
@@ -277,7 +286,7 @@ function S:open_saved(s)
   local st = self.status or {}
   local btns = {}
   if s.active then
-    btns[#btns + 1] = { label = L("DESCONECTAR"), fn = function() W.guard(function() self:request("disconnect", { iface = st.iface }) end) end }
+    btns[#btns + 1] = { label = L("DESCONECTAR"), fn = function() W.guard(function() self:request("disconnect", { uuid = s.uuid }) end) end }
   else
     btns[#btns + 1] = { label = L("CONECTAR"), fn = function()
       W.guard(function()
@@ -294,36 +303,47 @@ function S:open_saved(s)
   end }
   btns[#btns + 1] = { label = L("VOLTAR") }
   App.show_dialog({ title = s.ssid, kind = "info",
-    body = (s.active and L("Rede conectada agora.") or L("Rede salva.")) .. "\n" .. L("Senha guardada pelo sistema"),
+    body = (s.active and L("Rede conectada agora.") or L("Rede salva.")) .. "\n" .. L("A senha fica guardada pelo sistema e não é exibida."),
     buttons = btns })
 end
 
 function S:action(act)
   local st = self.status
-  if act == "b" then App.pop(); return end
-  if not st or not st.available then return end
+  if act == "b" then
+    if self.job then
+      J.cancel(self.job)
+      self.pending=nil
+      if self.busy~="scan" and self.busy~="saved" then return end
+    end
+    App.pop()
+    return
+  end
+  if not st or not st.backend then
+    if act=="y" and not self.busy then self:request("scan") end
+    return
+  end
   local items = self:items()
   local n = #items
-  if act == "up" and n > 0 then self.sel = (self.sel - 2) % n + 1
-  elseif act == "down" and n > 0 then self.sel = self.sel % n + 1
+  if act == "up" then self.sel = (self.sel - 2) % n + 1
+  elseif act == "down" then self.sel = self.sel % n + 1
   elseif act == "l1" or act == "r1" then
     self.tab = self.tab == 1 and 2 or 1
-    self.sel, self.top = 1, 0
+    self.sel, self.top = math.min(self.sel, 2), 0
     if self.tab == 2 and not self.busy then self:request("saved") end
   elseif act == "y" and not self.busy then self:request(self.tab == 1 and "scan" or "saved")
-  elseif act == "a" and not self.busy then
+  elseif act == "a" then
     local it = items[self.sel]
-    if not it then return end
-    if it.kind == "scan" then
+    if not it or self.busy then return end
+    if it.kind == "status" or it.kind == "scan" then
       if not self.busy then self:request("scan") end
     elseif it.kind == "net" then
-      if it.net.in_use then
+      if it.net.in_use and st.connected then
         local s = saved_for(self, it.net.ssid)
         if s then self:open_saved(s) end
         return
       end
       local s = saved_for(self, it.net.ssid)
-      App.push("wifi_connect", { net = it.net, iface = st.iface, saved = s, backend = st.backend })
+      App.push("wifi_connect", { net = it.net, backend = st.backend, iface = st.iface, saved = s })
     elseif it.kind == "saved" then
       self:open_saved(it.saved)
     end

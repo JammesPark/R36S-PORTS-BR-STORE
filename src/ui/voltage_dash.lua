@@ -8,18 +8,6 @@ local Catalog=require("core.catalog")
 local Covers=require("core.covers")
 local V=require("ui.voltage")
 local D={}
-local function feed(s)
-  if s.voltage_feed and not s.dash_dirty then return s.voltage_feed end
-  local f=require("core.force_feed").build()
-  local list={}
-  for _,entry in ipairs(f.novos or {}) do
-    if entry.port then list[#list+1]=entry.port end
-  end
-  s.voltage_feed=list
-  s.dash_dirty=false
-  s.voltage_i=math.max(1,math.min(#list,s.voltage_i or 1))
-  return list
-end
 function D.geometry(w,h,n)
   local x,y,gap=15,63,15
   local height=h-y-48
@@ -31,16 +19,8 @@ function D.geometry(w,h,n)
   return {x=x,y=y,h=height,hero=hero,rx=rx,rw=rw,gap=g,
     tw=math.floor((rw-g)/2),th=math.floor((height-30-(rows-1)*g)/rows)}
 end
-local function advance(s,dir)
-  local n=#feed(s)
-  if n>0 then s.voltage_i=((s.voltage_i or 1)-1+dir)%n+1 end
-  s.voltage_t=0
-end
 function D.update(S,s,dt)
-  local list=feed(s)
   s.sel=math.max(1,math.min(#S.items,s.sel or 1))
-  s.voltage_t=(s.voltage_t or 0)+dt
-  if #list>1 and App.animations() and s.voltage_t>=5.5 then advance(s,1) end
 end
 function D.draw(S,s)
   local list=S.items
@@ -64,16 +44,19 @@ function D.draw(S,s)
   love.graphics.polygon("fill",x,y,x+w,y,x+w,y+h-25,x+w-30,y+h,x,y+h)
   G.text_fit(T.f.h1,"SURGE",x+13,y+12,w-26,ink)
   G.text(T.f.bodyb,"E D I T I O N",x+15,y+42,ink)
-  local p=feed(s)[s.voltage_i or 1]
+  local p=s.featured[s.feat_i]
   local cy=y+72
   local ch=math.max(72,h-150)
   G.rect(x+13,cy,w-26,ch,ink,0)
   if p then
+    s:slide(x+13,cy,w-26,ch,function(p,left)
+    local x=left-13
     G.cover(Covers.get(p),p,x+13,cy,w-26,ch,Covers.is_loading(p),App.t)
     G.rect(x+13,cy,w-26,23,ink,0,.9)
-    G.text_fit(T.f.small,L("Recém adicionados"),x+20,cy+4,w-40,accent)
+    G.text_fit(T.f.small,L("Adicionados recentes"),x+20,cy+4,w-40,accent)
     G.rect(x+13,cy+ch-24,w-26,24,ink,0,.92)
     G.text_fit(T.f.bodyb,p.name,x+20,cy+ch-21,w-40,T.c.text)
+    end)
   else
     G.text_fit(T.f.bodyb,L("Nenhum port encontrado"),x+20,cy+ch/2-8,w-40,T.c.text)
   end
@@ -107,7 +90,7 @@ function D.draw(S,s)
     G.text(T.f.small,string.format("%02d",i),tx+tw-22,ty+3,on and ink or T.c.faint)
   end
   G.text_fit(T.f.small,C.VERSION_NUM,15,T.H-43,125,T.c.dim)
-  local hints={{"dpad",L("Navegar")},{"a",L("Abrir")},{"b",L("Sair")},{"l1/r1",L("Novidades")},{"start",L("Downloads")}}
+  local hints={{"dpad",L("Navegar")},{"a",L("Abrir")},{"b",L("Sair")},{"l1/r1",L("Novidades")},{"start",L("Downloads")},{"y",L("Ranking")}}
   if require("core.updnotice").pending() then hints[#hints+1]={"select",L("Atualizar")} end
   G.hints(hints)
 end
@@ -118,10 +101,11 @@ function D.action(S,s,act)
     if require("core.prefs").get("exit_mode")=="quit" and not C.OS_MODE then App.quit() else S.exit_dialog() end
   elseif act=="select" and require("core.updnotice").pending() then S.open("update")
   elseif act=="start" then S.open("downloads")
-  elseif act=="l1" or act=="r1" then advance(s,act=="r1" and 1 or -1)
+  elseif act=="y" then S.open("ranking")
+  elseif act=="l1" or act=="r1" then s:feat_go(act=="r1" and 1 or -1,true)
   elseif act=="a" then
     if s.voltage_hero then
-      local p=feed(s)[s.voltage_i or 1]
+      local p=s.featured[s.feat_i]
       if p then App.push("details",{port=p}) else S.open("store") end
     else S.open(S.items[i].id) end
   elseif s.voltage_hero then

@@ -1,5 +1,3 @@
--- Recurso adaptado de R36S PORT HUB v0.5.4, por Lag do Lira (GPL-3.0).
--- R36SPORTSBR STORE HUB: suporte a SD1/SD2 e pacotes locais seguros.
 -- =============================================================================
 --  Arquivos compactados: senhas e arquivos em varias partes
 --  * Senhas: as dos grupos de ports (padrao do hub) + as do usuario em
@@ -88,7 +86,7 @@ end
 function M.file() return C.APP_DIR .. "/senhas.txt" end
 
 local TEMPLATE = [[
-# R36SPORTSBR STORE HUB - senhas de arquivos compactados (.zip, .rar, .7z)
+# R36S PORTS STORE - senhas de arquivos compactados (.zip, .rar, .7z)
 # Uma senha por linha. Linhas que comecam com # sao ignoradas.
 # Ao instalar um arquivo com senha, o hub tenta as senhas do hub
 # (R36SPORTSBR, R36XBR) e depois as desta lista.
@@ -246,47 +244,10 @@ function M.first_part(path)
   if not info then return path end
   -- part1.rar pode ter zeros (part01, part001): procura a de indice 1 de verdade
   for _, p in ipairs(M.parts(path)) do
-    local filename=p:match("([^/]+)$")
-    local i = M.part_info(filename)
+    local i = M.part_info(p:match("([^/]+)$"))
     if i and i.index == 1 and info.kind ~= "zipspan" then return p end
-    if info.kind=="zipspan" and filename:lower()==info.base:lower()..".zip" then return p end
   end
   return dir .. "/" .. info.first_name
-end
-
--- Evita instalar conjuntos incompletos: nenhuma sequencia pode ter lacunas.
--- A ultima parte ausente (sem um indicador final) e detectada pelo extrator.
-function M.validate_parts(path)
-  local parts = M.parts(path)
-  local first = M.first_part(path)
-  if not U.exists(first) then return nil, "primeira parte ausente" end
-  local first_info = M.part_info((first:match("([^/]+)$") or first))
-  if first_info and first_info.index ~= 1 and first_info.kind ~= "zipspan" then
-    return nil, "primeira parte ausente"
-  end
-  local last = 0
-  local group_kind = first_info and first_info.kind
-  local selected, first_present, final_count = false,false,0
-  for _, p in ipairs(parts) do
-    if p==path then selected=true end
-    if p==first then first_present=true end
-    if not U.exists(p) or (U.file_size and (U.file_size(p) or 0)<=0) then return nil, "parte ausente ou vazia" end
-    local info = M.part_info(p:match("([^/]+)$") or p)
-    if info and info.kind ~= "zipspan" then
-      if info.index ~= last + 1 then return nil, "parte ausente: " .. tostring(last + 1) end
-      last = info.index
-    elseif info and info.kind == "zipspan" then
-      if info.index ~= last + 1 then return nil, "parte ausente: " .. tostring(last + 1) end
-      last = info.index
-    else
-      final_count=final_count+1
-    end
-  end
-  if not selected or not first_present or final_count>1 then return nil,"conjunto de partes ambiguo" end
-  if group_kind == "zipspan" and not U.exists(first) then
-    return nil, "arquivo ZIP final ausente"
-  end
-  return first, parts
 end
 
 --- quantas partes (1 = arquivo comum)

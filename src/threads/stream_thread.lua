@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE - transmissao da tela do hub (thread, LuaSocket do LOVE)
+--  R36S PORTS STORE - transmissao da tela do hub (thread, LuaSocket do LOVE)
 --
 --  Servidor HTTP minimo, somente leitura:
 --    GET /<codigo>     -> pagina de visualizacao (HTML embutido, sem arquivos)
@@ -55,15 +55,6 @@ local pending = {}   -- conexoes lendo o pedido
 local viewers = {}   -- conexoes recebendo o fluxo
 local sent_bytes, frames_out, frames_in = 0, 0, 0
 local last_stats, last_alive = love.timer.getTime(), love.timer.getTime()
-local key_message
-local compression_count,compression_time=0,0
-local function frame_message(payload)
-  local before=love.timer.getTime()
-  local data=msg("F",love.data.compress("string","zlib",payload,1))
-  compression_count=compression_count+1
-  compression_time=compression_time+love.timer.getTime()-before
-  return data
-end
 
 local function close(c) pcall(c.sock.close, c.sock) end
 
@@ -147,14 +138,12 @@ while running do
     busy = true
     frames_in = frames_in + 1
     local px, keep = Codec.pixels(img)
-    local any=false
-    for _,v in ipairs(viewers) do if not v.need_key then any=true;break end end
-    local payload,changed=codec:diff(px,not any)
-    if changed>0 then key_message=nil end
+    local any = #viewers > 0
+    local payload = codec:diff(px, not any)
     keep = nil   -- (mantinha viva a copia dos pixels durante a comparacao)
     img:release()
     if payload then
-      local z = frame_message(payload)
+      local z = msg("F", love.data.compress("string", "zlib", payload, 1))
       for _, v in ipairs(viewers) do
         if not v.need_key then enqueue(v, z) end
       end
@@ -203,11 +192,8 @@ while running do
     local v = viewers[i]
     if #v.q == 0 and v.need_key and codec.has then
       v.need_key = false
-      if not key_message then
-        local kf=codec:keyframe()
-        if kf then key_message=frame_message(kf) end
-      end
-      if key_message then enqueue(v,key_message) end
+      local kf = codec:keyframe()
+      if kf then enqueue(v, msg("F", love.data.compress("string", "zlib", kf, 1))) end
     end
     local dead = false
     local loops = 0
@@ -235,10 +221,8 @@ while running do
 
   if now - last_stats >= 1 then
     OUT:push({ t = "stats", viewers = #viewers, kbps = sent_bytes * 8 / 1000 / (now - last_stats),
-      fps = frames_in / (now - last_stats), changed_fps=frames_out/(now-last_stats),
-      compression_count=compression_count,compression_ms=compression_time*1000 })
+      fps = frames_in / (now - last_stats) })
     sent_bytes, frames_in, frames_out = 0, 0, 0
-    compression_count,compression_time=0,0
     last_stats = now
   end
 

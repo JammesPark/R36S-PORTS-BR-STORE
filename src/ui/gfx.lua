@@ -8,7 +8,6 @@ local U = require("lib.util")
 local lg = love.graphics
 
 local G = { sx = 1, ox = 0, oy = 0 }
-local Voltage = require("ui.voltage")
 
 --- Recorte em coordenadas logicas (640x480), respeitando a escala da tela
 -- Recortes aninhados: um recorte dentro de outro fica so na intersecao, e o
@@ -42,43 +41,40 @@ end
 local function rr(r) return (r or 0) * (T.style.round or 1) end
 
 function G.rect(x, y, w, h, c, r, a)
-  if Voltage.active() and (r or 0)>=3 and w>=24 and h>=22 then return Voltage.shape("fill",x,y,w,h,c,a) end
+  if T.style.layout=="voltage" and (r or 0)>=3 and w>=24 and h>=22 then return require("ui.voltage").shape("fill",x,y,w,h,c,a) end
   G.color(c, a)
   r = rr(r)
   lg.rectangle("fill", x, y, w, h, r, r)
 end
 
 function G.frame(x, y, w, h, c, r, lw, a)
-  if Voltage.active() and (r or 0)>=3 and w>=24 and h>=22 then lg.setLineWidth(lw or 1);return Voltage.shape("line",x+.5,y+.5,w-1,h-1,c,a) end
+  if T.style.layout=="voltage" and (r or 0)>=3 and w>=24 and h>=22 then lg.setLineWidth(lw or 1);return require("ui.voltage").shape("line",x+.5,y+.5,w-1,h-1,c,a) end
   G.color(c, a)
   lg.setLineWidth(lw or 1)
   r = rr(r)
   lg.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, r, r)
 end
 
+local NATIVE_SKINS={frame="ui.frame_skin",rebel="ui.rebel_gfx",aurora="ui.aurora_skin",metro360="ui.aurora_skin",windowsxp="ui.xp_skin",windows7="ui.win7_skin",windowsvista="ui.vista_skin",ubuntu="ui.ubuntu_skin"}
+local function native_skin()
+  local mod=NATIVE_SKINS[T.style.layout or ""]
+  return mod and require(mod) or nil
+end
 --- Painel com sombra e borda
 function G.panel(x, y, w, h, opts)
-  if Voltage.active() then
-    opts=opts or {};Voltage.shape("fill",x,y,w,h,opts.bg or T.c.bg1)
-    lg.setLineWidth(opts.lw or 1);Voltage.shape("line",x+.5,y+.5,w-1,h-1,opts.border or T.c.line)
+  if T.style.layout=="voltage" then
+    local V=require("ui.voltage");opts=opts or {};V.shape("fill",x,y,w,h,opts.bg or T.c.bg1)
+    lg.setLineWidth(opts.lw or 1);V.shape("line",x+.5,y+.5,w-1,h-1,opts.border or T.c.line)
     if w>16 and h>5 then G.rect(x+1,y+1,math.min(w-12,56),2,T.c.accent,0) end
     return
   end
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").panel(x,y,w,h,opts) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").panel(x,y,w,h,opts) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").panel(x,y,w,h,opts) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").panel(x,y,w,h,opts) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_skin").panel(x,y,w,h,opts) end
-  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") then return require("ui.console_skin").panel(x,y,w,h,opts) end
+  local ns=native_skin()
+  if T.style.layout=="frame" then return require("ui.modern_skin").panel(x,y,w,h,opts) end
+  if T.style.layout=="rebel" then
+    opts=opts or {};return ns.slash(x,y,w,h,opts.bg or T.c.bg1,opts.border or T.c.line,math.min(8,h/5),opts.lw or 1)
+  end
+  if ns and ns.panel then return ns.panel(x,y,w,h,opts) end
   opts = opts or {}
-  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") then return require("ui.signature_skin").panel(x,y,w,h,opts) end
-  if T.style and T.style.layout == "rebel" then
-    require("ui.rebel_gfx").slash(x,y,w,h,opts.bg or T.c.bg1,opts.border or T.c.line,math.min(8,h/5),opts.lw or 1)
-    return
-  end
-  if T.style and (T.style.layout == "frame" or T.style.layout == "prism") then
-    return require("ui.modern_skin").panel(x,y,w,h,opts)
-  end
   local r = opts.r or 8
   G.rect(x + 3, y + 4, w, h, T.c.shadow, r)
   G.rect(x, y, w, h, opts.bg or T.c.bg1, r)
@@ -106,7 +102,6 @@ end
 
 --- maior fonte da familia (do tamanho atual ao padrao) em que `s` cabe em `maxw`
 function G.fit(font, s, maxw)
-  s = U.safe_utf8(I18N.tr(s or ""))
   local chain = T.shrink_chain(font)
   for _, f in ipairs(chain) do
     if f:getWidth(s) <= maxw then return f, true end
@@ -133,7 +128,13 @@ function G.fit_lines(font, s, w, maxh, plain)
     lh = plain and ff:getHeight() or ff:getHeight() * ff:getLineHeight()
     local _, ls = ff:getWrap(s, w)
     lines = ls
-    if #ls * lh <= maxh + 0.5 then return f, lines, lh, false end
+    -- palavra mais larga que a caixa seria cortada no meio: tenta a fonte menor
+    local word_ok = true
+    for wd in s:gmatch("%S+") do
+      -- so palavras comuns (caminhos e links longos podem quebrar)
+      if #wd <= 24 and not wd:find("[/\\_%.]") and ff:getWidth(wd) > w then word_ok = false; break end
+    end
+    if word_ok and #ls * lh <= maxh + 0.5 then return f, lines, lh, false end
   end
   local maxl = math.max(1, math.floor((maxh + 0.5) / lh))
   local out = {}
@@ -167,12 +168,18 @@ function G.text(font, s, x, y, c, align, w)
   end
 end
 
+-- Reuse layout only, never coordinates/colors/actual drawing. Bound both
+-- entries and string size; invalidate when font family or level changes.
+local FitCache=require("ui.text_fit_cache").new(256)
 function G.text_fit(font, s, x, y, maxw, c)
   s = I18N.tr(s)
-  font = G.fit(font, s, maxw)
-  lg.setFont(font)
+  local fitted,display=FitCache:get(font,s,maxw,T.font_family,T.font_level,function()
+    local f=G.fit(font,s,maxw)
+    return f,pixel_safe(f,U.ellipsize(f,s,maxw))
+  end)
+  lg.setFont(fitted)
   G.color(c or T.c.text)
-  lg.print(pixel_safe(font, U.ellipsize(font, s, maxw)), math.floor(x), math.floor(y))
+  lg.print(display, math.floor(x), math.floor(y))
 end
 
 --- Espaco entre linhas de uma tela feita para o tamanho padrao (px): cresce na
@@ -215,132 +222,126 @@ function G.tag(s, x, y, bg, fg, font)
   s = I18N.tr(s)
   local w = font:getWidth(s) + 12
   local h = font:getHeight() + 8
-  if T.style and T.style.layout=="rebel" then require("ui.rebel_gfx").slash(x,y,w,h,bg,nil,4) else G.rect(x, y, w, h, bg, 4) end
+  G.rect(x, y, w, h, bg, 4)
   G.text(font, s, x + 6, y + 4 + (font == T.f.pix8 and 0 or -1), fg or T.c.bg0)
   return w, h
 end
 
--- Teclas fisicas: contraste fixo, sem preenchimento azul/vermelho do tema.
-local KEY_BG={0.12,0.14,0.17,1}
-local KEY_EDGE={0.75,0.79,0.83,1}
-local KEY_FG={1,1,1,1}
-local HINT_LABEL={l1="L1",r1="R1",l2="L2",r2="R2",start="START",select="SELECT",["l1/r1"]="L1/R1",["l2/r2"]="L2/R2"}
-local function round_key(btn) return btn=="a" or btn=="b" or btn=="x" or btn=="y" end
+--- Botao do controle desenhado (circulo com letra)
+local HINT_LABEL = { l1="L1", r1="R1", l1r1="L1/R1", ["l1/r1"]="L1/R1", l2="L2", r2="R2", l3="L3", r3="R3", fn="FN", start="START", select="SELECT" }
+local function hint_label(btn) return HINT_LABEL[btn] or btn:upper() end
 local function key_width(btn)
-  if round_key(btn) or btn=="dpad" then return 16 end
-  return T.f.pix8:getWidth(HINT_LABEL[btn] or btn)+10
+  if btn=="a" or btn=="b" or btn=="x" or btn=="y" or btn=="dpad" then return 16 end
+  return T.f.pix8:getWidth(hint_label(btn))+10
 end
-function G.button_icon(btn,x,y,override)
-  if Voltage.active() and round_key(btn) then
-    local c=override or T.btn[btn] or T.c.dim
-    Voltage.shape("fill",x,y,16,16,c,1,4)
-    local f=T.f.pix8;local label=btn:upper();G.text(f,label,x+(16-f:getWidth(label))/2,y+(16-f:getHeight())/2,T.c.bg0);return 16
-  end
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").key(btn,x,y,key_width(btn),HINT_LABEL[btn] or btn:upper()) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").key(btn,x,y,key_width(btn),HINT_LABEL[btn] or btn:upper()) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").key(btn,x,y,key_width(btn),HINT_LABEL[btn] or btn:upper()) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").key(btn,x,y,key_width(btn),HINT_LABEL[btn] or btn:upper()) end
-  if T.style and T.style.layout=="frame" then return require("ui.frame_skin").key(btn,x,y,key_width(btn),HINT_LABEL[btn] or btn:upper()) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_gfx").key(btn,x,y,key_width(btn),HINT_LABEL[btn] or btn:upper()) end
-  if round_key(btn) then
-    G.color(KEY_BG); lg.circle("fill",x+8,y+8,8)
-    G.color(KEY_EDGE); lg.setLineWidth(1); lg.circle("line",x+8,y+8,7.5)
-    local f=T.f.pix8; local label=btn:upper()
-    G.text(f,label,x+(16-f:getWidth(label))/2,y+(16-f:getHeight())/2,KEY_FG)
+function G.button_icon(btn, x, y, override)
+  local c = override or T.btn[btn] or T.c.dim
+  local ns=native_skin()
+  if not override and ns and ns.key then return ns.key(btn,x,y,key_width(btn),hint_label(btn)) end
+  if btn == "a" or btn == "b" or btn == "x" or btn == "y" then
+    G.color(c)
+    lg.circle("fill", x + 8, y + 8, 8)
+    G.text(T.f.pix8, btn:upper(), x + 4, y + 4, T.c.bg0)
     return 16
   end
-  if btn=="dpad" then
-    G.color(KEY_EDGE)
-    lg.rectangle("fill",x+5,y,6,16,1.5,1.5)
-    lg.rectangle("fill",x,y+5,16,6,1.5,1.5)
-    G.color(KEY_BG)
-    lg.polygon("fill",x+8,y+1.5,x+6.5,y+3.5,x+9.5,y+3.5)
-    lg.polygon("fill",x+8,y+14.5,x+6.5,y+12.5,x+9.5,y+12.5)
-    lg.polygon("fill",x+1.5,y+8,x+3.5,y+6.5,x+3.5,y+9.5)
-    lg.polygon("fill",x+14.5,y+8,x+12.5,y+6.5,x+12.5,y+9.5)
-    lg.circle("fill",x+8,y+8,1.2)
+  if btn == "dpad" then
+    -- direcional (cruz) com setinhas nas quatro pontas
+    G.color(c)
+    lg.rectangle("fill", x + 5, y, 6, 16, 1.5, 1.5)
+    lg.rectangle("fill", x, y + 5, 16, 6, 1.5, 1.5)
+    G.color(T.c.bg0)
+    lg.polygon("fill", x + 8, y + 1.5, x + 6.5, y + 3.5, x + 9.5, y + 3.5)       -- cima
+    lg.polygon("fill", x + 8, y + 14.5, x + 6.5, y + 12.5, x + 9.5, y + 12.5)    -- baixo
+    lg.polygon("fill", x + 1.5, y + 8, x + 3.5, y + 6.5, x + 3.5, y + 9.5)       -- esquerda
+    lg.polygon("fill", x + 14.5, y + 8, x + 12.5, y + 6.5, x + 12.5, y + 9.5)    -- direita
+    lg.circle("fill", x + 8, y + 8, 1.2)
     return 16
   end
-  local f=T.f.pix8
-  local label=HINT_LABEL[btn] or btn
-  local w=key_width(btn)
-  G.rect(x,y+1,w,14,KEY_BG,4)
-  G.frame(x,y+1,w,14,KEY_EDGE,4,1)
-  G.text(f,label,x+(w-f:getWidth(label))/2,y+(16-f:getHeight())/2,KEY_FG)
+  local label = hint_label(btn)
+  local f = T.f.pix8
+  local w = f:getWidth(label) + 10
+  G.rect(x, y + 1, w, 14, c, 7)
+  G.text(f, label, x + 5, y + 4, T.c.bg0)
   return w
 end
 
+--- Medir o texto realmente traduzido e reservar todos os botões.
+local HintLayout=require("ui.hint_layout")
+local function hint_items(list,font)
+  local items,i={},1
+  while i<=#list do
+    local key,label=list[i][1],list[i][2] or ""
+    -- Algumas telas desenhavam L1 sem legenda seguido de R1 com legenda;
+    -- combinar a dupla somente quando ambas representam a mesma ação.
+    if key=="l1" and label=="" and list[i+1] and list[i+1][1]=="r1" then
+      key,label="l1r1",list[i+1][2] or "";i=i+1
+    end
+    label=I18N.tr(label)
+    items[#items+1]={button=key,label=label,key=key_width(key),text=font:getWidth(label)}
+    i=i+1
+  end
+  return items
+end
 function G.hints_width(list,font)
-  local tw=14
-  for _,h in ipairs(list) do tw=tw+key_width(h[1])+6+font:getWidth(h[2])+16 end
-  return tw-16
+  local items=hint_items(list,font)
+  return HintLayout.width(items,1,#items,14,16)+2*#items
 end
 
---- Barra de dicas de botoes no rodape (maxx: onde as dicas precisam terminar)
-function G.hints(list, y, maxx)
-  y = y or (T.H - 26)
-  maxx = maxx or (T.W - 10)
-  if T.style.layout=="ubuntu" then
-    require("ui.ubuntu_skin").bar(y-6)
-  elseif T.style.layout=="windowsvista" then
-    require("ui.vista_skin").bar(y-6)
-  elseif T.style.layout=="windows7" then
-    require("ui.win7_skin").bar(y-6)
-  elseif T.style.layout=="windowsxp" then
-    require("ui.xp_skin").bar(y-6)
-  elseif T.style.chrome == "pill" then
-    G.rect(8, y - 4, T.W - 16, 28, T.c.shadow, 14)
-    G.rect(8, y - 6, T.W - 16, 28, T.c.bg1, 14)
-    G.frame(8, y - 6, T.W - 16, 28, T.c.line, 14, 1)
+-- Always draw a single centered row, measuring the translated strings.
+function G.hints(list,y,maxx,inside)
+  y=y or T.H-26
+  maxx=math.min(maxx or T.W-10,T.W-10)
+  local ns=native_skin()
+  local start=inside or 14
+  if inside then -- Native taskbar already painted.
+  elseif ns and ns.bar then ns.bar(y-6)
+  elseif T.style.chrome=="pill" then
+    G.rect(8,y-4,T.W-16,28,T.c.shadow,14)
+    G.rect(8,y-6,T.W-16,28,T.c.bg1,14)
+    G.frame(8,y-6,T.W-16,28,T.c.line,14,1)
   else
-    G.rect(0, y - 6, T.W, 32, T.c.bg0, 0, 0.92)
-    G.rect(0, y - 6, T.W, 1, T.c.line)
+    G.rect(0,y-6,T.W,32,T.c.bg0,0,.92)
+    G.rect(0,y-6,T.W,1,T.c.line)
   end
-  -- texto maior: se as dicas nao couberem na largura, a fonte delas desce
-  local font
-  for _, f in ipairs(T.shrink_chain(T.f.small)) do
-    font = f
-    if G.hints_width(list, f) <= maxx then break end
+  if #list==0 then return 14 end
+  local font,items,gap
+  for px=13,10,-1 do
+    font=T.text_font("small",px)
+    items=hint_items(list,font)
+    local free=maxx-HintLayout.width(items,1,#items,start,0)
+    gap=math.max(5,math.min(13,math.floor(free/math.max(1,#items-1))))
+    if free>=5*(#items-1) then break end
   end
-  -- Se nem o tamanho padrao couber (russo/espanhol), reserva os icones
-  -- primeiro e distribui o espaco de texto. Nunca corta o ultimo botao.
-  local widths, total, fixed = {}, 0, 14
-  for i, h in ipairs(list) do
-    widths[i] = font:getWidth(I18N.tr(h[2]))
-    total = total + widths[i]
-    fixed = fixed + key_width(h[1]) + 6 + (i < #list and 16 or 0)
-  end
-  local room = math.max(0, maxx - fixed)
-  local ratio = total > 0 and math.min(1, room / total) or 1
-  local x = 14
-  for i, h in ipairs(list) do
-    local w = G.button_icon(h[1], x, y)
-    x = x + w + 6
-    local budget = math.floor(widths[i] * ratio)
-    if budget >= font:getWidth("…") then
-      G.text_fit(font, h[2], x, y + 1 + math.floor((T.f.small:getHeight() - font:getHeight()) / 2), budget, (T.style.layout=="windowsxp" or T.style.layout=="windows7" or T.style.layout=="windowsvista" or T.style.layout=="ubuntu") and {1,1,1,1} or T.c.dim)
+  local width=HintLayout.width(items,1,#items,0,gap)
+  local fixed=width
+  for _,it in ipairs(items) do fixed=fixed-it.text end
+  local limit=math.max(1,maxx-start)
+  local sx=math.min(1,(limit-fixed)/math.max(1,width-fixed))
+  local scale=1
+  if sx<.75 then sx=.75;scale=math.min(1,limit/(fixed+(width-fixed)*sx)) end
+  local span=(fixed+(width-fixed)*sx)*scale
+  local left=math.floor(start+(limit-span)/2)
+  lg.push("all");lg.translate(left,y+2);lg.scale(scale,1)
+  local x=0
+  for _,it in ipairs(items) do
+    G.button_icon(it.button,x,0)
+    x=x+it.key+4
+    if it.text>0 then
+      G.color(ns and ns.bar and {1,1,1,1} or T.c.dim)
+      lg.setFont(font)
+      lg.print(it.label,x,math.floor((16-font:getHeight())/2),0,sx,1)
     end
-    x = x + budget + 16
+    x=x+it.text*sx+gap
   end
-  return x - 16
+  lg.pop()
+  return math.ceil(left+span)
 end
 
 function G.progress(x, y, w, h, frac, c)
   frac = U.clamp(frac or 0, 0, 1)
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").progress(x,y,w,h,frac) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").progress(x,y,w,h,frac) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").progress(x,y,w,h,frac) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").progress(x,y,w,h,frac) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_skin").progress(x,y,w,h,frac,c) end
-  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") then return require("ui.console_skin").progress(x,y,w,h,frac,c) end
-  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") then return require("ui.signature_skin").progress(x,y,w,h,frac,c) end
-  if T.style and (T.style.layout=="frame" or T.style.layout=="prism") then return require("ui.modern_skin").progress(x,y,w,h,frac,c) end
-  if T.style and T.style.layout == "rebel" then
-    local R=require("ui.rebel_gfx")
-    R.slash(x,y,w,h,T.c.bg0,T.c.dim,math.min(4,h/3),1)
-    if frac>0 then R.slash(x+2,y+2,math.max(1,(w-4)*frac),math.max(1,h-4),c or T.c.accent,nil,math.min(3,h/4)) end
-    return
-  end
+  local ns=native_skin()
+  if T.style.layout=="frame" then return require("ui.modern_skin").progress(x,y,w,h,frac,c) end
+  if ns and ns.progress then return ns.progress(x,y,w,h,frac,c) end
   G.rect(x, y, w, h, T.c.bg0, h / 2)
   G.frame(x, y, w, h, T.c.line, h / 2)
   if frac > 0 then
@@ -353,10 +354,7 @@ end
 
 --- Barra indeterminada (quando nao se sabe o total)
 function G.progress_busy(x, y, w, h, t, c)
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").busy(x,y,w,h,t) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").busy(x,y,w,h,t) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").busy(x,y,w,h,t) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").busy(x,y,w,h,t) end
+  local ns=native_skin();if ns and ns.busy then return ns.busy(x,y,w,h,t,c) end
   G.rect(x, y, w, h, T.c.bg0, h / 2)
   G.frame(x, y, w, h, T.c.line, h / 2)
   local seg = w * 0.25
@@ -382,19 +380,14 @@ local function initials(name)
 end
 
 --- Desenha a capa (imagem com ajuste "cover") ou uma capa gerada
--- Contain artwork without cropping, even for portrait/landscape sources.
 function G.cover_fit(img,p,x,y,w,h,loading,t)
   if not img then return G.cover(nil,p,x,y,w,h,loading,t) end
   G.rect(x,y,w,h,T.c.bg2,3)
-  local iw,ih=img:getDimensions()
-  local scale=math.min(w/iw,h/ih)
-  lg.setColor(1,1,1,1)
-  lg.draw(img,x+(w-iw*scale)/2,y+(h-ih*scale)/2,0,scale,scale)
+  local iw,ih=img:getDimensions();local z=math.min(w/iw,h/ih)
+  lg.setColor(1,1,1,1);lg.draw(img,x+(w-iw*z)/2,y+(h-ih*z)/2,0,z,z)
   G.frame(x,y,w,h,T.c.line,3)
 end
 function G.cover(img, p, x, y, w, h, loading, t)
-  if p and p.builtin then img=img or require("ui.tool_covers").get(p) end
-  G.rect(x + 2, y + 3, w, h, T.c.shadow, 6)
   if img then
     local iw, ih = img:getDimensions()
     local s = math.max(w / iw, h / ih)
@@ -530,6 +523,148 @@ local function background_xdash(cv)
   end
 end
 
+--- Fundo Sky Warriors (arte original do hub): ceu azul em degrade, sol suave,
+--- nuvens fofas, horizonte com mar e ilhas e ornamentos dourados de nuvem em
+--- espiral nos cantos. Tudo desenhado em codigo.
+local function sky_swirl(cx, cy, r, dir, c)
+  -- espiral de nuvem estilizada (linha dupla dourada)
+  lg.setLineWidth(3)
+  for pass = 1, 2 do
+    if pass == 1 then lg.setColor(0.45, 0.25, 0.05, 0.55) else lg.setColor(c[1], c[2], c[3], 1) end
+    local pts = {}
+    for i = 0, 40 do
+      local t = i / 40 * math.pi * 2.6
+      local rr = r * (1 - i / 48)
+      pts[#pts + 1] = cx + math.cos(t) * rr * dir
+      pts[#pts + 1] = cy + math.sin(t) * rr + (pass == 1 and 1.5 or 0)
+    end
+    lg.line(pts)
+  end
+  lg.setLineWidth(1)
+end
+
+local function background_sky(cv)
+  -- ceu: azul forte no alto ate azul claro no horizonte
+  local top, hor = { 0.13, 0.42, 0.82 }, { 0.62, 0.84, 0.98 }
+  local HY = 330
+  for i = 0, HY, 3 do
+    local k = (i / HY) ^ 1.3
+    lg.setColor(top[1] + (hor[1] - top[1]) * k, top[2] + (hor[2] - top[2]) * k, top[3] + (hor[3] - top[3]) * k, 1)
+    lg.rectangle("fill", 0, i, T.W, 3)
+  end
+  -- sol suave (alto, direita)
+  for i = 20, 1, -1 do
+    lg.setColor(1, 0.97, 0.8, 0.025)
+    lg.circle("fill", 540, 70, i * 6)
+  end
+  -- nuvens: desenhadas por cima, andando (ui/skyfx.lua)
+  -- ilhas ao longe
+  lg.setColor(0.32, 0.62, 0.55, 1)
+  lg.ellipse("fill", 150, HY + 2, 90, 14)
+  lg.ellipse("fill", 520, HY + 2, 130, 18)
+  lg.setColor(0.42, 0.74, 0.45, 1)
+  lg.ellipse("fill", 520, HY + 6, 110, 10)
+  -- mar
+  for i = HY, T.H, 3 do
+    local k = (i - HY) / (T.H - HY)
+    lg.setColor(0.10 + 0.0 * k, 0.48 - 0.22 * k, 0.78 - 0.30 * k, 1)
+    lg.rectangle("fill", 0, i, T.W, 3)
+  end
+  -- brilhos na agua
+  for j = 0, 26 do
+    local x = (j * 97) % T.W
+    local y = HY + 10 + (j * 37) % (T.H - HY - 20)
+    lg.setColor(1, 1, 1, 0.18)
+    lg.rectangle("fill", x, y, 10 + (j % 4) * 6, 2)
+  end
+  -- ornamentos dourados de nuvem nos cantos (arte original)
+  local gold = { 1.0, 0.80, 0.25 }
+  sky_swirl(34, 30, 20, 1, gold)
+  sky_swirl(70, 22, 13, -1, gold)
+  sky_swirl(T.W - 34, T.H - 52, 20, -1, gold)
+  sky_swirl(T.W - 70, T.H - 44, 13, 1, gold)
+  -- leve escurecimento embaixo (rodape legivel)
+  for i = 0, 30 do
+    lg.setColor(0.02, 0.10, 0.25, 0.012 * i)
+    lg.rectangle("fill", 0, T.H - 60 + i * 2, T.W, 2)
+  end
+end
+
+--- Fundo Moonlight Blade (arte original do hub): noite azul-escura quase
+--- preta, lua grande com halo, nevoa vermelha no horizonte, telhados ao longe
+--- e tracos de pincel de nanquim nas bordas. Tudo desenhado em codigo.
+local function ink_stroke(x0, y0, x1, y1, w0, c, a, seed)
+  -- traco de pincel: largo no comeco, afinando, com bordas irregulares
+  local n = 40
+  local dx, dy = x1 - x0, y1 - y0
+  local len = math.sqrt(dx * dx + dy * dy)
+  local nx, ny = -dy / len, dx / len
+  for i = 0, n - 1 do
+    local t = i / n
+    local w = w0 * (1 - t) ^ 0.7 * (0.85 + 0.15 * math.sin(i * 1.7 + seed))
+    local px, py = x0 + dx * t, y0 + dy * t
+    lg.setColor(c[1], c[2], c[3], a * (0.75 + 0.25 * math.sin(i * 2.3 + seed)))
+    lg.circle("fill", px + nx * math.sin(i * 0.9 + seed) * 2, py + ny * math.sin(i * 0.9 + seed) * 2, w / 2)
+  end
+end
+
+local function background_blade(cv)
+  local top, mid = { 0.03, 0.04, 0.09 }, { 0.10, 0.07, 0.14 }
+  for i = 0, T.H, 3 do
+    local k = (i / T.H) ^ 1.1
+    lg.setColor(top[1] + (mid[1] - top[1]) * k, top[2] + (mid[2] - top[2]) * k, top[3] + (mid[3] - top[3]) * k, 1)
+    lg.rectangle("fill", 0, i, T.W, 3)
+  end
+  -- estrelas
+  for j = 0, 60 do
+    local x, y = (j * 211) % T.W, (j * 97) % 260
+    lg.setColor(1, 1, 1, 0.15 + (j % 5) * 0.08)
+    lg.rectangle("fill", x, y, j % 7 == 0 and 2 or 1, j % 7 == 0 and 2 or 1)
+  end
+  -- lua grande com halo (alto, direita)
+  local mx, my, mr = 500, 120, 74
+  for i = 24, 1, -1 do
+    lg.setColor(0.95, 0.92, 0.85, 0.018)
+    lg.circle("fill", mx, my, mr + i * 5)
+  end
+  lg.setColor(0.97, 0.95, 0.90, 1)
+  lg.circle("fill", mx, my, mr)
+  -- crateras suaves
+  lg.setColor(0.86, 0.84, 0.80, 0.55)
+  lg.circle("fill", mx - 22, my - 14, 14)
+  lg.circle("fill", mx + 18, my + 20, 10)
+  lg.circle("fill", mx + 30, my - 26, 7)
+  lg.circle("fill", mx - 8, my + 34, 6)
+  -- nevoa vermelha no horizonte
+  for i = 0, 50 do
+    lg.setColor(0.65, 0.05, 0.10, 0.010 * (i / 50) * 2)
+    lg.rectangle("fill", 0, 250 + i * 3, T.W, 3)
+  end
+  -- telhados ao longe (silhuetas)
+  lg.setColor(0.02, 0.02, 0.05, 1)
+  local roofs = { { 20, 360, 120 }, { 150, 375, 90 }, { 260, 350, 140 }, { 420, 370, 110 }, { 540, 355, 130 } }
+  for _, r in ipairs(roofs) do
+    local x, y, w = r[1], r[2], r[3]
+    lg.polygon("fill", x - 10, y, x + w + 10, y, x + w - 10, y - 16, x + 10, y - 16)
+    lg.rectangle("fill", x, y, w, T.H - y)
+    lg.polygon("fill", x + w * 0.3, y - 16, x + w * 0.7, y - 16, x + w * 0.6, y - 28, x + w * 0.4, y - 28)
+  end
+  lg.rectangle("fill", 0, 400, T.W, T.H - 400)
+  -- tracos de nanquim (cantos) e respingos vermelhos
+  local ink = { 0.0, 0.0, 0.0 }
+  ink_stroke(-20, 60, 230, 18, 46, ink, 0.85, 1.3)
+  ink_stroke(T.W + 20, 440, 380, 470, 54, ink, 0.9, 2.1)
+  local red = { 0.80, 0.06, 0.12 }
+  ink_stroke(-10, 78, 140, 52, 10, red, 0.85, 3.7)
+  ink_stroke(T.W + 10, 428, 470, 448, 12, red, 0.85, 0.4)
+  for j = 0, 9 do
+    lg.setColor(0.80, 0.06, 0.12, 0.7)
+    lg.circle("fill", 150 + j * 9 + (j % 3) * 4, 30 + (j * 7) % 18, 1 + (j % 3))
+  end
+end
+
+
+
 local function background_wii(cv)
   local top, bot = T.c.bg1, T.c.bg0
   for i = 0, T.H - 1, 4 do
@@ -599,28 +734,10 @@ function G.build_background()
   if G.bg and G.bg.release then G.bg:release() end
   local cv = lg.newCanvas(T.W, T.H)
   lg.setCanvas(cv)
-  if T.style.background=="voltage" then Voltage.background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="ubuntu" then require("ui.ubuntu_skin").background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="windowsvista" then require("ui.vista_skin").background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="windows7" then require("ui.win7_skin").background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="windowsxp" then require("ui.xp_skin").background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="aurora" or T.style.background=="metro360" then require("ui.aurora_skin").background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="xbox360metro" or T.style.background=="seriesx" or T.style.background=="ps4" or T.style.background=="ps5" or T.style.background=="aurora" then require("ui.console_skin").background();lg.setCanvas();G.bg=cv;return end
-  if T.style.background=="cinema" or T.style.background=="terminal" or T.style.background=="sakura" then
-    require("ui.signature_skin").background();lg.setCanvas();G.bg=cv;return
-  end
-  if T.style.background == "frame" or T.style.background == "prism" then
-    require("ui.modern_skin").background()
-    lg.setCanvas()
-    G.bg = cv
-    return
-  end
-  if T.style.background == "rebel" then
-    require("ui.rebel_gfx").background()
-    lg.setCanvas()
-    G.bg = cv
-    return
-  end
+  if T.style.background=="voltage" then require("ui.voltage").background();lg.setCanvas();G.bg=cv;return end
+  local ns=native_skin()
+  if T.style.layout=="frame" then require("ui.modern_skin").background();lg.setCanvas();G.bg=cv;return end
+  if ns and ns.background then ns.background();lg.setCanvas();G.bg=cv;return end
   if T.style.background == "pastel" then
     background_pastel(cv)
     lg.setCanvas()
@@ -629,6 +746,18 @@ function G.build_background()
   end
   if T.style.background == "wii" then
     background_wii(cv)
+    lg.setCanvas()
+    G.bg = cv
+    return
+  end
+  if T.style.background == "blade" then
+    background_blade(cv)
+    lg.setCanvas()
+    G.bg = cv
+    return
+  end
+  if T.style.background == "sky" then
+    background_sky(cv)
     lg.setCanvas()
     G.bg = cv
     return
@@ -681,79 +810,65 @@ end
 function G.background()
   lg.setColor(1, 1, 1, 1)
   lg.draw(G.bg, 0, 0)
+  -- Sky Warriors: nuvens andando e rastro de luz (ui/skyfx.lua)
+  local bgs = T.style.background
+  if bgs == "sky" or bgs == "blade" then require("ui.skyfx").draw_back() end
 end
 
--- A identidade da loja vem do game.love, inclusive para temas já instalados.
+--- Logo do hub (texto pixelado com sombra colorida)
+-- Logo oficial (imagem). Tamanhos pre-gerados para ficar nitido em 640x480.
 local LOGOS = {}
+local LOGO_SIZES = {header={96,34},menu={174,62},about={238,90},splash={440,164}}
+--- Identidade global aprovada: cabeçalhos/menu sem console; Sobre/load com console.
+-- Os temas não podem reativar antigas marcas BR/HUB nem trocar as variantes.
 local function logo_img(variant)
-  if LOGOS[variant] == nil then
-    local ok, img = pcall(lg.newImage, "assets/logo/hd/logo_" .. variant .. ".png")
-    if not ok then ok, img = pcall(lg.newImage, "assets/logo/logo_" .. variant .. ".png") end
-    LOGOS[variant] = ok and img or false
+  if not require("config").BRAND_ART_APPROVED then return nil end
+  local asset = (variant=="about" or variant=="splash") and "console_hd" or "wordmark_hd"
+  if LOGOS[asset] == nil then
+    local ok, im = pcall(love.graphics.newImage, "assets/logo/logo_" .. asset .. ".png")
+    if ok then im:setFilter("linear", "linear") end
+    LOGOS[asset] = ok and im or false
   end
-  return LOGOS[variant]
+  return LOGOS[asset] or nil
 end
 
--- Centraliza a variante inteira na área reservada com uma escala uniforme.
+--- Marca da exp.99 dimensionada no espaço reservado de cada tema.
 function G.brand_in_box(x,y,w,h,variant)
-  local img=logo_img(variant or (w/h < 1.6 and "profile" or "header"))
-  if not img then img=logo_img("header") end
-  if not img then return G.text_fit(T.f.bodyb,"R36S PORTS BR STORE",x,y,w,T.c.text) end
-  local iw,ih=img:getDimensions()
-  local z=math.min(w/iw,h/ih)
+  -- Menu, cabeçalho e perfil nunca exibem a carcaça.
+  local img=logo_img(variant=="splash" and "splash" or variant=="about" and "about" or "header")
+  if not img then return G.text_fit(T.f.small,"R36S PORTS STORE",x,y,w,T.c.text) end
+  local iw,ih=img:getDimensions();local z=math.min(w/iw,h/ih)
   lg.setColor(1,1,1,1)
   lg.draw(img,math.floor(x+(w-iw*z)/2),math.floor(y+(h-ih*z)/2),0,z,z)
 end
 
---- Desenha o logo. variant: "menu" (padrao) | "about" | "header". Devolve largura, altura
-function G.logo(x, y, variant, scale)
+--- Larguras reservadas no cabeçalho preservam o espaço dos títulos.
+function G.logo(x, y, variant)
   variant = variant or "menu"
   local img = logo_img(variant)
   if img then
-    -- Escala configurável por tema, apenas para a variante solicitada;
-    -- mantém os outros tamanhos e todas as imagens existentes.
-    if scale == nil and type(T.style) == "table" then
-      local value = tonumber(T.style["logo_" .. variant .. "_scale"])
-      if value and value > 0 and value <= 3 then scale = value end
-    end
-    scale = scale or 1
-    local logical={header=140,menu=218,about=132,splash=252,profile=120}
-    if logical[variant] then scale=scale*logical[variant]/img:getWidth() end
-    -- Nunca deixar a logo ultrapassar sua area reservada na tela 640x480.
-    -- Temas com logo_header_scale=1.3 cortavam o brilho abaixo da barra de
-    -- 40 px, e uma logo_menu ampliada podia invadir o numero da versao.
-    if variant == "header" then
-      local bottom = T.style.layout == "force" and 45 or (T.style.chrome == "pill" and 40 or 39)
-      scale = math.min(scale, math.max(0.1, (bottom - y - 2) / img:getHeight()))
-    elseif variant == "menu" then
-      scale = math.min(scale,
-        math.max(0.1, (84 - y) / img:getHeight()),
-        math.max(0.1, (308 - x) / img:getWidth()))
-    elseif variant == "about" then
-      -- Painel Sobre: nunca ultrapassar a coluna esquerda nem o Telegram.
-      scale = math.min(scale,
-        math.max(0.1, (165 - x) / img:getWidth()),
-        math.max(0.1, (140 - y) / img:getHeight()))
-    elseif variant == "splash" then
-      if y < 65 then
-        -- A variante splash tambem e usada dentro do cartao Sobre.
-        scale = math.min(scale,
-          math.max(0.1, (142 - y) / img:getHeight()),
-          math.max(0.1, (162 - x) / img:getWidth()))
-      else
-        scale = math.min(scale,
-          math.max(0.1, (252 - y) / img:getHeight()),
-          math.max(0.1, (T.W - x - 12) / img:getWidth()))
-      end
-    end
     lg.setColor(1, 1, 1, 1)
-    lg.draw(img, math.floor(x), math.floor(y), 0, scale, scale)
-    return img:getWidth() * scale, img:getHeight() * scale
+    local size=LOGO_SIZES[variant] or LOGO_SIZES.menu
+    lg.draw(img, math.floor(x), math.floor(y),0,size[1]/img:getWidth(),size[2]/img:getHeight())
+    if variant == "header" then
+      local f=T.base_font(T.f.pix8)
+      local label=pixel_safe(f,I18N.tr("OFICIAL"))
+      lg.setFont(f)
+      G.color(T.c.accent2)
+      lg.print(label,math.floor(x+102),math.floor(y+11),0,math.min(1,126/math.max(1,f:getWidth(label))),1)
+      return 230, size[2], true
+    elseif variant == "menu" then
+      G.text(T.base_font(T.f.pix8), "OFICIAL", x+5, y+63, T.c.accent2)
+      return 252, 77, true
+    end
+    return size[1], size[2], true
   end
-  -- reserva: texto (se a imagem faltar)
-  local f = variant == "header" and T.f.pix8 or T.f.pix16
-  G.text(f, L("R36SPORTSBR STORE"), x, y + 4, T.c.text)
-  return f:getWidth("R36SPORTSBR STORE"), f:getHeight() + 8
+  -- Mantém a identidade textual se uma imagem estiver ausente ou ilegível.
+  local f = variant == "header" and T.f.pix8 or T.f.h3
+  local w = variant == "header" and 230 or 252
+  G.text_fit(f, "R36S PORTS STORE", x, y + 4, w, T.c.text)
+  G.text(T.f.pix8, "OFICIAL", x, y + (variant == "header" and 17 or 32), T.c.accent2)
+  return w, variant == "header" and 20 or 56, false
 end
 
 -- ---------------------------------------------------------------------------
@@ -798,30 +913,14 @@ end
 --- Desenha o cartao. on = selecionado; k = animacao do foco (0..1, opcional).
 --- Devolve paleta, x, y, w, h (posicao final, ja com o aumento do foco).
 function G.card(x, y, w, h, on, k, r, tint)
+  local ns=native_skin()
+  if T.style.layout=="frame" then return require("ui.modern_skin").card(x,y,w,h,on,k,r,tint) end
+  if ns and ns.card then return ns.card(x,y,w,h,on,k,r,tint) end
+  if T.style.layout=="rebel" then local fg=ns.tile(x,y,w,h,on);return {text=fg,dim=fg,faint=fg,icon=fg,light=not on},x,y,w,h end
   k = k or (on and 1 or 0)
   r = r or 10
   local st, cd = T.style, T.style.card
   local fc = st.focus or T.c.accent
-  if Voltage.active() then
-    Voltage.shape("fill",x,y,w,h,on and T.c.bg3 or T.c.bg2)
-    lg.setLineWidth(on and 2 or 1);Voltage.shape("line",x+.5,y+.5,w-1,h-1,on and fc or (tint or T.c.line))
-    if on and h>12 then G.rect(x+1,y+6,3,h-12,fc,0) end
-    return G.card_palette(on),x,y,w,h
-  end
-  if st.layout=="ubuntu" then return require("ui.ubuntu_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout=="windowsvista" then return require("ui.vista_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout=="windows7" then return require("ui.win7_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout=="windowsxp" then return require("ui.xp_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout=="aurora" or st.layout=="metro360" then return require("ui.aurora_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout=="xbox360metro" or st.layout=="seriesx" or st.layout=="ps4" or st.layout=="ps5" or st.layout=="aurora" then return require("ui.console_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout=="cinema" or st.layout=="terminal" or st.layout=="sakura" then return require("ui.signature_skin").card(x,y,w,h,on,k,r,tint) end
-  if st.layout == "frame" or st.layout == "prism" then
-    return require("ui.modern_skin").card(x,y,w,h,on,k,r,tint)
-  end
-  if st.layout == "rebel" then
-    require("ui.rebel_gfx").slash(x,y,w,h,on and T.c.bg3 or T.c.bg1,on and T.c.accent2 or T.c.line,math.min(12,h/4),on and 2 or 1)
-    return G.card_palette(on), x,y,w,h
-  end
   if st.effect == "soft" and k > 0 then
     local g = 3 * k
     x, y, w, h = x - g, y - g, w + 2 * g, h + 2 * g
@@ -881,17 +980,8 @@ end
 
 --- Cabecalho padrao das telas da loja
 function G.header(title, right)
-  if Voltage.active() then return Voltage.header(G,title,right) end
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_skin").header(title,right) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_skin").header(title,right) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_skin").header(title,right) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_skin").header(title,right) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_skin").header(title,right) end
-  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") then return require("ui.console_skin").header(title,right) end
-  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") then return require("ui.signature_skin").header(title,right) end
-  if T.style and T.style.layout=="frame" then return require("ui.frame_skin").header(title,right) end
-  if T.style and T.style.layout=="prism" then return require("ui.modern_skin").header(title,right) end
-  if T.style and T.style.layout == "rebel" then return require("ui.rebel_gfx").header(title,right) end
+  if T.style.layout=="voltage" then return require("ui.voltage").header(G,title,right) end
+  local ns=native_skin();if ns and ns.header then return ns.header(title,right) end
   if T.style.chrome == "pill" then
     G.rect(8, 6, T.W - 16, 36, T.c.shadow, 18)
     G.rect(8, 4, T.W - 16, 36, T.c.bg1, 18)
@@ -903,7 +993,7 @@ function G.header(title, right)
     G.rect(120, 40, 80, 1, T.c.accent2)
   end
   local pill = T.style.chrome == "pill"
-  local lw = G.logo(pill and 20 or 12, pill and 4 or 1, "header")
+  local lw = G.logo(pill and 20 or 12, pill and 6 or 4, "header")
   if pill then lw = lw + 8 end
   -- relogio (hora do sistema do console) sempre no canto direito
   local clock = require("core.clock").time()
@@ -911,9 +1001,7 @@ function G.header(title, right)
   local cw = cf:getWidth(clock)
   G.text(cf, clock, T.W - (pill and 24 or 14) - cw, 11, T.c.text)
   if pill then cw = cw + 10 end
-  -- A marca horizontal oficial ocupa ~126px. A largura realmente desenhada
-  -- determina o ponto de partida do titulo, com margem de seguranca.
-  local tx = math.max(190, (pill and 20 or 12) + lw + 30)
+  local tx = 12 + lw + 24
   local limit = T.W - 14 - cw - 12          -- onde o texto da faixa precisa parar
   local room = limit - tx
   local tw = title and T.f.h3:getWidth(I18N.tr(title)) or 0
@@ -931,7 +1019,7 @@ function G.header(title, right)
     limit = rx - 12
   end
   if title then
-    G.rect(tx - 12, 10, 1, 20, T.c.line)
+    G.rect(12 + lw + 12, 10, 1, 20, T.c.line)
     local tf = G.fit(T.f.h3, title, limit - tx)
     G.text_fit(tf, title, tx, 10 + math.floor((T.base_font(T.f.h3):getHeight() - tf:getHeight()) / 2), limit - tx, T.c.text)
   end

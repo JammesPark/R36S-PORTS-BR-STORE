@@ -34,28 +34,43 @@ function M.detect_magic(path)
   return nil
 end
 
---- testa as ferramentas. opts = { bundled = caminho do 7zzs do hub, env = R36SBR_7Z }
+--- testa as ferramentas. opts = { bundled = caminho do 7zzs do hub, env = PORTSSTORE_OFFICIAL_7Z }
 --- Devolve { zip = tool, ["7z"] = tool, rar = tool, list = {...} } (tool = { kind, bin, name })
 function M.detect_tools(opts)
   opts = opts or {}
   local res = { list = {} }
   local function try7(bin, name)
     if not bin or bin == "" then return end
-    local out = capture(shq(bin) .. " i 2>/dev/null")
-    if not out:find("Formats:", 1, true) then return end
+    local out = capture(shq(bin) .. " i 2>&1")
+    if not out:find("Formats:", 1, true) then return false, (out:gsub("%s+", " ")):sub(1, 120) end
     local t = { kind = "7z", bin = bin, name = name }
     res.list[#res.list + 1] = name
     local fmt = out:match("Formats:(.-)Codecs:") or out
     if not res.zip and fmt:find("%szip%s") then res.zip = t end
     if not res["7z"] and fmt:find("%s7z%s") then res["7z"] = t end
     if not res.rar and (fmt:find("%sRar5%s") or fmt:find("%sRar%s")) then res.rar = t end
+    return true
   end
-  if opts.env and opts.env ~= "" then try7(opts.env, "7-Zip (R36SBR_7Z)") end
+  if opts.env and opts.env ~= "" then try7(opts.env, "7-Zip (PORTSSTORE_OFFICIAL_7Z)") end
   -- 7-Zip que acompanha o hub: o cartao pode nao permitir executar, entao roda de /tmp
+  -- (se /tmp nao deixar executar, tenta /dev/shm e a pasta do usuario)
+  M.bundled_status = nil
   if opts.bundled and io.open(opts.bundled, "rb") then
-    local tmpbin = "/tmp/r36sportsbrstore-7zzs"
-    os.execute("cp -f " .. shq(opts.bundled) .. " " .. tmpbin .. " 2>/dev/null && chmod +x " .. tmpbin .. " 2>/dev/null")
-    try7(tmpbin, "7-Zip (R36SPORTSBR STORE)")
+    local home = os.getenv("HOME") or ""
+    local dirs = { "/tmp", "/dev/shm" }
+    if home ~= "" then dirs[#dirs + 1] = home .. "/.cache" end
+    local errs = {}
+    for _, d in ipairs(dirs) do
+      local tmpbin = d .. "/r36sportsbrstore-7zzs"
+      os.execute("mkdir -p " .. shq(d) .. " 2>/dev/null; rm -f " .. shq(tmpbin) .. " 2>/dev/null; cp -f "
+        .. shq(opts.bundled) .. " " .. shq(tmpbin) .. " 2>/dev/null && chmod +x " .. shq(tmpbin) .. " 2>/dev/null")
+      local ok, why = try7(tmpbin, "7-Zip (R36S PORTS STORE)")
+      if ok then M.bundled_status = "ok: " .. tmpbin; break end
+      errs[#errs + 1] = d .. ": " .. (why ~= "" and why or "sem resposta")
+    end
+    if not M.bundled_status then M.bundled_status = "falhou (" .. table.concat(errs, "; ") .. ")" end
+  elseif opts.bundled then
+    M.bundled_status = "ausente: " .. opts.bundled
   end
   for _, b in ipairs({ "7zz", "7z", "7za" }) do
     local p = capture("command -v " .. b .. " 2>/dev/null"):gsub("%s+$", "")
@@ -93,7 +108,7 @@ function M.list(tool, arch)
       elseif cur and k == "Attributes" then
         if v:find("D", 1, true) and v:match("^D") then cur.dir = true end
         if v:match("[%s_]l[r-][w-][x-]") then cur.link = true end
-      elseif cur and (k == "Symbolic Link" or k == "Hard Link") and v ~= "" then cur.link = true
+      elseif cur and k == "Symbolic Link" and v ~= "" then cur.link = true
       end
     end
   elseif tool.kind == "unzip" then
@@ -150,8 +165,8 @@ function M.extract(tool, arch, dest)
   else cmd = shq(tool.bin) .. " x -o+ -y -idq " .. shq(arch) .. " " .. shq(dest .. "/") end
   local out = capture(cmd .. " 2>&1; echo \"__RC=$?\"")
   local rc = tonumber(out:match("__RC=(%d+)%s*$") or "1")
-  -- A warning may mean a skipped file; OTA must be extracted completely.
-  local ok = rc == 0
+  -- unzip: 1 = avisos sem erro
+  local ok = rc == 0 or (tool.kind == "unzip" and rc == 1)
   return ok, (out:gsub("__RC=%d+%s*$", "")):sub(-300)
 end
 

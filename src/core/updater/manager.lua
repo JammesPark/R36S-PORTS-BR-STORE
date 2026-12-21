@@ -1,5 +1,5 @@
 -- =============================================================================
---  Gerenciador de atualizacoes do R36SPORTSBR STORE (thread principal)
+--  Gerenciador de atualizacoes do R36S PORTS STORE (thread principal)
 --  Uma operacao por vez (analise, instalacao, restauracao, download), feita
 --  em threads/updater_thread.lua. Aqui ficam o estado, as mensagens
 --  traduzidas, o historico e a recuperacao na abertura do app.
@@ -25,10 +25,11 @@ local IN, OUT = "hub_updater_in", "hub_updater_out"
 --- ferramentas de extracao realmente disponiveis (testadas uma vez)
 function M.tools()
   if not M.tools_cache then
-    M.tools_cache = Formats.detect_tools({ bundled = C.APP_DIR .. "/bin/7zzs", env = os.getenv("R36SBR_7Z") })
+    M.tools_cache = Formats.detect_tools({ bundled = C.APP_DIR .. "/bin/7zzs", env = os.getenv("PORTSSTORE_OFFICIAL_7Z") })
     local av = {}
     for _, f in ipairs({ "zip", "7z", "rar" }) do av[#av + 1] = f .. "=" .. tostring(M.tools_cache[f] and M.tools_cache[f].name) end
     U.log("Atualizações: ferramentas", table.concat(av, " "))
+    if Formats.bundled_status then U.log("Atualizações: 7-Zip do hub", Formats.bundled_status) end
   end
   return M.tools_cache
 end
@@ -55,20 +56,6 @@ end
 
 function M.busy() return M.job ~= nil and M.job.state == "running" end
 
--- This module is already resident before the updater replaces game.love.
--- Never load a screen/module from the replaced archive to restart.
-function M.restart_app()
-  if M.busy() then return false end
-  os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
-  if not U.write_file(C.APP_DIR .. "/conf/.restart_app", "1\n") then
-    App.toast(L("Não foi possível pedir o reinício."), "error")
-    return false
-  end
-  App.power_pending = nil
-  App.quit(true)
-  return true
-end
-
 --- versao que esta no cartao agora (difere da que esta rodando depois de instalar/restaurar)
 function M.disk_version()
   local r = M.restart_needed
@@ -78,14 +65,13 @@ end
 
 --- inicia uma operacao. args conforme a operacao. on_done(job) ao terminar
 function M.start(op, args, on_done)
+  if not C.APP_UPDATES_ENABLED then return false, L("Atualizações desativadas na Fase 3. Use o ZIP de teste em uma instalação limpa.") end
   if M.busy() then return false, L("Já existe uma operação de atualização em andamento.") end
   -- os arquivos do hub ja foram trocados: o app em execucao nao consegue mais
   -- ler o proprio pacote (threads e modulos novos). So depois de reiniciar.
   if M.restart_needed then return false, L("Atualização instalada: reinicie o app antes de continuar.") end
-  local journal = Backup.journal_read(C.APP_DIR)
-  if journal then return false, M.message("install_restore_failed") end
   if op ~= "probe" and op ~= "download" and not M.layout_ok() then
-    return false, L("A pasta do R36SPORTSBR STORE não está na estrutura esperada (ports/r36sportsbrstore). Atualização bloqueada por segurança.")
+    return false, L("A pasta do R36S PORTS STORE não está na estrutura esperada (ports/r36sportsbrstore). Atualização bloqueada por segurança.")
   end
   local tools = M.tools()
   local function plain(t) return t and { kind = t.kind, bin = t.bin, name = t.name } or nil end
@@ -233,17 +219,13 @@ function M.update()
     end
     m = M.out_ch:pop()
   end
-  if not M.thread:isRunning() and M.out_ch:getCount()==0 then
-    j.error_code, j.detail = "internal", "worker ended without completion"
-    U.log("Atualizações: thread terminou sem resultado")
-    finish("error")
-  end
 end
 
 -- ---------------------------------------------------------------------------
 -- Abertura do app: confirma a versao nova ou conclui uma recuperacao
 --- devolve texto para avisar o usuario (ou nil)
 function M.on_boot()
+  if not C.APP_UPDATES_ENABLED then return nil end
   local notice
   -- o lancador restaurou a versao anterior (o app nao abriu depois da atualizacao)
   local rec = C.APP_DIR .. "/backups/.last_recovery"
@@ -258,22 +240,15 @@ function M.on_boot()
   end
   local j = Backup.journal_read(C.APP_DIR)
   if j then
-    if (j.state == "booting" or j.state == "pending") and (not j.to or require("core.updater.rules").compare(tostring(j.to), C.VERSION_NUM) ~= 0) then
-      -- Nao confirmar uma atualizacao se o launcher iniciou um game.love antigo.
-      -- O diario fica intacto para que o launcher restaure o backup com seguranca.
-      U.log("Atualizações: VERSAO INCORRETA; esperado", tostring(j.to), "executando", C.VERSION_NUM)
-      notice = { L("Falha na atualização: o aplicativo iniciado não corresponde à versão instalada. O backup será preservado."), "warn" }
-    elseif j.state == "booting" or j.state == "pending" then
-      -- a versao nova abriu E sua versao corresponde ao manifesto: confirma
-      if not Backup.journal_clear(C.APP_DIR) then
-        return { L("Falha na atualização: o aplicativo iniciado não corresponde à versão instalada. O backup será preservado."), "warn" }
-      end
+    if j.state == "booting" or j.state == "pending" then
+      -- a versao nova abriu: confirma
+      Backup.journal_clear(C.APP_DIR)
       U.log("Atualizações: versão", C.VERSION_NUM, "confirmada na abertura")
-      if j.state == "booting" then notice = notice or { L("Atualização concluída: R36SPORTSBR STORE ") .. C.VERSION .. ".", "ok" } end
+      if j.state == "booting" then notice = notice or { L("Atualização concluída: R36S PORTS STORE ") .. C.VERSION .. ".", "ok" } end
       -- novidades da versao que acabou de abrir (mostradas depois do aviso inicial)
       local okr, txt = pcall(love.filesystem.read, NOTES_FILE)
       local n = okr and txt and require("lib.json").decode(txt) or nil
-      if type(n) == "table" and require("core.updater.rules").compare(tostring(n.to), C.VERSION_NUM) == 0 and M.has_notes(n) then M.boot_notes = n end
+      if type(n) == "table" and tostring(n.to) == C.VERSION_NUM and M.has_notes(n) then M.boot_notes = n end
       -- sem o arquivo de notas (ex.: instalada por uma versao anterior do hub):
       -- le as notas direto do manifesto do pacote que ficou na pasta update
       if not M.boot_notes and j.package and j.origin ~= "backup" and not j.package:find("/", 1, true) then
@@ -283,15 +258,26 @@ function M.on_boot()
           local tool = fmt and M.tools()[fmt]
           if not tool then return end
           local m = require("core.updater.rules").parse_manifest(Formats.cat(tool, path, "update_manifest.json", 2 * 1024 * 1024))
-          if m and require("core.updater.rules").compare(m.version, C.VERSION_NUM) == 0 and M.has_notes(m) then
+          if m and m.version == C.VERSION_NUM and M.has_notes(m) then
             M.boot_notes = { to = m.version, to_label = m.version_label, description = m.description, changes = m.changes, fixes = m.fixes }
           end
         end)
       end
-    elseif j.state == "applying" then
-      -- The launcher owns crash recovery; never erase its journal on failure.
-      U.log("Atualizações: recuperação pendente; diário e backup preservados")
-      notice = { M.message("install_restore_failed"), "warn" }
+    elseif j.state == "applying" and Backup.valid_id(j.backup or "") then
+      -- instalacao interrompida e o lancador nao restaurou: restaura agora
+      local meta = Backup.read_meta(C.APP_DIR, j.backup)
+      if meta then
+        meta.state = "complete"
+        Backup.write_meta(C.APP_DIR, j.backup, meta)
+        Backup.journal_clear(C.APP_DIR)
+        M.start("restore", { backup = j.backup, origin = "recuperacao", package = j.package })
+        notice = { L("Uma atualização foi interrompida. Restaurando a versão anterior..."), "warn" }
+      end
+    end
+    if j.state == "applying" and Backup.journal_read(C.APP_DIR) then
+      -- diario sem backup valido: nada a restaurar
+      U.log("Atualizações: diário sem backup válido; descartado")
+      Backup.journal_clear(C.APP_DIR)
     end
   end
   -- as notas aparecem uma vez so (ou ja nao valem para esta versao)

@@ -19,14 +19,16 @@ local ITEMS = {
   { id = "update", label = L("Atualizar PortMaster"), sub = L("Com backup; preserva ports, saves e configurações") },
   { id = "verify", label = L("Verificar instalação"), sub = L("Arquivos, permissões, dependências e versão") },
   { id = "repair", label = L("Reparar PortMaster"), sub = L("Restaura só arquivos oficiais ausentes ou alterados") },
-  { id = "runtimes", label = L("Verificar runtimes"), sub = L("Usa o atualizador de runtimes do hub") },
+  { id = "runtimes", label = L("Verificar runtimes"), sub = L("Confere runtimes com o índice oficial (MD5)") },
+  { id = "download_runtimes", label = L("Baixar runtimes"), sub = L("Pacote completo, popular ou individual") },
+  { id = "recover", label = L("Recuperar operação"), sub = L("Confere e restaura o backup pendente") },
   { id = "history", label = L("Histórico de operações"), sub = L("Data, versões, fonte e resultado") },
 }
 
 local NA = L("não identificado")
 
 function S:enter()
-  self.sel = self.sel or 1
+  self.sel = math.max(1, math.min(self.sel or 1,#ITEMS))
   self.view = "main"
   self:refresh()
 end
@@ -86,6 +88,10 @@ function S.confirm_dialog(app, c)
       .. L("Download: ") .. sz(c.size) .. "   •   " .. L("Conferência: ") .. checks(c) .. "\n" .. L("Pasta: ") .. c.dest
       .. "\n\n" .. string.format(L("Preservados: ports, saves, configurações (config/), temas, autoinstall e %d runtime(s) em libs/. Os arquivos que mudarem ganham backup antes; se algo falhar, o backup é restaurado e conferido."), c.libs or 0)
     d.buttons = { { label = L("ATUALIZAR"), fn = yes }, { label = L("CANCELAR"), fn = d.cancel } }
+  elseif c.kind=="recover" then
+    d.title=L("Recuperar operação interrompida?")
+    d.body=L("O backup será conferido antes da restauração. Arquivos não reconhecidos serão preservados.").."\n"..tostring(c.dest or "")
+    d.buttons={{label=L("RESTAURAR"),fn=yes},{label=L("CANCELAR"),fn=d.cancel}}
   elseif c.kind == "repair_download" then
     d.title = L("Baixar o pacote de referência?")
     d.kind = "info"
@@ -172,7 +178,7 @@ function S.on_finished(app, j)
   local cur = app.current()
   local here = cur and cur.name == "pmmanager"
   if here then cur:refresh() end
-  local rtbtn = { label = L("VERIFICAR RUNTIMES"), fn = function() app.update_runtimes() end }
+  local rtbtn = { label = L("VERIFICAR RUNTIMES"), fn = function() app.verify_runtimes() end }
   if j.result == "error" then
     local body = j.error or L("Erro desconhecido.")
     if j.recovered == true then body = body .. "\n\n" .. L("O backup foi restaurado e conferido (md5): a instalação anterior continua como estava.")
@@ -187,7 +193,7 @@ function S.on_finished(app, j)
     app.show_dialog({ title = L("PortMaster instalado!"), kind = "ok",
       body = L("Versão ") .. s.version .. L(" em ") .. s.dir .. "\n" .. string.format(L("%d arquivos conferidos (md5) depois da instalação."), s.files or 0)
         .. "\n" .. (s.perms == "ok" and L("Permissões ajustadas como no instalador oficial.") or L("Sistema de arquivos sem permissões Unix: nada a ajustar."))
-        .. "\n\n" .. L("Reinicie a lista (Sair > Reiniciar lista) ou o console para o PortMaster aparecer em Ferramentas. O pacote base não traz os runtimes dos ports: use Verificar runtimes."),
+        .. "\n\n" .. L("Reinicie a lista (Sair > Reiniciar lista) ou o console para o PortMaster aparecer em Ferramentas. O pacote base não traz os runtimes dos ports: use Baixar runtimes."),
       buttons = { { label = "OK" }, rtbtn } })
   elseif s.op == "update" then
     if s.uptodate then
@@ -210,6 +216,8 @@ function S.on_finished(app, j)
         body = string.format(L("%d arquivo(s) restaurado(s) e %d substituído(s), conferidos por md5."), s.restored or 0, s.replaced or 0)
           .. (s.backup and ("\n" .. L("Backup dos arquivos substituídos: ") .. s.backup) or "") })
     end
+  elseif s.op=="recover" then
+    app.show_dialog({title=L("Recuperar operação"),kind="ok",body=s.nothing and L("Nenhuma operação pendente.") or L("Backup restaurado e conferido (md5).")})
   elseif s.op == "verify" then
     if here then cur:show_report(L("Verificar instalação"), S.verify_lines(s), s)
     else app.toast(L("Verificação do PortMaster concluída (veja em Gerenciar PortMaster)."), "info") end
@@ -259,6 +267,13 @@ function S:open(id)
   if id == "history" then self:show_report(L("Histórico de operações"), hist_lines(), { history = true }); return end
   if id == "runtimes" then self:runtimes(); return end
   if PM.busy() then App.toast(L("Já existe uma operação do PortMaster em andamento."), "warn"); return end
+  if id == "download_runtimes" then App.update_runtimes(); return end
+  if id == "recover" then
+    App.show_dialog({title=L("Recuperar operação"),kind="info",body=L("Selecione o tipo de operação."),buttons={
+      {label="PortMaster",fn=function() local ok,err=PM.start("recover"); if not ok then App.show_dialog({title=L("Gerenciar PortMaster"),kind="warn",body=err}) end end},
+      {label=L("Runtimes"),fn=function() App.update_runtimes("recover") end},{label=L("VOLTAR")}}})
+    return
+  end
   local q = self.q
   if id == "install" and q.state ~= "missing" then
     App.show_dialog({ title = L("PortMaster já instalado"), kind = "info",
@@ -279,13 +294,7 @@ function S:runtimes()
     App.show_dialog({ title = L("Verificar runtimes"), kind = "info", body = L("Instale o PortMaster antes de verificar os runtimes.") })
     return
   end
-  local txt = rt_text(self.rt)
-  App.show_dialog({
-    title = L("Verificar runtimes"), kind = "info",
-    body = L("Estado: ") .. txt .. "   •   " .. string.format(L("%d runtime(s) em libs/"), self.env.libs or 0) .. "\n\n"
-      .. L("Os runtimes são dos ports (libs/*.squashfs), separados dos arquivos do PortMaster. A verificação usa o atualizador de runtimes do hub: ele confere cada arquivo (md5), mostra o que falta e só baixa depois de você confirmar. Nenhum runtime é removido."),
-    buttons = { { label = L("VERIFICAR AGORA"), fn = function() App.update_runtimes() end }, { label = L("VOLTAR") } },
-  })
+  App.verify_runtimes(self.env,self.rt)
 end
 
 function S:action(act)
@@ -330,8 +339,9 @@ function S:action(act)
   if act == "up" then self.sel = (self.sel - 2) % n + 1
   elseif act == "down" then self.sel = self.sel % n + 1
   elseif act == "y" and not PM.busy() then
-    local okk = PM.start("check")
-    if okk then App.toast(L("Consultando a versão estável nas fontes oficiais..."), "info") end
+    local okk,err = PM.start("check")
+    if okk then App.toast(L("Consultando a versão estável nas fontes oficiais..."), "info")
+    else App.show_dialog({title=L("Gerenciar PortMaster"),kind="error",body=err}) end
   elseif act == "a" then self:open(ITEMS[self.sel].id) end
 end
 
@@ -419,12 +429,12 @@ function S:draw()
   local j = PM.job
   local busy = PM.busy()
   for i, it in ipairs(ITEMS) do
-    local iy = 50 + (i - 1) * 55
+    local iy = 50 + (i - 1) * 41
     local on = i == self.sel
-    G.rect(rx, iy, rw, 49, on and T.c.bg3 or T.c.bg1, 8)
-    if on then G.frame(rx, iy, rw, 49, T.c.accent, 8, 2) end
-    G.text_fit(T.f.bodyb, it.label, rx + 14, iy + 6, rw - 28, on and T.c.text or T.c.dim)
-    G.text_fit(T.f.small, it.sub, rx + 14, iy + 27, rw - 28, on and T.c.dim or T.c.faint)
+    G.rect(rx, iy, rw, 38, on and T.c.bg3 or T.c.bg1, 8)
+    if on then G.frame(rx, iy, rw, 38, T.c.accent, 8, 2) end
+    G.text_fit(T.f.bodyb, it.label, rx + 14, iy + 4, rw - 28, on and T.c.text or T.c.dim)
+    G.text_fit(T.f.small, it.sub, rx + 14, iy + 21, rw - 28, on and T.c.dim or T.c.faint)
   end
   -- operacao em andamento
   if busy then

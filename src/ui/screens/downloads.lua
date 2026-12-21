@@ -5,7 +5,8 @@
 --  A: ver progresso (ativo) / tirar da fila (aguardando) | X: limpar historico
 --  B: voltar
 -- =============================================================================
-local L = require("lib.i18n").L
+local I18N = require("lib.i18n")
+local L = I18N.L
 local T = require("ui.theme")
 local G = require("ui.gfx")
 local U = require("lib.util")
@@ -19,6 +20,7 @@ local S = {}
 local ROW_H, LIST_Y, VISIBLE = 92, 48, 4
 
 local STATE = {
+  paused={"PAUSADO",T.c.yellow},
   waiting = { "AGUARDANDO", T.c.dim }, downloading = { L("BAIXANDO"), T.c.accent2 },
   extracting = { L("EXTRAINDO"), T.c.yellow }, installing = { L("INSTALANDO"), T.c.orange },
   done = { "CONCLUÍDO", T.c.green }, error = { "ERRO", T.c.red }, cancelled = { "CANCELADO", T.c.faint },
@@ -42,10 +44,11 @@ local function port_of(e) return e.port or (e.pid and Catalog.by_id[e.pid]) end
 
 --- linha de numeros reais da etapa atual / resultado final
 local function detail_line(e)
-  if e.state == "error" then
-    local message = require("core.installer").localized_error(e):gsub("\n", " ")
-    return (e.date and (e.date .. " • ") or "") .. message
+  if e.state=="paused" then
+    return I18N.tr(e.error or "Parcial preservada").." • "..U.format_bytes(e.done or 0).." / "..U.format_bytes(e.total or 0)
   end
+  if e.job and e.job.pausing and e.job.phase=="download" then return L("Pausando...") end
+  if e.state == "error" then return (e.error and (require("lib.i18n").tr(e.error):gsub("\n", " "))) or L("Erro desconhecido.") end
   if e.state == "cancelled" then return L("Cancelado") .. (e.date and (L(" em ") .. e.date) or "") end
   if e.state == "waiting" then return L("Na fila: começa quando a operação atual terminar.") end
   if e.state == "done" then
@@ -100,9 +103,6 @@ local function draw_stages(e, x, y, w)
 end
 
 function S:draw()
-  if T.style and T.style.layout=="frame" then return require("ui.frame_views").downloads(self,Downloads,Catalog,STATE,detail_line,draw_stages,port_of) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").downloads(self,Downloads,Catalog,STATE,detail_line,draw_stages,port_of) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").downloads(self,Downloads,Catalog,STATE,detail_line,draw_stages,port_of) end
   local active = Downloads.active()
   local right = active and L("1 em andamento") or L("nada em andamento")
   local w = Downloads.waiting_count()
@@ -137,13 +137,16 @@ function S:draw()
     -- nome + tipo de operacao
     local tx = 74
     G.text_fit(T.f.bodyb, e.name, tx, y + 5, T.W - 230, T.c.text)
-    G.text_fit(T.f.small, e.op or Downloads.op_label(nil, e.section), tx, y + 23, T.W - 230, T.c.faint)
+    local op=I18N.tr(e.op or Downloads.op_label(nil,e.section))
+    if e.scoped then op=op.." • "..I18N.tr(e.target_slot or "Volume selecionado") end
+    G.text_fit(T.f.small, op, tx, y + 23, T.W - 230, T.c.faint)
     -- estado + porcentagem real
     local pct = Downloads.percent(e)
-    local lbl = pct and e.job and (st[1] .. " — " .. pct .. "%") or st[1]
+    local state_label=I18N.tr(st[1])
+    local lbl = pct and (e.job or e.state=="paused") and (state_label .. " — " .. pct .. "%") or state_label
     G.text(T.f.pix8, lbl, T.W - 26 - T.f.pix8:getWidth(lbl), y + 9, c)
     -- selo INSTALADO so depois da instalacao concluida e validada
-    if e.state == "done" and p and (e.op or ""):find("instala") and App.status(p) ~= "none" then
+    if not e.scoped and e.state == "done" and p and (e.op or ""):find("instala") and App.status(p) ~= "none" then
       G.tag(L("INSTALADO"), T.W - 26 - T.f.pix8:getWidth("INSTALADO") - 12, y + 24, T.c.green, T.c.bg0)
     end
     -- barra da etapa atual
@@ -165,11 +168,17 @@ function S:draw()
   end
   local sel = list[self.sel]
   local hints = { { "dpad", L("Navegar") } }
-  if sel and sel.job then hints[#hints + 1] = { "a", L("Ver progresso") }
+  if sel and sel.state=="paused" then
+    hints[#hints+1]={"a","Retomar"}
+    hints[#hints+1]={"y","Cancelar"}
+  elseif sel and sel.job and sel.record and sel.job.phase=="download" then
+    hints[#hints+1]={"y","Pausar"}
+    hints[#hints+1]={"a","Progresso"}
+  elseif sel and sel.job then
+    hints[#hints+1]={"a",L("Ver progresso")}
     if sel.ext and sel.cancel_fn and (not sel.can_cancel or sel.can_cancel()) then hints[#hints+1]={"y",L("Cancelar")} end
-  elseif sel and sel.state == "waiting" then hints[#hints + 1] = { "a", L("Tirar da fila") }
-  elseif Downloads.retry_port(sel, Catalog) then hints[#hints + 1] = { "a", L("Tentar novamente") } end
-  if sel and not sel.ext and sel.pid and Catalog.by_id[sel.pid] then hints[#hints+1]={"select",L("Detalhes")} end
+  elseif sel and sel.state == "waiting" then hints[#hints + 1] = { "a", L("Tirar da fila") } end
+  if sel and (sel.state=="error" or sel.state=="cancelled") and sel.pid and sel.pid:match("^es%-theme:") then hints[#hints+1]={"a",L("Tentar novamente")} end
   if Downloads.history_count() > 0 then hints[#hints + 1] = { "x", L("Limpar histórico") } end
   hints[#hints + 1] = { "b", L("Voltar") }
   G.hints(hints)
@@ -181,14 +190,22 @@ function S:action(act)
   local e = list[self.sel]
   if act == "up" and n > 0 then self.sel = math.max(1, self.sel - 1)
   elseif act == "down" and n > 0 then self.sel = math.min(n, self.sel + 1)
-  elseif act == "select" and e and not e.ext and e.pid and Catalog.by_id[e.pid] then App.push("details",{port=Catalog.by_id[e.pid]})
   elseif act == "b" then App.pop()
+  elseif act=="y" and e and e.job and e.ext then
+    if e.cancel_fn and (not e.can_cancel or e.can_cancel()) then
+      App.show_dialog({title=L("Cancelar download?"),kind="warn",body=e.name,sel=2,buttons={{label=L("CANCELAR"),fn=function() Downloads.cancel(e) end},{label=L("VOLTAR")}}})
+    end
+  elseif act=="y" and e and e.job then Downloads.pause(e)
+  elseif act=="a" and e and e.state=="paused" then
+    local ok,msg=Downloads.resume(e)
+    if not ok then App.toast(msg,"warn") end
+  elseif act=="y" and e and e.state=="paused" then
+    App.show_dialog({title=L("Cancelar download?"),kind="warn",sel=2,
+      body=L("Excluir apenas a transferência parcial de ")..e.name.."?",
+      buttons={{label="EXCLUIR",fn=function() if Downloads.cancel(e)==false then App.toast(L("Aguarde a transferência encerrar"),"warn") end end},{label="VOLTAR"}}})
   elseif act == "a" and e and e.job and e.ext then
     -- operacao externa (Gerenciador do PortMaster ou BIOS): abre a tela dela
-    if e.opts and e.opts.runtimes then
-      local j=require("core.runtimes").job
-      if j then j.background=false end
-    else App.push(e.opts and e.opts.screen or "pmmanager") end
+    App.push(e.opts and e.opts.screen or "pmmanager",e.pid and e.pid:match("^es%-theme:") and {download_key=e.pid:sub(10)} or nil)
   elseif act == "a" and e and e.job then
     -- traz a janela de progresso para a frente (B nela permite cancelar)
     e.job.background = false
@@ -196,15 +213,12 @@ function S:action(act)
   elseif act == "a" and e and e.state == "waiting" then
     App.show_dialog({
       title = L("Tirar da fila?"), kind = "warn",
-      body = e.name .. L(" será retirado da fila. Nada foi baixado ainda."),
+      body = e.name .. L(" será retirado da fila. A parcial será excluída."),
       buttons = { { label = L("TIRAR DA FILA"), fn = function() Downloads.cancel(e) end }, { label = "VOLTAR" } },
       sel = 2,
     })
-  elseif act == "a" and Downloads.retry_port(e, Catalog) then
-    App.install(Downloads.retry_port(e, Catalog))
-  elseif act == "y" and e and e.ext and e.job and e.cancel_fn and (not e.can_cancel or e.can_cancel()) then
-    App.show_dialog({title=L("Cancelar?"),kind="warn",body=e.name,sel=2,
-      buttons={{label=L("CANCELAR"),fn=function() Downloads.cancel(e) end},{label=L("VOLTAR")}}})
+  elseif act=="a" and e and (e.state=="error" or e.state=="cancelled") and e.pid and e.pid:match("^es%-theme:") then
+    App.push("esthemes",{download_key=e.pid:sub(10),download_retry=true})
   elseif act == "x" then
     local h = Downloads.history_count()
     if h == 0 then App.toast(L("O histórico já está vazio."), "info"); return end

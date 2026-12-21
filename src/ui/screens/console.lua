@@ -75,10 +75,9 @@ function S:draw()
   row(L("Sistema"), r.os, sx, sy, T.W - 48)
   row(L("Aparelho"), S.device_label(r), sx, sy + 20, T.W - 48)
   row(L("Arquitetura"), r.arch, sx, sy + 40, 296)
-  -- Resolução física atual detectada pelo LÖVE/SDL2.
-  local display = require("core.display")
-  local scr = display.detected and display.label() or (r.screen or NA)
-  if scr ~= NA and scr ~= "640x480" then scr = scr .. L("  (o hub usa 640x480)") end
+  -- tela: o hub foi feito para 640x480; avisa quando o aparelho usa outra
+  local scr = r.screen or NA
+  if r.screen and r.screen ~= "640x480" then scr = scr .. L("  (o hub usa 640x480)") end
   row(L("Tela"), scr, 330, sy + 40, T.W - 24 - 330)
   row(L("Kernel"), r.kernel, sx, sy + 60, 296)
   row(L("Núcleos CPU"), r.cores, sx, sy + 80, 296)
@@ -90,7 +89,7 @@ function S:draw()
   local st = require("core.net").current()
   local net = (not st) and L("Verificando...") or (st.connected and (L("Conectado  •  ") .. tostring(st.ip)) or L("Desconectado"))
   row(L("Rede"), net, rx, sy + 80, rw)
-  row(L("R36S PORTS BR STORE"), require("config").VERSION, rx, sy + 100, rw)
+  row(L("PORT HUB"), require("config").VERSION, rx, sy + 100, rw)
   local rts = r.pm.runtimes or {}
   if #rts > 0 then
     local shown = {}
@@ -105,7 +104,6 @@ local KIND = { r36s = "", clone = L("  •  clone catalogado"), variant = L("  �
 function S.device_label(r)
   local d = r.device
   if not d then return r.model end
-  if d.suggested then return d.name .. L(" (modelo estimado)") end
   if d.known then
     return d.name .. (KIND[d.kind] or "") .. L("  •  placa ") .. (d.board or "?")
   end

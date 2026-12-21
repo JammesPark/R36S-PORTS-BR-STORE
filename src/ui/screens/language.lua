@@ -34,28 +34,24 @@ local function flag(id, x, y, w, h)
     lg.setColor(0.24, 0.23, 0.43, 1); lg.rectangle("fill", x, y, w * 0.42, h * 4 / 7)
     lg.setColor(1, 1, 1, 1)
     for r = 0, 2 do for c = 0, 3 do lg.rectangle("fill", x + 2 + c * 3.5, y + 2 + r * 3.6, 1.2, 1.2) end end
-  elseif id == "es" then
-    -- Bandera de España (proporciones 1:2:1, escudo simplificado).
-    lg.setColor(0.67, 0.06, 0.12, 1); lg.rectangle("fill", x, y, w, h)
-    lg.setColor(1, 0.79, 0.10, 1); lg.rectangle("fill", x, y + h / 4, w, h / 2)
-    lg.setColor(0.67, 0.06, 0.12, 1); lg.rectangle("fill", x + w * 0.31, y + h * 0.36, w * 0.09, h * 0.28)
   elseif id == "ru" then
     lg.setColor(1, 1, 1, 1); lg.rectangle("fill", x, y, w, h / 3)
-    lg.setColor(0.0, 0.22, 0.65, 1); lg.rectangle("fill", x, y + h / 3, w, h / 3 + 0.5)
-    lg.setColor(0.84, 0.17, 0.12, 1); lg.rectangle("fill", x, y + 2 * h / 3, w, h / 3 + 0.5)
+    lg.setColor(0.0, 0.22, 0.65, 1); lg.rectangle("fill", x, y + h / 3, w, h / 3)
+    lg.setColor(0.82, 0.16, 0.20, 1); lg.rectangle("fill", x, y + 2 * h / 3, w, h / 3)
+  elseif id == "es" then
+    -- vermelho / amarelo (faixa central com o dobro da altura) / vermelho
+    lg.setColor(0.67, 0.08, 0.11, 1); lg.rectangle("fill", x, y, w, h)
+    lg.setColor(0.98, 0.74, 0.0, 1); lg.rectangle("fill", x, y + h / 4, w, h / 2)
   end
   G.frame(x, y, w, h, T.c.line, 0)
 end
 
 function S:draw()
-  if T.style and T.style.layout=="frame" then return require("ui.frame_views").language(self,I18N,flag) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").language(self,I18N,flag) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").language(self,I18N,flag) end
   if not self.first then G.header(L("Idioma")) end
   local top = self.first and 60 or 70
-  G.text(T.f.pix16, self.first and "SELECT LANGUAGE" or L("SELECT LANGUAGE"), 0, top, T.c.accent, "center", T.W)
+  G.text(T.f.pix16, self.first and "SELECT LANGUAGE" or L("Idioma"), 0, top, T.c.accent, "center", T.W)
   if not self.first then
-    G.text(T.f.small, L("Escolha o idioma do R36SPORTSBR STORE. A mudança vale na hora."), 0, top + 28, T.c.dim, "center", T.W)
+    G.text(T.f.small, L("Escolha o idioma do R36S PORTS STORE. A mudança vale na hora."), 0, top + 28, T.c.dim, "center", T.W)
   end
   local w, h = 380, 62
   local x = (T.W - w) / 2

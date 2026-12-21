@@ -22,7 +22,7 @@ local CR = {}
 
 -- cor de cada canal (borda e icone), em tons pastel
 local TINT = {
-  store = "#8b5cf6", esthemes = "#f97316", categories = "#ec4899", installed = "#06b6d4",
+  store = "#8b5cf6", library = "#f97316", categories = "#ec4899", installed = "#06b6d4",
   favorites = "#eab308", downloads = "#22c55e", settings = "#6366f1", about = "#0ea5e9", exit = "#f43f5e",
 }
 local tint_cache = {}
@@ -33,8 +33,9 @@ local function tint(id)
 end
 
 local DESC = {
-  store = L("Ports de jogos, BIOS do sistema e utilitários: veja, baixe e instale."),
+  store = L("Jogos, utilitários e ferramentas"),
   esthemes = "EmulationStation",
+  library = L("Jogos dos emuladores do console, lidos do EmulationStation, com as capas do gamelist."),
   categories = L("Todos os ports organizados por gênero e por tipo de ferramenta."),
   installed = L("Os ports instalados no console: abrir, atualizar ou desinstalar."),
   favorites = L("Os ports que você marcou como favoritos (SELECT na lista)."),
@@ -81,12 +82,8 @@ local function draw_top(S, self)
   G.rect(8, 4, T.W - 16, 40, T.c.bg1, 20)
   G.frame(8, 4, T.W - 16, 40, T.c.line, 20, 1)
   local lw = G.logo(20, 8, "header")
-  local Themes = require("core.themes")
-  local th = Themes.by_id and Themes.by_id[Themes.current]
-  local name = th and U.upper(th.name) or ""
   local tx = 20 + lw + 12
-  G.text(T.f.pix8, name, tx, 12, T.c.accent)
-  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, tx, 26, T.c.faint)
+  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, tx, 20, T.c.faint)
   -- relogio | data
   local Clock = require("core.clock")
   local clock = Clock.time()
@@ -99,12 +96,12 @@ local function draw_top(S, self)
   local bw = S.draw_battery(self, 15, T.W - 22)
   local wx = T.W - 22 - bw - 26
   local _, wc, off = S.wifi_state()
-  S.wifi_icon(wx, 14, wc, off)
+  S.wifi_icon(wx, 15, wc, off)
   local cx = wx - 12 - sw
   G.rect(cx - 10, 10, sw + 20, 28, T.c.bg0, 14)
   G.text(cf, s, cx, 15, T.c.text)
   -- aviso de versao nova
-  S.draw_update_notice(self, cx - 18, tx + math.max(T.f.pix8:getWidth(I18N.tr(name)), 80) + 12, 14)
+  S.draw_update_notice(self, cx - 18, tx + T.f.pix8:getWidth(I18N.tr(C.VERSION)) + 12, 14)
 end
 
 local function draw_tile(self, i, it, x, y, size)

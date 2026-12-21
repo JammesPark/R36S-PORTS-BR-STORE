@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE - gravacao da tela do hub (thread)
+--  R36S PORTS STORE - gravacao da tela do hub (thread)
 --
 --  Dois modos, escolhidos pelo que existe no console:
 --   - "mp4": quadros RGBA enviados ao ffmpeg por um pipe (H.264 ou MPEG-4).
@@ -19,8 +19,8 @@ local Codec = require("lib.tilecodec")
 if not pcall(require, "socket") then
   pcall(function()
     local ffi = require("ffi")
-    pcall(ffi.cdef, "typedef void (*r36sbr_sighandler_t)(int); r36sbr_sighandler_t signal(int, r36sbr_sighandler_t);")
-    ffi.C.signal(13, ffi.cast("r36sbr_sighandler_t", 1))
+    pcall(ffi.cdef, "typedef void (*porthub_sighandler_t)(int); porthub_sighandler_t signal(int, porthub_sighandler_t);")
+    ffi.C.signal(13, ffi.cast("porthub_sighandler_t", 1))
   end)
 end
 

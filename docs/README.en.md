@@ -1,4 +1,4 @@
-**WARNING: Distribution suspended. Do not install or update to 0.7.1-beta or 0.7.2-beta. OTA is disabled pending investigation. No automatic downgrade.**
+**Official 0.7.2. Back up the card; migrate from beta with the complete ZIP. Physical migration and end-to-end OTA tests remain pending.**
 
 <p align="center"><img src="images/logo_oficial.webp" alt="R36S PORTS BR STORE" width="340"></p>
 <h1 align="center">R36S PORTS BR STORE</h1>

@@ -24,15 +24,12 @@ local function storage(path, label)
     frac = total > 0 and used / total or 0 }
 end
 
-function I.collect()
+function I.collect_storage()
   local r = { time = os.date("%H:%M:%S") }
 
-  -- armazenamento: cartao com a pasta de ports (e o 2o cartao, se existir)
-  r.storage = { storage(C.PORTS_DIR, L("Cartão SD (") .. (C.PORTS_DIR:match("^(/[^/]+)") or C.PORTS_DIR) .. ")") }
-  if C.PORTS_DIR:sub(1, 7) ~= "/roms2/" and U.is_dir("/roms2") then
-    local s2 = storage("/roms2", L("Cartão 2 (/roms2)"))
-    if s2.ok and s2.mount ~= r.storage[1].mount then r.storage[2] = s2 end
-  end
+  -- Shared detector: includes ArchR and split-root devices, deduplicated by device.
+  local E=require("core.environment")
+  r.storage=require("core.storage_volumes").collect(E.inspect({targets_only=true}),storage,C.PORTS_DIR)
 
   -- memoria RAM (/proc/meminfo, em kB)
   local mi = U.read_file("/proc/meminfo") or ""
@@ -45,17 +42,22 @@ function I.collect()
     r.mem = { ok = false }
   end
 
+  return r
+end
+
+function I.collect()
+  local r=I.collect_storage()
+
   -- sistema
   local osr = U.read_file("/etc/os-release") or ""
   r.os = nz(osr:match('PRETTY_NAME="([^"]+)"') or osr:match("PRETTY_NAME=([^\n]+)"))
   r.kernel = nz(first_line(U.capture("uname -r 2>/dev/null")))
   r.arch = nz(first_line(U.capture("uname -m 2>/dev/null")))
-  local model = U.read_file("/proc/device-tree/model") or U.read_file("/sys/firmware/devicetree/base/model")
+  local model = U.read_file("/proc/device-tree/model")
   r.model = nz(model and U.trim((model:gsub("%z", ""))) or nil)
   -- aparelho detectado (base de placas do Analisador de Console)
   local hw = (U.read_file("/proc/cpuinfo") or ""):match("\nHardware%s*:%s*([^\n]+)")
-  local compatible = U.read_file("/proc/device-tree/compatible") or U.read_file("/sys/firmware/devicetree/base/compatible")
-  local ok, det = pcall(require("core.consoleid").quick_detect, model and (model:gsub("%z", "")) or nil, hw, compatible)
+  local ok, det = pcall(require("core.consoleid").quick_detect, model and (model:gsub("%z", "")) or nil, hw)
   r.device = ok and det or nil
   -- tela real (o hub desenha em 640x480)
   local okw, dw, dh = pcall(love.window.getDesktopDimensions)
@@ -81,7 +83,7 @@ end
 
 --- temperatura do processador em graus C (so se o sistema informar) ou nil
 function I.temperature()
-  local base = os.getenv("R36SBR_THERMAL_DIR") or "/sys/class/thermal"
+  local base = os.getenv("PORTSSTORE_OFFICIAL_THERMAL_DIR") or "/sys/class/thermal"
   local pick
   for i = 0, 7 do
     local dir = base .. "/thermal_zone" .. i

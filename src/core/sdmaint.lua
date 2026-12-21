@@ -14,9 +14,9 @@ local U = require("lib.util")
 
 local M = {}
 
-M.MOUNTS = os.getenv("R36SBR_MOUNTS") or "/proc/mounts"
-M.CMDLINE = os.getenv("R36SBR_CMDLINE") or "/proc/cmdline"
-M.PARTS = os.getenv("R36SBR_PARTITIONS") or "/proc/partitions"
+M.MOUNTS = os.getenv("PORTSSTORE_OFFICIAL_MOUNTS") or "/proc/mounts"
+M.CMDLINE = os.getenv("PORTSSTORE_OFFICIAL_CMDLINE") or "/proc/cmdline"
+M.PARTS = os.getenv("PORTSSTORE_OFFICIAL_PARTITIONS") or "/proc/partitions"
 
 local SBIN = { "/sbin/", "/usr/sbin/", "/bin/", "/usr/bin/", "/usr/local/sbin/", "/usr/local/bin/" }
 
@@ -178,7 +178,7 @@ end
 
 --- o cartao suporta descarte (TRIM)? (dados do proprio kernel)
 function M.discard(card)
-  local base = (os.getenv("R36SBR_BLOCK_DIR") or "/sys/block") .. "/" .. card .. "/queue/"
+  local base = (os.getenv("PORTSSTORE_OFFICIAL_BLOCK_DIR") or "/sys/block") .. "/" .. card .. "/queue/"
   local mx = tonumber(U.trim(U.read_file(base .. "discard_max_bytes") or "") or "") or 0
   local gr = tonumber(U.trim(U.read_file(base .. "discard_granularity") or "") or "") or 0
   return mx > 0, mx, gr
@@ -186,5 +186,30 @@ end
 
 -- ultimo resultado de cada operacao nesta sessao (para o relatorio)
 M.last = {}
+
+function M.validate_job(job)
+  local read = { analyze = true, dups = true, integrity = true }
+  if read[job.op] then return true end
+  if job.confirmed ~= true then return false, "Confirmação necessária." end
+  if job.op == "sync" then return true end
+  if job.op == "cleantmp" then return false, "Use a limpeza segura de temporários." end
+  if job.op == "fsck" then
+    if type(job.dev) ~= "string" or not job.dev:match("^/dev/mmcblk%d+p%d+$") then return false, "Partição inválida." end
+    for _, m in ipairs(M.mounts()) do if m.dev == job.dev then return false, "Partição montada." end end
+    local tool = M.fsck_tool(job.fs)
+    if not tool or tool ~= job.tool or not U.exec_ok("test -b " .. U.shq(job.dev)) then return false, "Destino ou ferramenta não confirmado." end
+    return true
+  end
+  if job.op == "trim" then
+    if type(job.mps) ~= "table" or #job.mps == 0 then return false, "Sem destino." end
+    local allowed = {}
+    for _, m in ipairs(M.mounts()) do
+      if m.dev:match("^/dev/mmcblk%d+p%d+$") and not m.ro and m.mp ~= "/" and not m.mp:match("^/boot") then allowed[m.mp] = true end
+    end
+    for _, mp in ipairs(job.mps) do if not allowed[mp] then return false, "Montagem não confirmada: " .. tostring(mp) end end
+    return true
+  end
+  return false, "Operação não permitida."
+end
 
 return M

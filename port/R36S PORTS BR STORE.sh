@@ -1,386 +1,497 @@
 #!/bin/bash
 # =============================================================================
-#  R36SPORTSBR STORE (BETA) - launcher
+#  R36S PORTS STORE - launcher
 #  Ports para o R36S (dArkOS / ArkOS e derivados).
 #  Usa o runtime LOVE 11.5 do PortMaster, do mesmo jeito que o KMP.
 # =============================================================================
 
+# Preserve the environment received from the frontend before PortMaster.
+# Keep values inside Bash. Never serialize them to disk or command arguments.
+declare -a frontend_exports=()
+while IFS= read -r var; do
+  case "$var" in PWD|OLDPWD|SHLVL|_|BASH*|SHELLOPTS|PORTSSTORE_OFFICIAL_*) continue ;; esac
+  frontend_exports+=("$var=${!var}")
+done < <(compgen -e)
+restore_frontend() {
+  local var entry
+  while IFS= read -r var; do
+    case "$var" in PWD|OLDPWD|SHLVL|_|BASH*|SHELLOPTS) continue ;; esac
+    export -n "$var"
+  done < <(compgen -e)
+  for entry in "${frontend_exports[@]}"; do export "$entry"; done
+  hash -r
+}
+
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 XDG_DATA_HOME_ORIG="$XDG_DATA_HOME"
 # ambiente original do sistema (usado ao iniciar um port pelo hub)
-BR_LD_SET=${LD_LIBRARY_PATH+1}; BR_LD_ORIG="$LD_LIBRARY_PATH"
-# Preserve the native firmware library environment for Wi-Fi subprocesses.
-export R36SBR_NATIVE_LD_CAPTURED=1
-export R36SBR_NATIVE_LD_SET="$BR_LD_SET"
-export R36SBR_NATIVE_LD_PATH="$BR_LD_ORIG"
-BR_SDL_SET=${SDL_GAMECONTROLLERCONFIG+1}; BR_SDL_ORIG="$SDL_GAMECONTROLLERCONFIG"
+PH_LD_SET=${LD_LIBRARY_PATH+1}; PH_LD_ORIG="$LD_LIBRARY_PATH"
+PH_SDL_SET=${SDL_GAMECONTROLLERCONFIG+1}; PH_SDL_ORIG="$SDL_GAMECONTROLLERCONFIG"
 
-SCRIPT_REAL=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")
-SCRIPT_PARENT=$(dirname -- "$SCRIPT_REAL")
-# On split layouts the launcher lives next to the conventional data directory.
-APPLICATION_PARENT="$SCRIPT_PARENT"
-if [ "${SCRIPT_PARENT##*/}" = "ports_scripts" ] &&
-   [ -f "${SCRIPT_PARENT%/*}/ports/r36sportsbrstore/game.love" ]; then
-  APPLICATION_PARENT="${SCRIPT_PARENT%/*}/ports"
+# pasta onde este launcher esta: e a pasta de ports do sistema (vale para
+# ArkOS, dArkOS, ArkOS4Clone, ROCKNIX, Knulli, muOS...)
+SELF_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+GAMEDIR="$SELF_DIR/r36sportsbrstore"
+if [ ! -d "$GAMEDIR" ] || [ -L "$GAMEDIR" ]; then
+  echo "Instalação Experimental ausente ou indireta. Extraia o ZIP numa pasta limpa de ports." >&2
+  exit 1
 fi
+bash "$GAMEDIR/bin/preflight.sh" "$GAMEDIR" || exit 1
+if [ "${1:-}" = "--check-installation" ]; then exit 0; fi
+
+
+# A directory without control.txt is not an active PortMaster installation.
+# Keep firmware precedence; export the exact selected canonical root to Lua.
+pm_mount_evidence() {
+  # mountinfo field 5 is the mountpoint; use the most specific enclosing mount.
+  # Unrecognized/escaped card paths fail closed rather than selecting a stale root.
+  awk -v path="$1" -v anchor="$2" -v alias="$3" '
+    function beneath(p,a){return p==a || index(p,a "/")==1}
+    $5=="/" || beneath(path,$5) {if(length($5)>length(best))best=$5}
+    END{exit !(best!="" && best!="/" && beneath(path,anchor) && (alias=="1" || beneath(best,anchor)))}
+  ' "$4"
+}
+pm_card_mount_ok() {
+  local original="$1" resolved="$2" anchor real alias
+  for anchor in /roms /roms2 /run/archr/sd1-roms /storage/games-external /mnt/mmc /mnt/sdcard; do
+    case "$original/" in "$anchor/"*) ;;
+      *) case "$resolved/" in "$anchor/"*) ;; *) continue;; esac;;
+    esac
+    real=$(cd -P -- "$anchor" 2>/dev/null && pwd -P) || return 1
+    alias=0; [ "$anchor" = "$real" ] || alias=1
+    pm_mount_evidence "$resolved" "$real" "$alias" /proc/self/mountinfo || return 1
+  done
+  return 0
+}
 controlfolder=""
-for pm_dir in /opt/system/Tools/PortMaster /opt/tools/PortMaster "$XDG_DATA_HOME/PortMaster" "$SCRIPT_PARENT/PortMaster" "$APPLICATION_PARENT/PortMaster" /roms/ports/PortMaster /roms2/ports/PortMaster /storage/roms/ports/PortMaster /storage/roms2/ports/PortMaster /userdata/roms/ports/PortMaster /storage/games-internal/roms/ports/PortMaster /storage/games-external/roms/ports/PortMaster /run/archr/card2/ports/PortMaster /run/archr/roms2/ports/PortMaster /storage/games-external/ports/PortMaster; do
-  if [ -f "$pm_dir/control.txt" ]; then controlfolder="$pm_dir"; break; fi
+for candidate in "/opt/system/Tools/PortMaster" "/opt/tools/PortMaster" \
+  "$XDG_DATA_HOME/PortMaster" "/mnt/mmc/MUOS/PortMaster" "/mnt/sdcard/MUOS/PortMaster" \
+  "/roms/ports/PortMaster" "$SELF_DIR/PortMaster" "/storage/roms/ports/PortMaster" \
+  "/run/archr/sd1-roms/ports/PortMaster" "/storage/games-external/ports/PortMaster"; do
+  if [ -f "$candidate/control.txt" ]; then
+    controlfolder=$(cd -P -- "$candidate" 2>/dev/null && pwd -P) || controlfolder=""
+    if [ -n "$controlfolder" ] && pm_card_mount_ok "$candidate" "$controlfolder"; then break; fi
+    controlfolder=""
+  fi
 done
-controlfolder=${controlfolder:-/roms/ports/PortMaster}
 
 HAS_PM=0
-if [ -f "$controlfolder/control.txt" ]; then
+if [ -n "$controlfolder" ] && [ -f "$controlfolder/control.txt" ]; then
   source "$controlfolder/control.txt"
   [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
-  if declare -F get_controls >/dev/null; then get_controls; fi
+  get_controls
   HAS_PM=1
 fi
 
-# A loja usa o mesmo cartao onde o launcher foi realmente colocado.
-# PortMaster pode indicar outro cartao em control.txt; nao confundir essa opcao
-# com o local onde a propria loja esta instalada.
-directory=${directory:-roms}
-SCRIPT_REAL=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || true)
-SCRIPT_PARENT=$(dirname -- "$SCRIPT_REAL")
-if [ -n "$SCRIPT_REAL" ] && [ -d "$SCRIPT_PARENT/r36sportsbrstore" ]; then
-  PORTSD="$SCRIPT_PARENT"
-elif [ -f "$APPLICATION_PARENT/r36sportsbrstore/game.love" ]; then
-  PORTSD="$APPLICATION_PARENT"
-else
-  PORTSD="/$directory/ports"
+# Match the official 0.7.2 SDL-only path on ROCKNIX. Keep other firmware
+# mappers, but suspend the ArchR mapper while the installer owns the UI.
+firmware_id() {
+  # Exact normalized identifiers from the same registry used by Lua.
+  awk -F '\t' -v a="$1" -v b="$2" -v c="$3" '
+    function norm(s){s=tolower(s);gsub(/[^a-z0-9]/,"",s);return s}
+    function refines(x,y){
+      return (x=="arkos" && (y=="arkosaeux" || y=="arkos4clone" || y=="darkos" || y=="darkosre" || y=="darkosen")) ||
+             (x=="darkos" && (y=="darkosre" || y=="darkosen"))
+    }
+    {n=split($4,v,",");for(i=1;i<=n;i++) alias[v[i]]=$1}
+    END{x=alias[norm(a)];y=alias[norm(b)];z=alias[norm(c)];
+      if(refines(x,y)) print y;
+      else if(x!="") print x;else if(y!="") print y;else if(z!="") print z}
+  ' "$4" 2>/dev/null
+}
+os_id=""; os_name=""
+if [ -r /etc/os-release ]; then
+  os_id=$(sed -n 's/^ID=//p' /etc/os-release | head -n 1 | tr -d '"')
+  os_name=$(sed -n 's/^NAME=//p' /etc/os-release | head -n 1 | tr -d '"')
 fi
-GAMEDIR="$PORTSD/r36sportsbrstore"
+firmware=$(firmware_id "$os_id" "$os_name" "${CFW_NAME:-}" "$GAMEDIR/bin/firmware_ids.tsv")
+# Preserve previously approved special cases if a registry is missing.
+if [ -z "$firmware" ]; then
+  case "${os_id,,}" in rocknix|archr|arch-r) firmware="${os_id,,}";; *) firmware="${CFW_NAME,,}";; esac
+fi
+export PORTSSTORE_OFFICIAL_FIRMWARE="$firmware"
+
+# "directory" vem do control.txt (roms ou roms2). Sem PortMaster, assume roms.
+directory=${directory:-roms}
+
+# O hub fica junto deste launcher; sem a pasta dele ali, usa /<directory>/ports
+PORTS_AUTO="$SELF_DIR"
+GAMEDIR="$PORTS_AUTO/r36sportsbrstore"
+# Pasta dos ports escolhida no hub (Configuracoes > Downloads > Pasta dos ports),
+# para sistemas em que a deteccao automatica erra
+read_ports_dir() {
+  PORTS_DIR="$PORTS_AUTO"
+  if [ -f "$GAMEDIR/conf/ports_dir.txt" ]; then
+    PD_MAN=$(head -n 1 "$GAMEDIR/conf/ports_dir.txt" | tr -d '\r')
+    [ -n "$PD_MAN" ] && [ -d "$PD_MAN" ] && PORTS_DIR="$PD_MAN"
+  fi
+  export PORTSSTORE_OFFICIAL_PORTS_DIR="$PORTS_DIR"
+}
+read_ports_dir
 CONFDIR="$GAMEDIR/conf"
 
 mkdir -p "$CONFDIR" "$GAMEDIR/tmp"
 cd "$GAMEDIR" || exit 1
 
-> "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
-echo "[launcher] R36SPORTSBR STORE BETA - $(date)"
-echo "[launcher] GAMEDIR=$GAMEDIR  PortMaster=$HAS_PM ($controlfolder)"
-# Prefer PortMaster firmware metadata, then standard os-release; no required .OS.
-if [ -z "${CFW_NAME:-}" ] && [ -r /etc/os-release ]; then
-  CFW_NAME=$(sed -n 's/^ID=//p' /etc/os-release | head -n 1 | tr -d '"')
+PRIVACY_FILTER="$GAMEDIR/bin/log_privacy.awk"
+if [ -r "$PRIVACY_FILTER" ] && command -v awk >/dev/null 2>&1 && [ ! -L "$GAMEDIR/log.txt" ] && (umask 077; : > "$GAMEDIR/log.txt"); then
+  exec > >(awk -f "$PRIVACY_FILTER" 2>/dev/null | tee "$GAMEDIR/log.txt") 2>&1
+else
+  exec >/dev/null 2>&1
 fi
-DEVICE_ARCH=${DEVICE_ARCH:-$(uname -m)}
-
-# BEGIN R36S runtime compatibility
-# Never install system libraries or add an empty/current-directory search path.
-r36s_add_libpath() {
-  [ -n "$1" ] && [ -d "$1" ] || return 0
-  case "$1" in *:*) return 0 ;; esac
-  case ":$R36S_LIBPATH:" in *":$1:"*) return 0 ;; esac
-  R36S_LIBPATH="$R36S_LIBPATH${R36S_LIBPATH:+:}$1"
-}
-r36s_add_existing_paths() {
-  local rest="$1" item
-  while [ -n "$rest" ]; do
-    item="${rest%%:*}"
-    case "$item" in /*) r36s_add_libpath "$item" ;; esac
-    case "$rest" in *:*) rest="${rest#*:}" ;; *) break ;; esac
-  done
-}
-r36s_probe_love() {
-  local binary="$1" paths="$2" report rc
-  [ -f "$binary" ] && [ -x "$binary" ] || { echo "[runtime] Not executable: $binary"; return 1; }
-  if command -v ldd >/dev/null 2>&1; then
-    report=$(LD_LIBRARY_PATH="$paths" ldd "$binary" 2>&1)
-    printf '[runtime] ldd %s:\n%s\n' "$binary" "$report"
-    # Skip an impossible primary probe on the affected firmware only.
-    case "${CFW_NAME:-}:${3:-}" in
-      AmberELEC:primary|AmberElec:primary|amberelec:primary)
-        if printf '%s\n' "$report" | grep -Eq '^[[:space:]]*libtheoradec\.so\.1[[:space:]]*=>[[:space:]]*not found[[:space:]]*$'; then
-          echo "[runtime] Skipping failed version probe: codec missing (ldd)"
-          return 1
-        fi ;;
-    esac
-  fi
-  if command -v timeout >/dev/null 2>&1; then
-    report=$(LD_LIBRARY_PATH="$paths" timeout 10 "$binary" --version 2>&1); rc=$?
-  else
-    report=$(LD_LIBRARY_PATH="$paths" "$binary" --version 2>&1); rc=$?
-  fi
-  printf '[runtime] Version probe rc=%s: %s\n' "$rc" "$report"
-  [ "$rc" -eq 0 ] && printf '%s\n' "$report" | grep -Eq '(^|[^0-9])11\.5([^0-9.]|$)'
-}
-r36s_check_compat() {
-  local dir="$1" expected name actual
-  [ -r "$dir/SHA256SUMS.txt" ] && command -v sha256sum >/dev/null 2>&1 || return 1
-  for name in libtheoradec.so.1 libogg.so.0; do
-    [ -f "$dir/$name" ] && [ ! -L "$dir/$name" ] || return 1
-    expected=$(awk -v n="$name" '$2==n { print $1 }' "$dir/SHA256SUMS.txt")
-    [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]] || return 1
-    actual=$(sha256sum "$dir/$name") || return 1
-    [ "${actual%% *}" = "$expected" ] || return 1
-  done
-}
-r36s_select_love() {
-  local system_love runtime_dir arch pm_paths
-  R36S_LOVE_BINARY=""
-  R36S_LIBPATH=""
-  arch="${DEVICE_ARCH:-$(uname -m)}"
-  case "$arch" in arm64) arch=aarch64 ;; esac
-  echo "[runtime] Firmware=${CFW_NAME:-unknown} Arch=$arch GLIBC=${CFW_GLIBC:-unknown}"
-  if [ "$HAS_PM" = 1 ] && [ -f "$controlfolder/runtimes/love_11.5/love.txt" ]; then
-    runtime_dir="$controlfolder/runtimes/love_11.5"
-    pm_paths="${LD_LIBRARY_PATH:-}"
-    unset LOVE_BINARY LOVE_RUN LOVE_GPTK
-    # PortMaster sets the executable and runtime location; its documented
-    # LOVE_RUN is env LD_LIBRARY_PATH=runtime:existing executable.
-    if source "$runtime_dir/love.txt"; then
-    r36s_add_libpath "$runtime_dir/libs.$arch"
-    r36s_add_libpath "$GAMEDIR/libs.$arch"
-    r36s_add_existing_paths "$pm_paths"
-    r36s_add_existing_paths "${LD_LIBRARY_PATH:-}"
-    r36s_add_libpath "$controlfolder/libs.$arch"
-    r36s_add_libpath "$controlfolder/libs/$arch"
-    r36s_add_libpath "$controlfolder/libs"
-    if r36s_probe_love "${LOVE_BINARY:-}" "$R36S_LIBPATH" primary; then
-      R36S_LOVE_BINARY="$LOVE_BINARY"
-      return 0
-    fi
-    # Private fallback is restricted to the reported firmware/architecture.
-    # Do not shadow a functioning PortMaster runtime on other firmware.
-    case "$CFW_NAME:$arch" in
-      AmberELEC:aarch64|AmberElec:aarch64|amberelec:aarch64)
-        if r36s_check_compat "$GAMEDIR/runtime-compat/aarch64"; then
-          r36s_add_libpath "$GAMEDIR/runtime-compat/aarch64"
-        else
-          echo "[runtime] Private codec bundle missing or invalid"
-        fi
-        if [[ ":$R36S_LIBPATH:" == *":$GAMEDIR/runtime-compat/aarch64:"* ]] && r36s_probe_love "${LOVE_BINARY:-}" "$R36S_LIBPATH"; then
-          R36S_LOVE_BINARY="$LOVE_BINARY"
-          echo "[runtime] Using private AmberELEC compatibility libraries"
-          return 0
-        fi ;;
-    esac
-    else
-      echo "[runtime] PortMaster love.txt failed; checking firmware LÖVE"
-    fi
-    LD_LIBRARY_PATH="$pm_paths"
-  fi
-  # A firmware-provided LÖVE is a safe fallback only if it is 11.5 and starts.
-  system_love=$(command -v love 2>/dev/null) || system_love=""
-  R36S_LIBPATH=""
-  r36s_add_existing_paths "$BR_LD_ORIG"
-  if [ -n "$system_love" ] && r36s_probe_love "$system_love" "$R36S_LIBPATH"; then
-    R36S_LOVE_BINARY="$system_love"
-    LOVE_GPTK=$(basename "$system_love")
-    echo "[runtime] Using firmware LÖVE 11.5"
-    return 0
-  fi
-  echo "[runtime] No working LÖVE 11.5. Update PortMaster or install the validated private package."
-  return 1
-}
-r36s_privileged() {
-  if [ "$(id -u)" = 0 ]; then "$@"
-  elif command -v sudo >/dev/null 2>&1; then sudo -n "$@"
-  else "$@"; fi
-}
-# END R36S runtime compatibility
-
-# AmberELEC owns gamelist metadata until its frontend exits. Never write it
-# from the live store. No privilege escalation is attempted for this repair.
-AMBER_COVER_PENDING=0
-AMBER_COVER_HELPER="$GAMEDIR/bin/es_cover_amberelec.py"
-case "${CFW_NAME:-}" in
-  AmberELEC|AmberElec|amberelec)
-    export R36SBR_AMBER_COVER_MANAGED=1
-    if command -v python3 >/dev/null 2>&1 && [ -f "$AMBER_COVER_HELPER" ] && [ ! -L "$AMBER_COVER_HELPER" ]; then
-      python3 "$AMBER_COVER_HELPER" prepare "$PORTSD" "$GAMEDIR"
-      [ "$?" = 10 ] && AMBER_COVER_PENDING=1
-    fi ;;
-esac
-
+echo "[launcher] R36S PORTS STORE - $(date)"
+echo "[launcher] GAMEDIR=$GAMEDIR  PORTS=$PORTS_DIR  PortMaster=$HAS_PM ($controlfolder)"
+echo "[launcher] firmware=${firmware:-desconhecido}"
 
 # Dados do app (cache do catalogo, capas, registro de instalados)
 export XDG_DATA_HOME="$CONFDIR"
 
 # Informacoes que o app usa para saber onde instalar
-export R36SBR_XDG_ORIG="$XDG_DATA_HOME_ORIG"
-[ -d "$controlfolder" ] && export R36SBR_PM_DIR="$controlfolder"
-export R36SBR_DIR="$GAMEDIR"
-export R36SBR_PORTS_DIR="$PORTSD"
+export PORTSSTORE_OFFICIAL_XDG_ORIG="$XDG_DATA_HOME_ORIG"
+export PORTSSTORE_OFFICIAL_PM_DIR="$controlfolder"
+export PORTSSTORE_OFFICIAL_DIR="$GAMEDIR"
+# ambiente original do sistema: os downloads (bin/fetch.sh) rodam com ele, sem
+# as bibliotecas do LOVE/PortMaster que o hub carrega
+export PORTSSTORE_OFFICIAL_LD_ORIG="$PH_LD_ORIG"
+if [ -n "$PH_LD_SET" ]; then export PORTSSTORE_OFFICIAL_LD_SET=1; else export PORTSSTORE_OFFICIAL_LD_SET=0; fi
+export PORTSSTORE_OFFICIAL_PORTS_DIR="$PORTS_DIR"
+export PORTSSTORE_OFFICIAL_PORTS_AUTO="$PORTS_AUTO"
 
-# Batch stale command cleanup into one process; no change to the OTA journal.
-rm -f -- "$CONFDIR/.restart_es" "$CONFDIR/.run_tool" "$CONFDIR/.run_port" "$CONFDIR/.run_game" "$CONFDIR/.power" "$CONFDIR/.es_theme" "$CONFDIR/.restart_app"
+rm -f "$CONFDIR/.restart_es"
+rm -f "$CONFDIR/.run_tool"
+rm -f "$CONFDIR/.run_port" "$CONFDIR/.run_port_target"
+rm -f "$CONFDIR/.run_game"
+rm -f "$CONFDIR/.power"
+rm -f "$CONFDIR/.es_theme"
+rm -f "$CONFDIR/.restart_app"
 
-# -----------------------------------------------------------------------------
-# Atualizacoes da loja (Configuracoes > Downloads e atualizacoes > Atualizacoes)
-# O app grava um diario em backups/.journal:
-#   state=applying -> a instalacao foi interrompida no meio: restaura o backup
-#   state=pending  -> instalada; ao abrir, vira "booting"
-#   state=booting  -> se o app fechar sem confirmar que abriu, restaura o backup
-# So arquivos da loja ("R36S PORTS BR STORE.sh" e r36sportsbrstore/...) sao tocados.
-# -----------------------------------------------------------------------------
-UPD_J="$GAMEDIR/backups/.journal"
-upd_get() { sed -n "s/^$1=//p" "$UPD_J" 2>/dev/null | head -n 1; }
-upd_safe_rel() {
-  case "$1" in ""|/*|*..*|*\\*) return 1 ;; esac
-  case "$1" in "R36S PORTS BR STORE.sh"|"R36SPORTSBR STORE.sh") return 0 ;;
-    r36sportsbrstore/*) ;;
-    *) return 1 ;;
-  esac
-  rel_top=${1#r36sportsbrstore/}
-  rel_top=${rel_top%%/*}
-  rel_top=$(printf '%s' "$rel_top" | tr '[:upper:]' '[:lower:]')
-  case "$rel_top" in conf|tmp|logs|gravacoes|update|backups|bios|bios_url.txt|senhas.txt|catalog.json|catalog_url.txt|update_url.txt|log.txt|stats_url.txt|themes_url.txt|es_themes_url.txt|runtimes_url.txt|libs.*) return 1 ;; esac
-  return 0
-}
-upd_safe_dest() {
-  check="$PORTSD/$1"
-  while [ "$check" != "$PORTSD" ]; do
-    [ ! -L "$check" ] || return 1
-    check=$(dirname "$check")
-  done
-}
-upd_restore() {
-  id="$1"
-  case "$id" in ""|.|..|*[!A-Za-z0-9._-]*) return 1 ;; esac
-  B="$GAMEDIR/backups/$id"
-  [ -d "$B/files" ] && [ -f "$B/added.txt" ] && [ -s "$B/meta.json" ] || return 1
-  list=$(mktemp) || return 1
-  if ! ( cd "$B/files" && find . -type f ) > "$list"; then rm -f "$list"; return 1; fi
-  # Validate all paths before touching any file.
-  while IFS= read -r rel; do
-    rel="${rel#./}"
-    if ! upd_safe_rel "$rel" || ! upd_safe_dest "$rel"; then rm -f "$list"; return 1; fi
-  done < "$list"
-  while IFS= read -r rel; do
-    if ! upd_safe_rel "$rel" || ! upd_safe_dest "$rel"; then rm -f "$list"; return 1; fi
-  done < "$B/added.txt"
-  while IFS= read -r f; do
-    rel="${f#./}"; dst="$PORTSD/$rel"
-    if ! mkdir -p "$(dirname "$dst")" || ! cp -p "$B/files/$rel" "$dst.r36sbr_restore" || ! mv -f "$dst.r36sbr_restore" "$dst"; then
-      rm -f "$list" "$dst.r36sbr_restore"; return 1
-    fi
-    case "$rel" in *.sh|r36sportsbrstore/bin/*) chmod +x "$dst" 2>/dev/null || { rm -f "$list"; return 1; } ;; esac
-  done < "$list"
-  rm -f "$list"
-  while IFS= read -r rel; do
-    rm -f -- "$PORTSD/$rel" || return 1
-  done < "$B/added.txt"
-  sync
-}
-upd_recover() {
-  UPD_ID=$(upd_get backup)
-  echo "[launcher] Atualizacao: restaurando a versao anterior (backup $UPD_ID; motivo: $1)"
-  if upd_restore "$UPD_ID"; then
-    { echo "from=$(upd_get from)"; echo "to=$(upd_get to)"; echo "package=$(upd_get package)"; echo "reason=$1"; } > "$GAMEDIR/backups/.last_recovery"
-    rm -f "$UPD_J"
-    sync
-    return 0
-  fi
-  echo "[launcher] Atualizacao: recuperacao falhou; diario e backup preservados"
-  return 1
-}
-# R36 Hub OS (menu de recuperacao): volta para o ultimo backup feito antes de
-# uma atualizacao do hub e sai, sem abrir o app
-if [ "$1" = "--restaurar-ultimo-backup" ]; then
-  LAST_B=$(ls -1dt "$GAMEDIR"/backups/*/ 2>/dev/null | head -n 1)
-  LAST_ID=$(basename "${LAST_B%/}" 2>/dev/null)
-  if [ -n "$LAST_ID" ] && upd_restore "$LAST_ID"; then
-    rm -f "$UPD_J"
-    echo "Versao anterior restaurada (backup $LAST_ID)."
-    exit 0
-  fi
-  echo "Nenhum backup de atualizacao encontrado."
-  exit 1
-fi
-
-case "$(upd_get state)" in
-  applying) upd_recover "instalacao interrompida" || exit 1 ;;
-  booting) upd_recover "a versao nova nao abriu" || exit 1 ;;
-esac
-UPD_RETRY=0
-
-# Internal OTA relaunch on ArchR must stay within the same runemu session.
-# Only a pending journal or an explicit app-restart marker qualifies.
-archr_internal_restart() {
-  case "${CFW_NAME,,}" in archr|arch-r) ;; *) return 1 ;; esac
-  local state="$1"
-  [ "$state" != booting ] || return 1
-  if [ "$state" != pending ] && [ ! -f "$CONFDIR/.restart_app" ]; then return 1; fi
-  # Conflicting power/frontend requests must never survive an OTA restart.
-  rm -f -- "$CONFDIR/.restart_app" "$CONFDIR/.power" "$CONFDIR/.restart_es" "$CONFDIR/.es_theme"
-  echo "[launcher] ArchR: reinicio interno da loja; sem reiniciar sistema ou frontend"
-  return 0
-}
-# Small, read-only diagnostic of the boot/session. Preserve one previous run.
-archr_restart_log() {
-  case "${CFW_NAME,,}" in archr|arch-r) ;; *) return 0 ;; esac
-  printf '%s event=%s rc=%s boot_id=%s uptime=%s journal=%s\n' \
-    "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "${2:--}" \
-    "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" \
-    "$(cut -d' ' -f1 /proc/uptime 2>/dev/null)" "$(upd_get state)" \
-    >> "$GAMEDIR/logs/archr_restart.txt"
-}
-case "${CFW_NAME,,}" in
-  archr|arch-r)
-    mkdir -p "$GAMEDIR/logs"
-    if [ -f "$GAMEDIR/logs/archr_restart.txt" ]; then
-      mv -f "$GAMEDIR/logs/archr_restart.txt" "$GAMEDIR/logs/archr_restart_previous.txt"
-    fi
-    archr_restart_log launcher_start ;;
-esac
+# Fase 1: atualizações e recuperação automática de versões desativadas.
 
 # O app pode pedir para abrir uma ferramenta externa (ex.: R36S Analog Tester).
 # Ela roda com o app fechado (tela e controles livres) e, ao sair dela,
-# o R36SPORTSBR STORE abre de novo, na tela de onde a ferramenta foi chamada.
-while true; do
-
-  # versao recem-instalada: esta abertura precisa ser confirmada pelo app
-  if [ "$(upd_get state)" = "pending" ]; then
-    sed -i 's/^state=pending$/state=booting/' "$UPD_J" 2>/dev/null
-    sync
+# o R36S PORTS STORE abre de novo, na tela de onde a ferramenta foi chamada.
+# Espera o jogo soltar a tela antes de abrir o hub de novo. Em alguns consoles
+# (ex.: R36S Soy Sauce, com menos RAM) o emulador ainda esta fechando quando o
+# comando volta; se o hub abrir nessa hora, fica com a tela preta (so a musica).
+# Only classify real ELF files. Unknown SONAMEs and loader tokens stay intact.
+elf_abi() {
+  [ -f "$1" ] && [ -r "$1" ] || return 1
+  local -a bytes
+  read -ra bytes <<<"$(od -An -v -tu1 -N20 "$1" 2>/dev/null | tr '\n' ' ')"
+  [[ ${#bytes[@]} = 20 && ${bytes[*]:0:4} = "127 69 76 70" ]] || return 1
+  [[ ${bytes[4]} =~ ^[12]$ && ${bytes[5]} =~ ^[12]$ && ${bytes[6]} = 1 ]] || return 1
+  printf '%s' "${bytes[4]}-${bytes[5]}-${bytes[18]}-${bytes[19]}"
+}
+love_preload() {
+  local abi item actual filtered="" skipped=0
+  local -a libs
+  [ -n "${LD_PRELOAD:-}" ] && command -v od >/dev/null || return 0
+  abi=$(elf_abi "$1") || return 0
+  IFS=' :' read -ra libs <<<"$LD_PRELOAD"
+  for item in "${libs[@]}"; do
+    [ -n "$item" ] || continue
+    if [[ $item = /* ]] && actual=$(elf_abi "$item") && [[ "$actual" != "$abi" ]]; then
+      skipped=$((skipped+1))
+      continue
+    fi
+    filtered="${filtered:+$filtered:}$item"
+  done
+  if ((skipped)); then
+    echo "[launcher] Preloads incompatíveis ignorados apenas no LÖVE: $skipped"
+    export LD_PRELOAD="$filtered"
   fi
+}
+port_diagnostic() {
+  # Only fixed counters. Never store a raw line, path or environment value.
+  LC_ALL=C head -c 65536 | LC_ALL=C awk '
+    /[Ss][Dd][Ll]/ {s++}
+    /[Gg][Pp][Tt][Oo][Kk][Ee][Yy][Bb]/ {g++}
+    /[Pp]ermission denied/ {p++}
+    /ELFCLASS|shared libraries/ {e++}
+    END {printf "mensagens SDL=%d mapper=%d permissao=%d bibliotecas=%d\n",s,g,p,e}'
+  cat >/dev/null
+}
 
-  if r36s_select_love; then
-    (
-      export LD_LIBRARY_PATH="$R36S_LIBPATH"
-      if [ -n "${sdl_controllerconfig:-}" ]; then export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"; fi
-      # ArchR's default PM helper matches app_id against the binary basename,
-      # which is not necessarily the SDL window's actual app_id.
-      # Preserve the original helper for dual-screen devices and other firmwares.
-      archr_pid_fullscreen=0
-      fullscreen_pid=""
-      case "${CFW_NAME,,}" in
-        archr|arch-r)
-          if [ "${DEVICE_HAS_DUAL_SCREEN:-false}" != true ] \
-            && { [ -n "${SWAYSOCK:-}" ] || [[ "${UI_SERVICE:-}" == *sway* ]]; } \
-            && command -v python3 >/dev/null 2>&1 && command -v swaymsg >/dev/null 2>&1 \
-            && [ -f "$GAMEDIR/bin/archr_fullscreen.py" ]; then
-            archr_pid_fullscreen=1
-          fi ;;
-      esac
-      if [ "$archr_pid_fullscreen" = 1 ]; then
-        # Retain the dialog-close side effect of the ArchR PortMaster helper.
-        if [ "$HAS_PM" = 1 ] && [ -n "${PM_PIPE:-}" ] && [ -e "$PM_PIPE" ] \
-          && declare -F PortMasterDialogExit >/dev/null; then
-          PortMasterDialogExit
-        fi
-      elif [ "$HAS_PM" = 1 ] && declare -F pm_platform_helper >/dev/null; then
-        pm_platform_helper "$R36S_LOVE_BINARY"
+# Use the configured card only. Preserve script names with spaces and UTF-8.
+run_selected_port() {
+  local root="$1" script="$2"
+  local scoped_uuid="${3:-}" scoped_mount="${4:-}" scoped_data="${5:-}" scoped_scripts="${6:-}"
+  case "${script,,}" in
+    ""|*/*|*..*|*'|'*|*[[:cntrl:]]*|portmaster.sh|r36s*store*.sh) return 64 ;;
+    *.sh) ;;
+    *) return 64 ;;
+  esac
+  [[ -n "$scoped_uuid" || ( "$root" = /* && "$root" != / && "$root/" != */../* ) ]] || return 64
+  (
+    restore_frontend
+    if [ -n "$scoped_uuid" ]; then
+      source "$GAMEDIR/bin/target_handoff.sh" || exit 66
+      root=$(target_handoff_root "$scoped_uuid" "$scoped_mount" "$scoped_data" "$scoped_scripts" "$script") || exit $?
+    fi
+    cd -P -- "$root" || exit 72
+    [ "$PWD" != / ] && [ -f "$script" ] && [ ! -L "$script" ] && [ -r "$script" ] || exit 66
+    echo "[launcher] Script local validado, ambiente restaurado, iniciando Bash"
+    echo "[launcher] destino=$(if [ -n \"$scoped_uuid\" ]; then echo identificado; else echo configurado; fi); cwd=$PWD; script=$script"
+    echo "[launcher] PortMaster da loja (referência): ${controlfolder:-ausente}"
+    # Keep the game's own logging separate from the Store log.
+    local diag="$CONFDIR/port-handoff.log" key rc
+    if [ -f "$CONFDIR/diagnostico_port.on" ] && [ ! -L "$diag" ] && (umask 077; : >"$diag"); then
+      {
+        echo 'handoff=validado ambiente=frontend mapper_store=inativo'
+        for key in SDL_GAMECONTROLLERCONFIG SDL_GAMECONTROLLERCONFIG_FILE SDL_VIDEODRIVER SDL_AUDIODRIVER LD_LIBRARY_PATH LD_PRELOAD XDG_DATA_HOME XDG_RUNTIME_DIR WAYLAND_DISPLAY DISPLAY SWAYSOCK; do
+          if [[ -v $key ]]; then echo "$key=definido"; else echo "$key=ausente"; fi
+        done
+      } >>"$diag"
+      bash -- "$PWD/$script" 2>&1 | port_diagnostic >>"$diag"
+      rc=${PIPESTATUS[0]}
+      echo "retorno=$rc" >>"$diag"
+      exit "$rc"
+    fi
+    # Count diagnostic signatures without storing arbitrary game output.
+    # Always preserve the actual exit code, including on the legacy route.
+    bash -- "$PWD/$script" 2>&1 | port_diagnostic
+    exit "${PIPESTATUS[0]}"
+  )
+}
+
+# The native 640x480 R36S/H already uses the full panel. The ArchR
+# platform helper attempts to find a Sway window before LOVE starts.
+# Do not skip unknown or larger variants; their helper may be necessary.
+native_r36_panel() {
+  local model normalized
+  if [ "$#" -gt 0 ]; then model="$1"; else
+    model=$(tr '\000' ' ' </proc/device-tree/model 2>/dev/null) || model=""
+  fi
+  normalized=$(printf '%s' "$model" | tr '[:upper:]' '[:lower:]' | tr -d ' _-')
+  case "$normalized" in
+    *r36hpromax*|*r36max*|*r36ultra*|*r36splus*|*r36spro*|*rg52mini*) return 1 ;;
+    *r36s*|*r36h*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+wait_display_free() {
+  i=0
+  while [ $i -lt 16 ] && pgrep -x 'retroarch|retroarch32|ppsspp|PPSSPPSDL|drastic|mupen64plus|flycast|duckstation|scummvm|dosbox|dosbox-pure|openbor|amiberry|hypseus|yabasanshiro|gzdoom|lzdoom|solarus-run|fake08|pico8_64|easyrpg-player|mednafen|melonDS|desmume|love' >/dev/null 2>&1; do
+    sleep 0.5; i=$((i + 1))
+  done
+  [ $i -gt 0 ] && echo "[launcher] Esperou o jogo liberar a tela ($((i / 2)) s)"
+  sleep 1
+}
+
+# All process signals are restricted to a fresh session whose leader remains
+# our direct child. No mapper is started if isolation cannot be established.
+exp71_helper() {
+  local dir="$1" owner="$2" child="" birth="" i token="" last="-" sudo_cmd="" stat=""
+  local -a cmd
+  read -ra cmd <<< "$GPTOKEYB"
+  exec 9<>"$dir/tick" || return 1
+  local guard_pid=$BASHPID
+  guard_info() {
+    local line
+    IFS= read -r line 2>/dev/null <"/proc/$child/stat" || return 1
+    # comm may itself contain spaces and closing parentheses.
+    set -- ${line##*) }
+    [[ $1 != Z && $2 = "$guard_pid" && $3 = "$child" && $4 = "$child" && -n ${20:-} ]] || return 1
+    stat=${20}
+    [[ -z "$birth" || "$birth" = "$stat" ]]
+  }
+  guard_signal() {
+    local sig=$1
+    guard_info || return 1
+    if [ -n "$sudo_cmd" ]; then
+      timeout 1 "$sudo_cmd" -n kill "-$sig" -- "-$child" </dev/null 2>/dev/null && return 0
+      guard_info || return 1
+    fi
+    kill "-$sig" -- "-$child" 2>/dev/null
+  }
+  session_clear() {
+    local file line
+    for file in /proc/[0-9]*/stat; do
+      IFS= read -r line 2>/dev/null <"$file" || continue
+      set -- ${line##*) }
+      if [[ $4 = "$child" && $1 != Z && "$file" != "/proc/$child/stat" ]]; then return 1; fi
+    done
+    return 0
+  }
+  retire() {
+    [ -n "$child" ] || return 0
+    guard_signal TERM || return 1
+    for ((i=0;i<40;i++)); do
+      session_clear && break
+      read -r -t .02 -u 9 _ || :
+    done
+    if (( i==40 )); then
+      guard_signal KILL || return 1
+    else
+      : >"$dir/retire"
+    fi
+    for ((i=0;i<40;i++)); do
+      if ! guard_info && session_clear; then
+        wait "$child" 2>/dev/null || :
+        child=""; birth=""
+        return 0
       fi
-      trap 'if [ -n "$fullscreen_pid" ]; then kill "$fullscreen_pid" 2>/dev/null || :; wait "$fullscreen_pid" 2>/dev/null || :; fi' EXIT
-      if [ "$archr_pid_fullscreen" = 1 ]; then
-        "$R36S_LOVE_BINARY" "$GAMEDIR/game.love" <&0 &
-        love_pid=$!
-        # Use the firmware's own Python and swaymsg library environment.
-        (
-          if [ -n "$BR_LD_SET" ]; then export LD_LIBRARY_PATH="$BR_LD_ORIG"; else unset LD_LIBRARY_PATH; fi
-          exec python3 "$GAMEDIR/bin/archr_fullscreen.py" "$love_pid"
-        ) &
-        fullscreen_pid=$!
-        wait "$love_pid"
+      read -r -t .02 -u 9 _ || :
+    done
+    return 1
+  }
+  start_mapper() {
+    rm -f "$dir"/{retire,go,anchor,paused,started}
+    setsid bash -c '
+      dir=$1; watcher=$2; shift 2
+      trap ":" TERM
+      : >"$dir/anchor"
+      for ((n=0;n<100;n++)); do
+        [ ! -e "$dir/go" ] || break
+        read -r -t .02 -u 9 _ || :
+      done
+      [ -e "$dir/go" ] || exit 1
+      if [ ! -e "$dir/testing" ] && [ ! -e "$dir/end" ] && [ ! -e "$dir/retire" ]; then
+        "$@" 9>&- &
+        mapper=$!
+        : >"$dir/started"
+        wait "$mapper"
+        rc=$?
+        if ((rc!=0 && rc<128)); then echo "[teste] falha do auxiliar rc=$rc"; fi
       else
-        "$R36S_LOVE_BINARY" "$GAMEDIR/game.love"
+        : >"$dir/started"
       fi
-    )
+      while [ ! -e "$dir/retire" ] && [ -d "/proc/$watcher" ]; do
+        read -r -t .02 -u 9 _ || :
+      done
+    ' helper "$dir" "$guard_pid" "${cmd[@]}" "$LOVE_GPTK" &
+    child=$!
+    for ((i=0;i<60;i++)); do
+      if [ -e "$dir/anchor" ] && guard_info; then
+        birth="$stat"
+        : >"$dir/go"
+        for ((i=0;i<50;i++)); do
+          [ ! -e "$dir/started" ] || break
+          read -r -t .01 -u 9 _ || :
+        done
+        echo "[teste] GPTOKEYB ativo pid=$child"
+        return 0
+      fi
+      read -r -t .01 -u 9 _ || :
+    done
+    # No go token, so even a late/forked setsid cannot start the mapper.
+    child=""
+    return 1
+  }
+  local available=1
+  if [[ ${cmd[0]:-} = */sudo || ${cmd[0]:-} = sudo ]]; then
+    if (( EUID==0 )); then
+      cmd=("${cmd[@]:1}")
+      while [[ ${cmd[0]:-} = -* ]]; do cmd=("${cmd[@]:1}"); done
+    elif command -v timeout >/dev/null && command -v "${cmd[0]}" >/dev/null; then
+      sudo_cmd=${cmd[0]}
+      cmd=("$sudo_cmd" -n "${cmd[@]:1}")
+    else available=0; fi
+  fi
+  command -v setsid >/dev/null && command -v "${cmd[0]:-}" >/dev/null && [ -r /proc/self/stat ] || available=0
+  if [ "$PORTSSTORE_OFFICIAL_FIRMWARE" = rocknix ]; then
+    available=0
+    echo "[controles] ROCKNIX • SDL nativo, sem mapper local (referência 0.7.2)"
+  fi
+  while [ -d "/proc/$owner" ] && [ ! -e "$dir/end" ]; do
+    if [ -e "$dir/testing" ]; then
+      token=""
+      IFS= read -r token 2>/dev/null <"$dir/testing" || :
+      if ! retire; then : >"$dir/error";break;fi
+      if [ "$token" != "$last" ]; then
+        echo "[teste] GPTOKEYB suspenso"
+        printf '%s' "$token" >"$dir/paused"
+        last=$token
+      fi
+    elif [ -z "$child" ] && ((available)); then
+      last="-"
+      if ! start_mapper; then available=0; fi
+    elif [ -n "$child" ] && ! guard_info; then
+      : >"$dir/error";break
+    fi
+    if (( !available )) && [ ! -e "$dir/disabled" ]; then
+      echo "[teste] Sem sessão privada ou comando disponível • auxiliar não iniciado"
+      : >"$dir/disabled"
+    fi
+    read -r -t .04 -u 9 _ || :
+  done
+  if ! retire || [ -e "$dir/error" ]; then
+    echo "[teste] Isolamento do auxiliar não confirmado"
+    : >"$dir/error"
+    return 1
+  fi
+  : >"$dir/done"
+}
+
+while true; do
+  read_ports_dir   # a pasta pode ter sido trocada no hub (reinicio do app)
+
+  if [ "$HAS_PM" = "1" ] && [ -f "$controlfolder/runtimes/love_11.5/love.txt" ]; then
+    export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
+    if [ -n "${sdl_controllerconfig:-}" ]; then
+      export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+    elif [ -n "$PH_SDL_SET" ]; then
+      export SDL_GAMECONTROLLERCONFIG="$PH_SDL_ORIG"
+    else
+      unset SDL_GAMECONTROLLERCONFIG
+    fi
+    source "$controlfolder/runtimes/love_11.5/love.txt"
+
+    echo "[teste] uid=$UID euid=$EUID setsid=$(command -v setsid >/dev/null && echo sim || echo não)"
+    guard=$(mktemp -d /tmp/ports-exp.XXXXXXXX 2>/dev/null)
+    unset PORTSSTORE_OFFICIAL_GUARD
+    if [ -n "$guard" ] && mkfifo "$guard/tick"; then
+      export PORTSSTORE_OFFICIAL_GUARD="$guard"
+      case "${PORTSSTORE_OFFICIAL_RETURN:-}" in analog_tester\|*) : > "$guard/testing" ;; esac
+      exp71_helper "$guard" "$$" &
+      guard_pid=$!
+    else
+      echo "[teste] Sem canal local de proteção GPTOKEYB"
+      [ -z "$guard" ] || rmdir "$guard"
+      echo "[teste] Auxiliar não iniciado"
+    fi
+    if [[ "$firmware" = archr || "$firmware" = arch-r ]] && native_r36_panel; then
+      echo "[launcher] ArchR R36S/H: tela nativa; helper externo de fullscreen omitido"
+    elif type pm_platform_helper >/dev/null 2>&1; then
+      pm_platform_helper "$LOVE_BINARY"
+    else
+      echo "[launcher] pm_platform_helper ausente • runtime direto"
+    fi
+    ( love_preload "$LOVE_BINARY"; export PORTSSTORE_OFFICIAL_PM_DIR="$controlfolder" PORTSSTORE_OFFICIAL_FIRMWARE="$firmware"; $LOVE_RUN "$GAMEDIR/game.love" )
+    LOVE_RC=$?
+    if [ -n "${PORTSSTORE_OFFICIAL_GUARD:-}" ]; then
+      : > "$guard/end"
+      for ((g=0;g<130;g++)); do
+        [ ! -e "$guard/done" ] && kill -0 "$guard_pid" 2>/dev/null || break
+        sleep .05
+      done
+      if [ ! -e "$guard/done" ]; then
+        echo "[teste] Falha de limpeza • transferência externa bloqueada"
+        rm -f "$CONFDIR/.run_tool" "$CONFDIR/.run_port" "$CONFDIR/.run_port_target"
+        exit 75
+      fi
+      wait "$guard_pid" || :
+      rm -f "$guard"/{tick,end,testing,testing.tmp,paused,error,retire,go,anchor,started,disabled,done}
+      rmdir "$guard"
+      unset PORTSSTORE_OFFICIAL_GUARD
+      echo "[teste] Auxiliar local encerrado antes da transferência"
+    fi
+    # The Store owns no PortMaster message process. pm_platform_helper handles
+    # the startup dialog. pm_finish can pkill unrelated mappers and restart
+    # services, so use the verified local retirement above.
+  elif command -v love >/dev/null 2>&1; then
+    echo "[launcher] Runtime love_11.5 do PortMaster nao encontrado; usando 'love' do sistema."
+    ( love_preload "$(command -v love)"; love "$GAMEDIR/game.love" )
     LOVE_RC=$?
   else
-    LOVE_RC=127
+    echo "[launcher] ERRO: runtime LOVE 11.5 nao encontrado."
+    echo "[launcher] Abra o PortMaster e instale qualquer port que use LOVE (ex.: o KMP) para baixar o runtime love_11.5."
+    if [ -w /dev/tty1 ]; then
+      printf "\033c\n\n  R36S PORTS STORE\n\n  Runtime LOVE 11.5 nao encontrado.\n  Instale-o pelo PortMaster e tente novamente.\n" > /dev/tty1
+      sleep 6
+    fi
+    exit 1
   fi
 
 
@@ -389,35 +500,18 @@ while true; do
   if [ -n "$LOVE_RC" ] && [ "$LOVE_RC" != "0" ]; then
     mkdir -p "$GAMEDIR/logs"
     LOGF="$GAMEDIR/logs/erro_$(date +%Y%m%d_%H%M%S)_saida.txt"
-    { echo "R36SPORTSBR STORE - o aplicativo fechou com o codigo $LOVE_RC"; echo "Data: $(date)"; echo "Sistema: $CFW_NAME  Arquitetura: $DEVICE_ARCH";
+    { echo "R36S PORTS STORE - o aplicativo fechou com o codigo $LOVE_RC"; echo "Data: $(date)"; echo "Sistema: $CFW_NAME  Arquitetura: $DEVICE_ARCH";
       echo "============================================================"; tail -n 200 "$GAMEDIR/log.txt"; } > "$LOGF" 2>/dev/null
     sed -i -E 's/(PASS |[Ss]enha[ =:]+|[Pp]assword[ =:]+|psk[ =:]+)[^ ]+/\1******/g' "$LOGF" 2>/dev/null
     echo "[launcher] Registro do erro salvo em $LOGF"
   fi
   LAST_LOVE_RC="${LOVE_RC:-0}"
   LOVE_RC=""
-  archr_restart_log love_exit "$LAST_LOVE_RC"
-
-  # Decide internal relaunch before PortMaster cleanup. A pending journal also
-  # covers the old UI crashing after it successfully replaced game.love.
-  if archr_internal_restart "$(upd_get state)"; then
-    archr_restart_log ota_relaunch "$LAST_LOVE_RC"
-    continue
-  fi
-  if [ "$HAS_PM" = 1 ] && declare -F pm_finish >/dev/null && [ "$LAST_LOVE_RC" != 127 ]; then pm_finish; fi
-
-  # o app nao confirmou que a versao nova abriu: volta para a anterior e abre de novo
-  if [ "$(upd_get state)" = "booting" ]; then
-    if upd_recover "a versao nova fechou antes de abrir" && [ "$UPD_RETRY" = "0" ]; then
-      UPD_RETRY=1
-      continue
-    fi
-  fi
 
   # o app pediu para reiniciar (ex.: depois de instalar uma atualizacao)
   if [ -f "$CONFDIR/.restart_app" ]; then
     rm -f "$CONFDIR/.restart_app"
-    echo "[launcher] Reiniciando o R36SPORTSBR STORE"
+    echo "[launcher] Reiniciando o R36S PORTS STORE"
     continue
   fi
 
@@ -431,76 +525,74 @@ while true; do
     if [ -n "$GAME_CMD" ]; then
       echo "[launcher] Abrindo jogo ($GAME_SYS): $GAME_CMD"
       sync
+      PLAY_T0=$(date +%s)   # tempo de jogo: o app soma na volta
       (
         cd "${HOME:-/home/ark}" 2>/dev/null || cd /
-        unset R36SBR_DIR R36SBR_PORTS_DIR R36SBR_PM_DIR R36SBR_XDG_ORIG R36SBR_RETURN
+        unset PORTSSTORE_OFFICIAL_DIR PORTSSTORE_OFFICIAL_PORTS_DIR PORTSSTORE_OFFICIAL_PORTS_AUTO PORTSSTORE_OFFICIAL_PM_DIR PORTSSTORE_OFFICIAL_XDG_ORIG PORTSSTORE_OFFICIAL_RETURN
         export XDG_DATA_HOME="$XDG_DATA_HOME_ORIG"
-        if [ -n "$BR_LD_SET" ]; then export LD_LIBRARY_PATH="$BR_LD_ORIG"; else unset LD_LIBRARY_PATH; fi
-        if [ -n "$BR_SDL_SET" ]; then export SDL_GAMECONTROLLERCONFIG="$BR_SDL_ORIG"; else unset SDL_GAMECONTROLLERCONFIG; fi
+        if [ -n "$PH_LD_SET" ]; then export LD_LIBRARY_PATH="$PH_LD_ORIG"; else unset LD_LIBRARY_PATH; fi
+        if [ -n "$PH_SDL_SET" ]; then export SDL_GAMECONTROLLERCONFIG="$PH_SDL_ORIG"; else unset SDL_GAMECONTROLLERCONFIG; fi
         bash -c "$GAME_CMD"
       )
-      echo "[launcher] Jogo encerrado (codigo $?); voltando ao R36SPORTSBR STORE"
-      export R36SBR_RETURN="game|$GAME_SYS"
+      GAME_RC=$?
+      echo "$PLAY_T0 $(date +%s)" > "$CONFDIR/.play_time" 2>/dev/null
+      sync
+      echo "[launcher] Jogo encerrado (codigo $GAME_RC); voltando ao R36S PORTS STORE"
+      wait_display_free
+      export PORTSSTORE_OFFICIAL_RETURN="game|$GAME_SYS"
     fi
     continue
   fi
 
   # o app pediu para iniciar um port (Detalhes do port > INICIAR). So um script
   # .sh que existe na raiz da pasta de ports; roda com o ambiente original do
-  # sistema e, ao sair do jogo, o R36SPORTSBR STORE abre de novo na pagina do port.
+  # sistema e, ao sair do jogo, o R36S PORTS STORE abre de novo na pagina do port.
+  if [ -e "$CONFDIR/.run_port_target" ] || [ -L "$CONFDIR/.run_port_target" ]; then
+    PORT_REQ=""
+    if [ -f "$CONFDIR/.run_port_target" ] && [ ! -L "$CONFDIR/.run_port_target" ]; then
+      PORT_REQ=$(head -n 1 "$CONFDIR/.run_port_target" 2>/dev/null)
+    fi
+    rm -f "$CONFDIR/.run_port_target" "$CONFDIR/.run_port"
+    IFS='|' read -r PORT_UUID PORT_MOUNT PORT_DATA PORT_SCRIPTS PORT_SH PORT_ID PORT_EXTRA <<<"$PORT_REQ"
+    PORT_RC=64
+    if [[ "$PORT_ID" =~ ^instance:[0-9a-f]+$ && -z "$PORT_EXTRA" && -n "$PORT_UUID" &&
+          "$PORT_REQ" == "$PORT_UUID|$PORT_MOUNT|$PORT_DATA|$PORT_SCRIPTS|$PORT_SH|$PORT_ID" ]]; then
+      sync
+      PLAY_T0=$(date +%s)
+      run_selected_port "" "$PORT_SH" "$PORT_UUID" "$PORT_MOUNT" "$PORT_DATA" "$PORT_SCRIPTS"
+      PORT_RC=$?
+      if [ "$PORT_RC" = 0 ]; then
+        echo "$PLAY_T0 $(date +%s)" > "$CONFDIR/.play_time" 2>/dev/null
+      fi
+    fi
+    sync
+    echo "[launcher] Port no destino identificado encerrado (codigo $PORT_RC); voltando à Store"
+    wait_display_free
+    export PORTSSTORE_OFFICIAL_PORT_RC="$PORT_RC"
+    export PORTSSTORE_OFFICIAL_RETURN="target_port|$PORT_ID"
+    continue
+  fi
   if [ -f "$CONFDIR/.run_port" ]; then
     PORT_REQ=$(head -n 1 "$CONFDIR/.run_port" 2>/dev/null)
     rm -f "$CONFDIR/.run_port"
     PORT_SH=${PORT_REQ%%|*}
-    PORT_META=${PORT_REQ#*|}
-    PORT_ID=$(printf '%s' "${PORT_META%%|*}" | tr -cd 'A-Za-z0-9_-')
-    PORTS_ROOT=""
-    # terceiro campo: identificador fixo, nunca caminho arbitrario
-    case "${PORT_META#*|}" in
-      sd1) PORTS_ROOT="/roms/ports" ;;
-      sd2) PORTS_ROOT="/roms2/ports" ;;
-      storage) PORTS_ROOT="/storage/roms/ports" ;;
-      userdata) PORTS_ROOT="/userdata/roms/ports" ;;
-      archr_internal) PORTS_ROOT="/storage/games-internal/roms/ports" ;;
-      archr_external) PORTS_ROOT="/storage/games-external/roms/ports" ;;
-      storage_sd2) PORTS_ROOT="/storage/roms2/ports" ;;
-      archr_card2) PORTS_ROOT="/run/archr/card2/ports" ;;
-      archr_roms2) PORTS_ROOT="/run/archr/roms2/ports" ;;
-      archr_external_root) PORTS_ROOT="/storage/games-external/ports" ;;
-    esac
-    case "$PORT_SH" in
-      ""|*/*|*..*) PORT_SH="" ;;
-      *.sh|*.SH) ;;
-      *) PORT_SH="" ;;
-    esac
-    PORTS_REAL=$(readlink -f -- "$PORTS_ROOT" 2>/dev/null || true)
-    case "${PORT_META#*|}:$PORTS_REAL" in
-      sd1:/roms/ports|sd1:/storage/roms/ports|sd1:/userdata/roms/ports|sd1:/storage/games-internal/roms/ports|storage:/roms/ports|storage:/storage/roms/ports|storage:/userdata/roms/ports|storage:/storage/games-internal/roms/ports|userdata:/roms/ports|userdata:/storage/roms/ports|userdata:/userdata/roms/ports|userdata:/storage/games-internal/roms/ports|archr_internal:/roms/ports|archr_internal:/storage/roms/ports|archr_internal:/userdata/roms/ports|archr_internal:/storage/games-internal/roms/ports) ;;
-      sd2:/roms2/ports|sd2:/storage/games-external/roms/ports|sd2:/storage/roms2/ports|sd2:/run/archr/card2/ports|sd2:/run/archr/roms2/ports|sd2:/storage/games-external/ports|archr_external:/roms2/ports|archr_external:/storage/games-external/roms/ports|archr_external:/storage/roms2/ports|archr_external:/run/archr/card2/ports|archr_external:/run/archr/roms2/ports|archr_external:/storage/games-external/ports|storage_sd2:/roms2/ports|storage_sd2:/storage/games-external/roms/ports|storage_sd2:/storage/roms2/ports|storage_sd2:/run/archr/card2/ports|storage_sd2:/run/archr/roms2/ports|storage_sd2:/storage/games-external/ports|archr_card2:/roms2/ports|archr_card2:/storage/games-external/roms/ports|archr_card2:/storage/roms2/ports|archr_card2:/run/archr/card2/ports|archr_card2:/run/archr/roms2/ports|archr_card2:/storage/games-external/ports|archr_roms2:/roms2/ports|archr_roms2:/storage/games-external/roms/ports|archr_roms2:/storage/roms2/ports|archr_roms2:/run/archr/card2/ports|archr_roms2:/run/archr/roms2/ports|archr_roms2:/storage/games-external/ports|archr_external_root:/roms2/ports|archr_external_root:/storage/games-external/roms/ports|archr_external_root:/storage/roms2/ports|archr_external_root:/run/archr/card2/ports|archr_external_root:/run/archr/roms2/ports|archr_external_root:/storage/games-external/ports) ;;
-      mapped_sd[12]'|'*)
-        # Mapped requests carry the mount identity observed by the UI. Resolve
-        # them again after LÖVE exits, with the card still mounted.
-        PORTS_ROOT=$(sh "$GAMEDIR/bin/launcher_root.sh" "${PORT_META#*|}" "$CONFDIR/love/r36sportsbrstore/settings.txt") || PORTS_ROOT=""
-        PORTS_REAL="$PORTS_ROOT" ;;
-      *) PORTS_REAL="" ;;
-    esac
-    if [ -L "$PORTS_ROOT" ]; then PORTS_REAL=""; fi
-    if [ -n "$PORTS_ROOT" ] && [ -n "$PORTS_REAL" ] && [ -n "$PORT_SH" ] && [ -f "$PORTS_REAL/$PORT_SH" ] && [ ! -L "$PORTS_REAL/$PORT_SH" ]; then
-      echo "[launcher] Iniciando port: $PORT_SH"
-      sync
-      (
-        cd "$PORTS_REAL" || exit 1
-        unset R36SBR_DIR R36SBR_PORTS_DIR R36SBR_PM_DIR R36SBR_XDG_ORIG R36SBR_RETURN
-        export XDG_DATA_HOME="$XDG_DATA_HOME_ORIG"
-        if [ -n "$BR_LD_SET" ]; then export LD_LIBRARY_PATH="$BR_LD_ORIG"; else unset LD_LIBRARY_PATH; fi
-        if [ -n "$BR_SDL_SET" ]; then export SDL_GAMECONTROLLERCONFIG="$BR_SDL_ORIG"; else unset SDL_GAMECONTROLLERCONFIG; fi
-        bash "./$PORT_SH"
-      )
-      echo "[launcher] Port encerrado (codigo $?); voltando ao R36SPORTSBR STORE"
-      export R36SBR_RETURN="port|$PORT_ID"
-    else
-      echo "[launcher] Pedido de port ignorado (script ou cartão indisponível)"
+    PORT_ID=${PORT_REQ#*|}
+    if [[ "$PORT_REQ" != *"|"* || "$PORT_ID" == *"|"* ]]; then
+      echo "[launcher] Pedido inválido"
+      continue
     fi
+    sync
+    PLAY_T0=$(date +%s)
+    run_selected_port "$PORTS_DIR" "$PORT_SH"
+    PORT_RC=$?
+    if [ "$PORT_RC" = 0 ]; then
+      echo "$PLAY_T0 $(date +%s)" > "$CONFDIR/.play_time" 2>/dev/null
+    fi
+    sync
+    echo "[launcher] Port encerrado (codigo $PORT_RC); voltando à Store"
+    wait_display_free
+    export PORTSSTORE_OFFICIAL_PORT_RC="$PORT_RC"
+    export PORTSSTORE_OFFICIAL_RETURN="port|$PORT_ID"
     continue
   fi
 
@@ -512,30 +604,22 @@ while true; do
     analog_tester) TOOL_SH="$GAMEDIR/tools/R36S_Analog_Tester.sh" ;;
     *) TOOL_SH="" ;;
   esac
-  [ -n "$TOOL_SH" ] && [ -f "$TOOL_SH" ] || break
+  [ -n "$TOOL_SH" ] || break
   echo "[launcher] Abrindo ferramenta: $TOOL_ID"
-  bash "$TOOL_SH"
-  echo "[launcher] Ferramenta encerrada; voltando ao R36SPORTSBR STORE"
-  export R36SBR_RETURN="$TOOL_REQ"
+  if [ -f "$TOOL_SH" ]; then
+    ( restore_frontend; bash "$TOOL_SH" )
+    TOOL_RC=$?
+  else
+    TOOL_RC=2
+  fi
+  export PORTSSTORE_OFFICIAL_TOOL_RC="$TOOL_RC"
+  wait_display_free
+  echo "[launcher] Ferramenta encerrada ($TOOL_RC); voltando ao R36S PORTS STORE"
+  export PORTSSTORE_OFFICIAL_RETURN="$TOOL_REQ"
 done
 
 # R36 Hub OS: nao ha EmulationStation para reiniciar (a interface e o proprio hub)
-if [ "$R36HUBOS" = "1" ]; then rm -f "$CONFDIR/.restart_es" "$CONFDIR/.es_theme"; fi
 
-# One-time detached repair after a clean store exit; do not conflict with a
-# requested shutdown or theme/frontend restart. Only an already-root launcher
-# may request the unit, never elevate a script from writable port storage.
-if [ "$AMBER_COVER_PENDING" = 1 ] && [ "${LAST_LOVE_RC:-1}" = 0 ] \
-    && [ "$R36HUBOS" != 1 ] && [ ! -f "$CONFDIR/.power" ] && [ ! -f "$CONFDIR/.restart_es" ]; then
-  if [ "$(id -u)" = 0 ] && command -v systemd-run >/dev/null 2>&1 \
-      && systemctl is-active --quiet emustation.service \
-      && systemd-run --no-block --collect --unit="r36sportsbr-cover-$$" \
-           "$(command -v python3)" "$AMBER_COVER_HELPER" repair "$PORTSD" "$GAMEDIR"; then
-    echo "[es-cover] Detached metadata repair scheduled"
-  else
-    echo "[es-cover] Repair deferred; frontend not stopped"
-  fi
-fi
 
 # O app pede para reiniciar o EmulationStation (para a lista de Ports atualizar)
 if [ -f "$CONFDIR/.restart_es" ] && [ ! -f "$CONFDIR/.power" ]; then
@@ -544,37 +628,16 @@ if [ -f "$CONFDIR/.restart_es" ] && [ ! -f "$CONFDIR/.power" ]; then
   # que o menu do EmulationStation grava) so e trocado com o EmulationStation parado,
   # porque ele guarda as configuracoes na memoria. Backup antes; se a troca nao
   # conferir, o arquivo original volta.
-  THEME_REQ=""
-  if [ -f "$CONFDIR/.es_theme" ]; then
-    THEME_REQ=$(head -n 1 "$CONFDIR/.es_theme" | tr -cd 'A-Za-z0-9._-')
-    rm -f "$CONFDIR/.es_theme"
-    # so um tema que existe numa pasta de temas do EmulationStation
-    THEME_OK=""
-    for TD in /etc/emulationstation/themes "${HOME:-/home/ark}/.emulationstation/themes" "/$directory/themes"; do
-      [ -n "$THEME_REQ" ] && [ -d "$TD/$THEME_REQ" ] && THEME_OK=1
-    done
-    [ -n "$THEME_OK" ] || THEME_REQ=""
-  fi
-  echo "[launcher] Reiniciando EmulationStation... ${THEME_REQ:+(tema: $THEME_REQ)}"
   sync
-  if [ -n "$THEME_REQ" ]; then
-    # A troca precisa do EmulationStation parado, mas este launcher e filho dele:
-    # um "systemctl stop" aqui mataria o proprio launcher (e o EmulationStation
-    # nao voltaria). Por isso a troca roda numa unidade separada do systemd.
-    ESCFG="${HOME:-/home/ark}/.emulationstation/es_settings.cfg"
-    [ -f "$ESCFG" ] || ESCFG="/home/ark/.emulationstation/es_settings.cfg"
-    APPLY="$GAMEDIR/bin/es_theme_apply.sh"
-    if command -v systemd-run >/dev/null 2>&1 && [ -f "$APPLY" ] \
-        && r36s_privileged systemd-run --no-block --collect --unit="r36sbr-es-theme-$$" \
-             /bin/bash "$APPLY" "$THEME_REQ" "$ESCFG" "$CONFDIR" >/dev/null 2>&1; then
-      echo "[launcher] Tema sendo aplicado fora do EmulationStation (systemd-run)"
-    else
-      # sem systemd-run/sudo: so reinicia, sem trocar o tema (nada fica parado)
-      echo "[launcher] systemd-run indisponivel: tema NAO aplicado; reiniciando o EmulationStation"
-      ( sleep 1; r36s_privileged systemctl restart emulationstation ) &
+  if [ -f "$CONFDIR/.es_theme" ]; then
+    THEME_REQ=$(head -n 1 "$CONFDIR/.es_theme")
+    rm -f "$CONFDIR/.es_theme"
+    if ! /bin/bash "$GAMEDIR/bin/es_theme_apply.sh" --request "$THEME_REQ" "$CONFDIR" "${firmware:-}"; then
+      echo "[launcher] Falha ao agendar a ativação do tema. Configuração preservada."
     fi
   else
-    ( sleep 1; r36s_privileged systemctl restart emulationstation ) &
+    echo "[launcher] Reiniciando EmulationStation..."
+    ( sleep 1; if (( EUID == 0 )); then systemctl restart emulationstation; else sudo -n systemctl restart emulationstation 2>/dev/null || systemctl restart emulationstation; fi ) &
   fi
 fi
 
@@ -588,8 +651,14 @@ if [ -f "$CONFDIR/.power" ]; then
       echo "[launcher] Pedido do app: $POWER_REQ"
       sync
       sleep 1
-      r36s_privileged systemctl "$POWER_REQ" 2>/dev/null \
-        || r36s_privileged "$POWER_REQ"
+      if (( EUID == 0 )); then
+        systemctl "$POWER_REQ" 2>/dev/null || "$POWER_REQ"
+      else
+        sudo -n systemctl "$POWER_REQ" 2>/dev/null \
+          || sudo -n "$POWER_REQ" 2>/dev/null \
+          || systemctl "$POWER_REQ" 2>/dev/null \
+          || "$POWER_REQ"
+      fi
       ;;
   esac
 fi

@@ -25,17 +25,18 @@ local ITEMS = {
 }
 
 local DESC = {
-  ["local"] = L("Instala um pacote .zip, .7z ou .rar colocado na pasta update do R36SPORTSBR STORE (pelo FTP ou pelo gerenciador de arquivos). Nada é instalado sem confirmação."),
+  ["local"] = L("Instala um pacote .zip, .7z ou .rar colocado na pasta update do R36S PORTS STORE (pelo FTP ou pelo gerenciador de arquivos). Nada é instalado sem confirmação."),
   net = L("Verifica a fonte oficial configurada, mostra a versão disponível, baixa o pacote para a pasta update e instala depois da sua confirmação."),
-  version = L("Versão instalada do R36SPORTSBR STORE e detalhes da última atualização."),
+  version = L("Versão instalada do R36S PORTS STORE e detalhes da última atualização."),
   history = L("Versão anterior e nova, data, origem, pacote e resultado de cada atualização."),
   backups = L("Cópias dos arquivos trocados em cada atualização (as 3 mais recentes). Restaure ou apague, sempre com confirmação."),
 }
 
 function S:enter()
+  App.toast(L("Fase 3: atualizações desativadas. Instalação limpa pelo ZIP."), "info")
   self.sel = 1
   self:refresh()
-  self.wait = 2   -- testa as ferramentas depois do primeiro quadro
+  self.wait = C.APP_UPDATES_ENABLED and 2 or nil   -- testa as ferramentas depois do primeiro quadro
 end
 
 function S:resume() self:refresh() end
@@ -63,8 +64,6 @@ local function value_of(self, id)
 end
 
 function S:draw()
-  if T.style and T.style.layout=="frame" then return require("ui.frame_aux").updmgr(self,ITEMS,DESC,value_of,Manager,Backup,Clock,C) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_aux").updmgr(self,ITEMS,DESC,value_of,Manager,Backup,Clock,C) end
   G.header(L("Atualizações"), L("Versão atual: ") .. C.VERSION)
   -- texto maior: os itens crescem junto (ha espaco livre abaixo da lista)
   local gb = T.f.bodyb:getHeight() - T.base_font(T.f.bodyb):getHeight()
@@ -119,7 +118,9 @@ end
 
 --- fecha e abre o hub de novo (o lancador abre a versao nova)
 function S.restart_app()
-  return Manager.restart_app()
+  os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
+  U.write_file(C.APP_DIR .. "/conf/.restart_app", "1\n")
+  App.quit(true)
 end
 
 local function show_version(self)

@@ -9,10 +9,19 @@ local Icons = require("ui.icons")
 local Defs = require("ui.settings_defs")
 local U = require("lib.util")
 local lg = love.graphics
+local TV = require("ui.themeviews")
+local CG = require("ui.covergrid")
+local CV = require("ui.coverview")
+local I18N = require("lib.i18n")
 
 local S = {}
+local function native_settings()
+  local id=({windowsxp="xp",windows7="win7",windowsvista="vista",ubuntu="ubuntu"})[T.style.layout]
+  return id and require("ui."..id.."_views") or require("ui.native_pages").get()
+end
 local function control()
-  return T.style and (T.style.layout=="ubuntu" and require("ui.ubuntu_control") or T.style.layout=="windowsvista" and require("ui.vista_control") or T.style.layout=="windows7" and require("ui.win7_control")) or nil
+  local id=({windows7="win7",windowsvista="vista",ubuntu="ubuntu"})[T.style.layout]
+  return id and require("ui."..id.."_control") or nil
 end
 
 local COLS, ROWS = 3, 3
@@ -25,8 +34,20 @@ function S:enter(p)
     for i, c in ipairs(Defs.LIST) do if c.id == p.cat then self.sel = i end end
   end
   self:follow()
-  local ctl=control();if ctl then ctl.enter(self,Defs) end
+  self.active_control=control(); if self.active_control then self.active_control.enter(self,Defs) end
 end
+
+function S:resume()
+  local c=control()
+  if self.active_control~=c then
+    if self.active_control then self.active_control.leave(self) end
+    self.active_control=c
+    if c then c.enter(self,Defs) end
+  elseif c then c.resume(self,Defs) end
+  self:follow()
+end
+function S:leave() if self.active_control then self.active_control.leave(self) end;self.active_control=nil end
+function S:on_language() if self.active_control then self.active_control.on_language(self) end;self.opt_cache=nil end
 
 --- mantem a linha do cartao escolhido dentro das 3 visiveis
 function S:follow()
@@ -35,42 +56,88 @@ function S:follow()
   if row > self.top + ROWS - 1 then self.top = row - ROWS + 1 end
 end
 
-function S:resume()
-  local ctl=control();if ctl then
-    if T.style.layout=="ubuntu" then if self.win7_child then require("ui.win7_control").leave(self) end else if self.ubuntu_child then require("ui.ubuntu_control").leave(self) end end
-    ctl.resume(self,Defs)
-  else
-    if self.win7_child then require("ui.win7_control").leave(self) end
-    if self.ubuntu_child then require("ui.ubuntu_control").leave(self) end
-  end
-end
-function S:update(dt)
-  local ctl=control();if ctl then ctl.update(self,dt) end
-end
-function S:on_language()
-  if self.ubuntu_child then require("ui.ubuntu_control").on_language(self) end
-  if self.win7_child then require("ui.win7_control").on_language(self) end
-end
-function S:leave()
-  if self.ubuntu_child then require("ui.ubuntu_control").leave(self) end
-  if self.win7_child then require("ui.win7_control").leave(self) end
-end
-
 local function total_rows() return math.ceil(#Defs.LIST / COLS) end
 
 local function color(name) return T.c[name] or T.c.accent end
 
+function S:update(dt)
+  local c=control();if c then c.update(self,dt);return end
+  if TV.mode() == "showcase" then CV.update(self, self.sel, dt) end
+end
+
+local function cat_status(cat)
+  local ok, st = pcall(cat.status)
+  return ok and st or ""
+end
+
+--- Neon Grid: destaque da area escolhida + grade de blocos
+function S:draw_grid()
+  local cat = Defs.LIST[self.sel]
+  CG.draw(self, {
+    top = 46, n = #Defs.LIST, sel = self.sel,
+    draw_cover = function(i, x, y, w, h)
+      local c = Defs.LIST[i]
+      TV.icon_cover(c.icon, color(c.color), (h > 100) and c.name or nil)(i, x, y, w, h, i == self.sel)
+    end,
+    name = cat.name, pills = { { cat_status(cat), color(cat.color) } }, desc = I18N.tr(cat.desc),
+  })
+end
+
+--- nomes das opcoes da area (so as listas fixas; as montadas na hora ficam de fora)
+function S:option_list(cat)
+  self.opt_cache = self.opt_cache or {}
+  local key = cat.id .. ":" .. tostring(I18N.lang or "")
+  if self.opt_cache[key] then return self.opt_cache[key] end
+  local names = {}
+  if type(cat.rows) == "table" then
+    for _, r in ipairs(cat.rows) do
+      local lb = type(r.label) == "string" and r.label or nil
+      if lb and r.kind ~= "header" and r.kind ~= "info" then names[#names + 1] = I18N.tr(lb) end
+    end
+  end
+  local txt = #names > 0 and table.concat(names, "  •  ") or I18N.tr(L("Aperte A para ver as opções."))
+  self.opt_cache[key] = txt
+  return txt
+end
+
+--- Sky Warriors: barras inclinadas + painel de detalhes
+function S:draw_bars()
+  local cat = Defs.LIST[self.sel]
+  TV.draw_bars(self, { top = 46, n = #Defs.LIST, sel = self.sel,
+    item = function(i) local c = Defs.LIST[i]; return { icon = c.icon, color = color(c.color), label = c.name } end })
+  TV.draw_detail({ icon = cat.icon, color = color(cat.color), name = cat.name,
+    pills = { { cat_status(cat), color(cat.color) } },
+    rows = {}, text = I18N.tr(cat.desc) .. "\n\n" .. self:option_list(cat) })
+end
+
+--- Pastel Pop: vitrine (coluna de bolhas, nome grande, painel de informacoes)
+function S:draw_showcase()
+  local cat = Defs.LIST[self.sel]
+  CV.draw(self, {
+    top = 48, n = #Defs.LIST, sel = self.sel,
+    draw_cover = function(i, x, y, w, h, on)
+      local c = Defs.LIST[i]
+      TV.icon_cover(c.icon, color(c.color), c.name)(i, x, y, w, h, on)
+    end,
+    name = cat.name, pills = { { cat_status(cat), color(cat.color) } },
+    sections = { { title = L("Sobre esta área"), text = I18N.tr(cat.desc) },
+      { title = L("Estado atual"), rows = { { L("Agora"), cat_status(cat), color(cat.color) } } },
+      { title = L("Nesta área"), text = self:option_list(cat) } },
+  })
+end
+
 function S:draw()
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_views").settings(self,Defs) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_views").settings(self,Defs) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_views").settings(self,Defs) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_views").settings(self,Defs) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").settings(self,Defs) end
-  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") then return require("ui.console_views").settings(self,Defs) end
-  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") then return require("ui.signature_views").settings(self,Defs) end
-  if T.style and T.style.layout=="frame" then return require("ui.frame_views").settings(self,Defs) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").settings(self,Defs) end
+  local native=native_settings()
+  if native and native.settings then return native.settings(self,Defs) end
   G.header(L("Configurações"))
+  local mode = TV.mode()
+  if mode ~= "cards" then
+    if mode == "grid" then self:draw_grid() elseif mode == "bars" then self:draw_bars() else self:draw_showcase() end
+    G.hints({ { "dpad", L("Navegar") }, { "a", L("Abrir") }, { "b", L("Voltar") } })
+    local cnt = string.format("%d/%d", self.sel, #Defs.LIST)
+    G.text(T.f.small, cnt, T.W - 14 - T.f.small:getWidth(cnt), T.H - 25, T.c.faint)
+    return
+  end
   local first, last = self.top * COLS + 1, math.min(#Defs.LIST, (self.top + ROWS) * COLS)
   for i = first, last do
     local cat = Defs.LIST[i]
@@ -132,15 +199,14 @@ function S:draw()
 end
 
 function S:action(act)
-  if T.style and T.style.layout=="ubuntu" and require("ui.ubuntu_views").settings_action(self,act,Defs) then return end
-  if T.style and T.style.layout=="windowsvista" and require("ui.vista_views").settings_action(self,act,Defs) then return end
-  if T.style and T.style.layout=="windows7" and require("ui.win7_views").settings_action(self,act,Defs) then return end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") and require("ui.aurora_views").settings_action(self,act,Defs) then return end
-  if T.style and (T.style.layout=="xbox360metro" or T.style.layout=="seriesx" or T.style.layout=="ps4" or T.style.layout=="ps5" or T.style.layout=="aurora") and require("ui.console_views").settings_action(self,act,Defs) then return end
-  if T.style and (T.style.layout=="cinema" or T.style.layout=="terminal" or T.style.layout=="sakura") and require("ui.signature_views").settings_action(self,act,Defs) then return end
-  if T.style and T.style.layout=="frame" and require("ui.frame_views").settings_action(self,act,Defs) then return end
-  if T.style and T.style.layout=="rebel" and require("ui.rebel_views").settings_action(self,act,Defs) then return end
+  local native=native_settings()
+  if native and native.settings_action and native.settings_action(self,act,Defs) then self:follow();return end
   local n = #Defs.LIST
+  local mode = TV.mode()
+  if mode ~= "cards" then
+    local nx = (mode == "grid" and TV.grid_nav or (mode == "bars" and TV.bars_nav or TV.showcase_nav))(self.sel, n, act)
+    if nx then self.sel = nx; self:follow(); return end
+  end
   local tr = total_rows()
   local col, row = (self.sel - 1) % COLS, math.floor((self.sel - 1) / COLS)
   if act == "left" then col = (col - 1) % COLS

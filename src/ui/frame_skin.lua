@@ -48,8 +48,7 @@ function M.paragraph(s,x,y,w,h,c)
 end
 function M.header(title,right)
  G.rect(0,0,640,41,M.ink);G.brand_in_box(4,2,126,36)
- M.text("FRAME",128,12,65,14,M.white,nil,true)
- M.text(title or "",199,10,right and 253 or 337,19,M.white,nil,true)
+ M.text(title or "",144,10,right and 305 or 392,19,M.white,nil,true)
  if right then M.text(right,455,13,96,11,M.lime,"right")end
  M.text(require("core.clock").time(),558,12,67,13,M.lime,"right",true)
  G.rect(0,40,640,1,M.forest);G.rect(0,40,153,2,M.lime)

@@ -23,7 +23,7 @@ local C = require("config")
 
 local M = {}
 
-local ROOT = os.getenv("R36SBR_ROOTFS") or ""
+local ROOT = os.getenv("PORTSSTORE_OFFICIAL_ROOTFS") or ""
 M.env = nil
 M.cache = {}       -- id do port -> resultado (vale para o ambiente atual)
 
@@ -59,7 +59,12 @@ local function lib_index()
   if LIBS then return LIBS end
   LIBS = {}
   local args = {}
-  for _, d in ipairs(LIBDIRS) do args[#args + 1] = U.shq(ROOT .. d) end
+  local dirs=LIBDIRS
+  if ROOT=="" then
+    local E=require("core.environment")
+    dirs=E.library_candidates(LIBDIRS,os.getenv("PORTSSTORE_OFFICIAL_LD_ORIG") or os.getenv("LD_LIBRARY_PATH"),E.pm_paths()[1])
+  end
+  for _, d in ipairs(dirs) do args[#args + 1] = U.shq(ROOT .. d) end
   local out = U.capture("ls -1 " .. table.concat(args, " ") .. " 2>/dev/null") or ""
   local dir
   for line in out:gmatch("[^\n]+") do
@@ -134,7 +139,7 @@ function M.detect(force)
   end
   if e.soc then e.soc = U.trim(e.soc) end
   -- arquitetura do kernel e dos pacotes
-  e.arch = M.norm_arch(os.getenv("R36SBR_TEST_ARCH") or (ROOT == "" and cmd1("uname -m") or rd("/test/uname_m")))
+  e.arch = M.norm_arch(os.getenv("PORTSSTORE_OFFICIAL_TEST_ARCH") or (ROOT == "" and cmd1("uname -m") or rd("/test/uname_m")))
   e.pkg_arch = M.norm_arch(ROOT == "" and cmd1("dpkg --print-architecture") or rd("/test/dpkg_arch"))
   -- sistema
   local okd, OSD = pcall(require, "core.osdetect")

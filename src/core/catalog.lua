@@ -2,12 +2,13 @@
 --  Catalogo de ports: leitura, validacao e normalizacao do JSON
 --  Formato documentado em docs/CATALOGO.md
 -- =============================================================================
-local L = require("lib.i18n").L
+local I = require("lib.i18n")
+local L = I.L
+local CatalogText = require("core.catalog_text")
 local json = require("lib.json")
 local U = require("lib.util")
 local C = require("config")
 local Cats = require("core.categories")
-local Lang = require("core.port_language")
 
 local Catalog = {
   ports = {},          -- lista normalizada
@@ -23,24 +24,15 @@ local Catalog = {
   news = {},
 }
 
-local function current_source() return "r36sbr" end
-function Catalog.catalog_source() return current_source() end
-function Catalog.catalog_source_label()
-  return "R36SPORTSBR"
-end
-local function cache_file()
-  -- Um cache por catalogo: nunca mostrar os ports de uma fonte como os da outra.
-  return "catalog_cache_r36sbr.json"
-end
+local CACHE_FILE = "catalog_cache.json"
 
---- texto do port no idioma atual (description/short); sem traducao, usa o original
+--- Texto localizado sem alterar os metadados originais.
 function Catalog.text(p, field)
-  local lang = require("lib.i18n").lang
+  local lang = I.lang
   local t = p.i18n and p.i18n[lang]
   local v = t and t[field]
-  local text = require("core.catalog_text")
-  if not v or v == "" then v = text.translate(p, field, lang) end
-  return text.hide_source(v)
+  if not v or v == "" then v = CatalogText.translate(p, field, lang) end
+  return CatalogText.hide_source(v)
 end
 
 -- Nomes amigaveis para categorias comuns (quando o catalogo nao define)
@@ -73,14 +65,27 @@ local function build_url(t, direct_keys)
   return ""
 end
 
+-- Categoria virtual: preserva o genero original e o ID do port.
+-- Somente marcadores explicitos no titulo, nunca o idioma da descricao.
+function Catalog.is_ptbr(p)
+  local title = " " .. tostring(p.name or ""):lower():gsub("[^%w]+", " ") .. " "
+  return title:find(" pt br ", 1, true) ~= nil
+    or title:find(" ptbr ", 1, true) ~= nil
+    or title:match(" dublad[oa]s? ") ~= nil
+    or title:match(" legendad[oa]s? ") ~= nil
+end
+
+function Catalog.matches_category(p, id)
+  if id == "pt_br" then
+    return p.section == "games" and Catalog.is_ptbr(p)
+  end
+  return p.category_id == id
+end
+
 local function normalize_port(raw, idx, cat_names)
   if type(raw) ~= "table" then return nil, L("item ") .. idx .. L(" nao e objeto") end
   local p = {}
   p.name = str(raw.name or raw.nome or raw.title)
-  local ext=p.name:match("%.([%w]+)$")
-  local url=str(raw.download_url or raw.downloadUrl or raw.url)
-  local actual=(url:match("^[^?#]+") or ""):match("%.([%w]+)$")
-  if ext and actual and ext:lower()==actual:lower() and ({zip=true,rar=true,["7z"]=true,tar=true,sh=true})[ext:lower()] then p.name=p.name:sub(1,-#ext-2) end
   if p.name == "" then return nil, L("item ") .. idx .. L(" sem nome") end
   p.id = str(raw.id or raw.identificador)
   if p.id == "" then p.id = U.slug(p.name) end
@@ -90,13 +95,12 @@ local function normalize_port(raw, idx, cat_names)
   if p.short == "" then
     p.short = p.description:match("^([^\n]+)") or ""
   end
-  -- textos opcionais em outros idiomas (description_en, description_es, short_ru...)
+  -- textos opcionais em ingles (description_en, short_en)
   p.i18n = {}
   for _, lang in ipairs({ "en", "es", "ru" }) do
-    local d, sh = str(raw["description_" .. lang]), str(raw["short_" .. lang])
-    local notes = str(raw["notes_" .. lang])
+    local d, sh, notes = str(raw["description_" .. lang]), str(raw["short_" .. lang]), str(raw["notes_" .. lang])
     if d ~= "" or sh ~= "" or notes ~= "" then
-      p.i18n[lang] = { description = d, short = sh ~= "" and sh or (d:match("^([^\n]+)") or ""), notes=notes }
+      p.i18n[lang] = { description = d, short = sh ~= "" and sh or (d:match("^([^\n]+)") or ""), notes = notes }
     end
   end
   p.version = str(raw.version or raw.versao)
@@ -113,8 +117,6 @@ local function normalize_port(raw, idx, cat_names)
   p.pm_name = str(raw.pm_name or raw.portmaster_name)
   -- Novidades (opcionais): datas no formato AAAA-MM-DD
   p.added = str(raw.added or raw.added_at or raw.adicionado_em)
-  -- Anuncio de port ainda sem download: data opcional para a aba Em Breve.
-  p.announced_at = str(raw.announced_at or raw.anunciado_em)
   p.updated_at = str(raw.updated or raw.updated_at or raw.atualizado_em)
   p.changelog = str(raw.changelog or raw.notas_versao or raw.whats_new)
 
@@ -131,7 +133,6 @@ local function normalize_port(raw, idx, cat_names)
   p.category = L(p.category_key)
   -- area da loja: "games" (Ports de Jogos) ou "tools" (Utilitarios & Ferramentas)
   p.section = Cats.section_of(str(raw.section or raw.area or raw.type or raw.tipo), p.category_id)
-  p.pt_br = Lang.normalize(raw)
 
   p.size = U.parse_size(raw.size_bytes or raw.sizeBytes or raw.size or raw.tamanho)
   p.size_label = str(raw.size_label)
@@ -146,7 +147,12 @@ local function normalize_port(raw, idx, cat_names)
   p.file_type = str(raw.file_type or raw.formato):upper()
   p.cover = build_url(raw, { "cover", "cover_url", "capa", "image" })
   local fallback=str(raw.cover_archive)
-  if p.cover:match("^https://r36s%-ports%-br%-covers%.james%-spanico%.workers%.dev/covers/") and fallback:match("^https://archive%.org/download/[^/]+/[^/]+$") and not fallback:find("[%c%s]") then p.cover_archive=fallback end
+  local item=p.cover:match("^https://archive%.org/download/([^/]+)/[^/]+$")
+  local secondary=fallback:match("^https://archive%.org/download/([^/]+)/[^/]+$")
+  local cdn=p.cover:match("^https://r36s%-ports%-br%-covers%.james%-spanico%.workers%.dev/covers/")
+  if secondary and (cdn or item==secondary) and fallback~=p.cover and not fallback:find("[%c%s?#]") then
+    p.cover_archive=fallback
+  end
   p.sha256 = str(raw.sha256):lower()
   p.md5 = str(raw.md5):lower()
 
@@ -160,6 +166,27 @@ local function normalize_port(raw, idx, cat_names)
     p.install_check[1] = str(raw.install_check)
   end
   return p
+end
+
+local function sort_categories(cats)
+  table.sort(cats,function(a,b)
+    if a.section~=b.section then return a.section=="games" end
+    if a.id=="pt_br" or b.id=="pt_br" then return a.id=="pt_br" and b.id~="pt_br" end
+    local function sort_key(name)
+      -- U.slug substitui bytes cirilicos por "_"; nao usar para russo.
+      if I.lang == "ru" then return (I.upper(name):gsub("Ё", "Е")) end
+      return U.slug(name)
+    end
+    local x,y=sort_key(a.name),sort_key(b.name)
+    if x==y then return a.id<b.id end
+    return x<y
+  end)
+end
+
+function Catalog.relocalize()
+  for _, p in ipairs(Catalog.ports) do p.category = L(p.category_key or p.category) end
+  for _, c in ipairs(Catalog.categories) do c.name = L(c.name_key or c.name) end
+  sort_categories(Catalog.categories)
 end
 
 --- Interpreta o texto JSON. Devolve (dados normalizados) ou (nil, erro)
@@ -179,18 +206,19 @@ function Catalog.parse(text)
   if type(meta.categories) == "table" then
     for _, c in ipairs(meta.categories) do
       if type(c) == "table" then
-        local id = U.slug(str(c.id or c.name))
+        local id = Cats.resolve(str(c.id or c.name))
         cat_names[id] = str(c.name or c.nome or c.id)
         cat_order[#cat_order + 1] = id
       elseif type(c) == "string" then
-        local id = U.slug(c)
+        local id = Cats.resolve(c)
         cat_names[id] = str(c)
         cat_order[#cat_order + 1] = id
       end
     end
   end
 
-  local res = { ports = {}, by_id = {}, warnings = {}, title = str(meta.title or meta.titulo),
+  if #list == 0 then return nil, L("Catálogo vazio: mantendo a cópia anterior.") end
+  local res = { ports = {}, by_id = {}, warnings = {}, title = C.APP_NAME,
     updated = str(meta.updated or meta.atualizado), news = {} }
   -- lista opcional de novidades: [{ "id": "...", "type": "new"|"update", "date": "AAAA-MM-DD", "text": "..." }]
   if type(meta.news or meta.novidades) == "table" then
@@ -204,9 +232,12 @@ function Catalog.parse(text)
   for i, raw in ipairs(list) do
     local p, perr = normalize_port(raw, i, cat_names)
     if not p then
-      res.warnings[#res.warnings + 1] = perr
+      return nil, perr
+    elseif not p.download_url:match("^https://") or not p.cover:match("^https://")
+        or not p.sha256:match("^" .. ("%x"):rep(64) .. "$") or not p.size or p.size <= 0 then
+      return nil, L("Metadados inválidos: ") .. p.id
     elseif res.by_id[p.id] then
-      res.warnings[#res.warnings + 1] = L("id repetido ignorado: ") .. p.id
+      return nil, L("ID repetido: ") .. p.id
     else
       res.ports[#res.ports + 1] = p
       res.by_id[p.id] = p
@@ -219,16 +250,9 @@ function Catalog.parse(text)
   for _, p in ipairs(res.ports) do
     local k = p.section .. "|" .. p.category_id
     counts[k] = (counts[k] or 0) + 1
-    for _,id in ipairs({Lang.ALL,Lang.DUB,Lang.SUB}) do
-      if Lang.matches(p,id) then local key="games|"..id;counts[key]=(counts[key] or 0)+1 end
-    end
   end
   local cats, seen = {}, {}
   for _, sec in ipairs(Cats.SECTIONS) do
-    if sec.id=="games" then
-      cats[#cats+1]={id=Lang.ALL,name="PT-BR",name_key="PT-BR",section="games",icon="generic",virtual=true,count=counts["games|"..Lang.ALL] or 0}
-      seen["games|"..Lang.ALL]=true
-    end
     for _, c in ipairs(Cats.LIST) do
       if c.section == sec.id then
         cats[#cats + 1] = { id = c.id, name = c.name, name_key = c._i18n_source.name, section = sec.id, icon = c.icon,
@@ -241,49 +265,32 @@ function Catalog.parse(text)
       local k = p.section .. "|" .. p.category_id
       if p.section == sec.id and not seen[k] then
         seen[k] = true
-        local key = cat_names[p.category_id] or p.category_key
-        extra[#extra + 1] = { id = p.category_id, name = L(key), name_key = key,
-          section = sec.id, icon = "generic", count = counts[k] }
+        extra[#extra + 1] = { id = p.category_id, name = p.category, name_key = p.category_key,
+          section = sec.id, icon = p.category_id, count = counts[k] }
       end
     end
     table.sort(extra, function(x, y) return x.name:lower() < y.name:lower() end)
-    for _, c in ipairs(extra) do cats[#cats + 1] = c end
+    for _, c in ipairs(extra) do
+      if not (sec.id == "games" and c.id == "pt_br") then cats[#cats + 1] = c end
+    end
+    if sec.id == "games" then
+      local count = 0
+      for _, p in ipairs(res.ports) do
+        if Catalog.matches_category(p, "pt_br") then count = count + 1 end
+      end
+      cats[#cats + 1] = { id = "pt_br", name = "PT-BR", name_key = "PT-BR", section = "games", icon = "pt_br", count = count }
+    end
   end
+  -- Keep PT-BR first in games; the store prepends "Todos" to this list.
+  -- Compare folded visible names, not the internal IDs or server order.
+  sort_categories(cats)
   local _ = cat_order
   res.categories = cats
   return res
 end
 
--- Atualiza rotulos sem tocar nos identificadores, nomes dos jogos ou JSON.
-function Catalog.relocalize()
-  for _, p in ipairs(Catalog.ports) do
-    if p.category_key then p.category = L(p.category_key) end
-  end
-  for _, c in ipairs(Catalog.categories) do
-    if c.name_key then c.name = L(c.name_key) end
-  end
-end
-
 local function apply(res, source)
   Catalog.ports = res.ports
-  Catalog.by_section={}
-  Catalog.by_category={}
-  Catalog.by_section_category={}
-  Catalog.indexed_ports=res.ports
-  local function append(index,key,p)
-    if key==nil then return end
-    local rows=index[key] or {};index[key]=rows;rows[#rows+1]=p
-  end
-  for _,p in ipairs(res.ports) do
-    append(Catalog.by_section,p.section,p)
-    append(Catalog.by_category,p.category_id,p)
-    local index=Catalog.by_section_category[p.section]
-    if not index then index={};Catalog.by_section_category[p.section]=index end
-    append(index,p.category_id,p)
-    for _,id in ipairs({Lang.ALL,Lang.DUB,Lang.SUB}) do
-      if Lang.matches(p,id) and id~=p.category_id then append(Catalog.by_category,id,p);append(index,id,p) end
-    end
-  end
   Catalog.by_id = res.by_id
   Catalog.categories = res.categories
   Catalog.warnings = res.warnings
@@ -296,166 +303,81 @@ local function apply(res, source)
 end
 
 --- URL do catalogo online (config.lua ou catalog_url.txt)
-function Catalog.remote_urls()
-  local url=Catalog.get_remote_url()
-  if not url then return {} end
-  local urls={url}
-  local function add(candidate)
-    if type(candidate) ~= "string" or not candidate:match("^https://[%w%.%-]+/") or candidate:find("[%c%s]") then return end
-    for _, existing in ipairs(urls) do if existing == candidate then return end end
-    urls[#urls+1] = candidate
-  end
-  if url=="https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/catalog/catalog.json" then
-    add("https://cdn.jsdelivr.net/gh/JammesPark/R36S-PORTS-BR-STORE-UPDATES@main/catalog/catalog.json")
-  end
-  add(C.CATALOG_MIRROR_URL)
-  return urls
-end
-
 function Catalog.get_remote_url()
-  local chosen = C.CATALOG_URL
-  if chosen and chosen:match("^https://[%w%.%-]+/") and not chosen:find("[%c%s]") then return chosen end
-  return nil
+  return C.CATALOG_URL
+
 end
 
 --- Carrega a melhor fonte local disponivel (sem rede)
--- Experimental: a cópia embutida mais recente não pode ser substituída
--- pelo catálogo online oficial ou por um cache antigo.
-local function catalog_date(res)
-  local d=res and res.updated or ""
-  return d:match("^(%d%d%d%d%-%d%d%-%d%d)") or ""
-end
-local BACKUP="catalog_last_valid_r36sbr.json"
-local MAX_BYTES=8*1024*1024
--- Only complete, structurally valid catalogs can replace a working copy.
--- Ports retirados pelo responsável do acervo; remover desta lista apenas após novo upload validado.
-local TEMP_REMOVED={["aestheta"]=true,["farming-simulator-14"]=true,["star-wars-jedi-knight-jedi-academy"]=true}
--- Remoção autorizada de The Escapists: não aceitar reintrodução por mirror antigo.
-local WITHDRAWN={["the-escapists"]=true}
-function Catalog.validate_raw(raw)
-  if type(raw)~="string" or #raw<2 or #raw>MAX_BYTES then return nil,"invalid catalog size" end
-  local ok,d=pcall(json.decode,raw)
-  if not ok or type(d)~="table" or type(d.ports)~="table" or #d.ports==0 or #d.ports>50000
-      or type(d.updated)~="string" or not d.updated:match("^%d%d%d%d%-%d%d%-%d%d$") then return nil,"invalid catalog structure" end
-  local seen={}
-  for _,p in ipairs(d.ports) do
-    if type(p)~="table" or type(p.id)~="string" or p.id=="" or seen[p.id] or type(p.name)~="string" or p.name=="" then return nil,"invalid or duplicate port" end
-    if TEMP_REMOVED[p.id] or WITHDRAWN[p.id] then return nil,"temporarily withdrawn port" end
-    seen[p.id]=true
-    local url=p.download_url
-    if url~=nil and url~="" and (type(url)~="string" or not url:match("^https://[%w%.%-]+/") or url:find("[%c%s]")) then return nil,"invalid download URL" end
-    if p.size_bytes~=nil and (type(p.size_bytes)~="number" or p.size_bytes<0 or p.size_bytes%1~=0) then return nil,"invalid size" end
-    if p.sha256 and p.sha256~="" and (type(p.sha256)~="string" or #p.sha256~=64 or not p.sha256:match("^%x+$")) then return nil,"invalid SHA256" end
-    if p.md5 and p.md5~="" and (type(p.md5)~="string" or #p.md5~=32 or not p.md5:match("^%x+$")) then return nil,"invalid MD5" end
+function Catalog.load_local()
+  Catalog.remote_url = Catalog.get_remote_url()
+  local tries = {}
+  if Catalog.remote_url then
+    tries[#tries + 1] = { "cache", function() return love.filesystem.read(CACHE_FILE) end }
   end
-  local res,err=Catalog.parse(raw)
-  if not res or #res.ports~=#d.ports or #res.warnings>0 then return nil,err or "invalid normalized catalog" end
-  return res
-end
-local function read_candidate(path)
-  local ok,raw=pcall(love.filesystem.read,path)
-  if ok then
-    local res=Catalog.validate_raw(raw)
-    if res then return res,raw end
-    -- Older local caches may still contain the withdrawn title. Preserve the
-    -- other records; require the complete structural validation after removal.
-    if path~="catalog/catalog.json" and type(raw)=="string" and #raw<=MAX_BYTES then
-      local parsed,d=pcall(json.decode,raw)
-      if parsed and type(d)=="table" and type(d.ports)=="table" then
-        local kept,removed={},0
-        for _,p in ipairs(d.ports) do
-          if type(p)=="table" and WITHDRAWN[p.id] then removed=removed+1
-          else kept[#kept+1]=p end
-        end
-        if removed>0 then
-          d.ports=kept
-          local encoded,clean=pcall(json.encode,d)
-          if encoded then
-            local valid=Catalog.validate_raw(clean)
-            if valid then return valid,clean end
-          end
-        end
+  tries[#tries + 1] = { "local", function() return U.read_file(C.APP_DIR .. "/catalog.json") end }
+  if not Catalog.remote_url then
+    tries[#tries + 1] = { "cache", function() return love.filesystem.read(CACHE_FILE) end }
+  end
+  tries[#tries + 1] = { "example", function() return love.filesystem.read("catalog/catalog.json") end }
+
+  for _, t in ipairs(tries) do
+    local ok, text = pcall(t[2])
+    if ok and type(text) == "string" and #text > 0 then
+      local res, err = Catalog.parse(text)
+      if res then
+        apply(res, t[1])
+        return true
+      else
+        U.log("catalogo", t[1], "invalido:", err)
+        Catalog.warnings = { err }
       end
     end
   end
-end
-local function atomic(path,raw)
-  local base=love.filesystem.getSaveDirectory()
-  local temp=base.."/"..path..".tmp"
-  if not U.write_file(temp,raw) or U.read_file(temp)~=raw then os.remove(temp);return false end
-  local ok=os.rename(temp,base.."/"..path)
-  if not ok then os.remove(temp);return false end
-  return true
-end
-local function adopt(res,raw,source)
-  apply(res,source);Catalog.raw=raw
-end
--- A remote mirror must not silently remove ports approved in the private build.
--- Deliberate removal requires a new reviewed bundled catalog.
-local function includes_all(candidate,reference)
-  if not reference or not reference.by_id then return true end
-  for id in pairs(reference.by_id) do if not WITHDRAWN[id] and not candidate.by_id[id] then return false end end
-  return true
-end
-function Catalog.load_local()
-  Catalog.remote_url=Catalog.get_remote_url()
-  local bundled,bundled_raw=read_candidate("catalog/catalog.json")
-  local best,raw,source=bundled,bundled_raw,"example"
-  for _,candidate in ipairs({{cache_file(),"cache"},{BACKUP,"backup"}}) do
-    local res,bytes=read_candidate(candidate[1])
-    if res and includes_all(res,bundled) and (not best or catalog_date(res)>catalog_date(best) or (catalog_date(res)==catalog_date(best) and #res.ports>#best.ports)) then best,raw,source=res,bytes,candidate[2] end
-  end
-  if best then
-    if Catalog.raw~=raw then adopt(best,raw,source) end
-    if source=="backup" or source=="cache" then
-      local disk=U.read_file(love.filesystem.getSaveDirectory().."/"..cache_file())
-      if disk~=raw then atomic(cache_file(),raw) end
-      local backup=U.read_file(love.filesystem.getSaveDirectory().."/"..BACKUP)
-      if backup~=raw then atomic(BACKUP,raw) end
-    end
-    return true
-  end
-  if #Catalog.ports>0 then return false end
-  Catalog.ports,Catalog.by_id,Catalog.categories,Catalog.by_section={},{},{},{}
-  Catalog.by_category,Catalog.by_section_category,Catalog.indexed_ports={},{},nil
-  Catalog.source="none"
+  Catalog.source = "none"
   return false
 end
 
-function Catalog.on_remote(ok,path,reason)
+--- Resultado da busca online (chamado pela thread de downloads)
+-- Normalized catalog tables contain only JSON-like values.
+local function same(a,b)
+  if a==b then return true end
+  if type(a)~="table" or type(b)~="table" then return false end
+  for k,v in pairs(a) do if not same(v,b[k]) then return false end end
+  for k in pairs(b) do if a[k]==nil then return false end end
+  return true
+end
+Catalog.same_ports=same
+function Catalog.on_remote(ok, path, reason)
   if not ok then
-    if path then os.remove(path) end
-    Catalog.remote_state="failed";Catalog.remote_error=reason or ""
-    return false,L("Sem conexão com o catálogo online.")
+    Catalog.remote_state = "failed"
+    Catalog.remote_error = reason or ""
+    return false, L("Sem conexão com o catálogo online.")
   end
-  local size=U.file_size(path)
-  local raw=size and size<=MAX_BYTES and U.read_file(path)
+  local text = U.read_file(path)
   os.remove(path)
-  if raw and raw==Catalog.raw then
-    Catalog.remote_state="ok";Catalog.remote_error="";return true,nil,false
+  local res, err = Catalog.parse(text or "")
+  if not res then
+    Catalog.remote_state = "failed"
+    Catalog.remote_error = err
+    return false, L("Catálogo online inválido: ") .. tostring(err)
   end
-  local res,err=Catalog.validate_raw(raw)
-  if not res then Catalog.remote_state="failed";Catalog.remote_error=err;return false,L("Catálogo online inválido: ")..tostring(err) end
-  if catalog_date(res)<catalog_date(Catalog) or not includes_all(res,Catalog) then
-    Catalog.remote_state="stale";Catalog.remote_error=""
-    return false,L("Catálogo online mais antigo: catálogo local preservado.")
+  apply(res, "online")
+  local okwrite, saved = pcall(love.filesystem.write, CACHE_FILE .. ".tmp", text)
+  if okwrite and saved then
+    local dir = love.filesystem.getSaveDirectory()
+    if not os.rename(dir .. "/" .. CACHE_FILE .. ".tmp", dir .. "/" .. CACHE_FILE) then
+      U.log("Não foi possível atualizar o cache; cópia anterior preservada.")
+    end
   end
-  if Catalog.raw and not atomic(BACKUP,Catalog.raw) then
-    Catalog.remote_state="failed";return false,L("Não foi possível salvar o backup do catálogo.")
-  end
-  if not atomic(cache_file(),raw) then Catalog.remote_state="failed";return false,L("Não foi possível salvar o catálogo.") end
-  adopt(res,raw,"online")
-  -- Keep a second copy of the current valid catalog; previous backup remains if this write fails.
-  if not atomic(BACKUP,raw) then U.log("catalogo: backup atualizado indisponivel") end
-  Catalog.remote_state="ok";Catalog.remote_error=""
-  return true,nil,true
+  Catalog.remote_state = "ok"
+  return true
 end
 
 function Catalog.source_label()
   local s = Catalog.source
-  if s == "online" then return L("Online") .. " — " .. Catalog.catalog_source_label() end
-  if s == "backup" then return L("Cópia recuperada do catálogo") end
-  if s == "cache" then return L("Cache (último baixado)") .. " — " .. Catalog.catalog_source_label() end
+  if s == "online" then return L("Online") end
+  if s == "cache" then return L("Cache (último baixado)") end
   if s == "local" then return L("Catálogo local") end
   if s == "example" then return L("Catálogo embutido") end
   return L("Sem catálogo")
@@ -465,25 +387,21 @@ end
 --- section: "games" | "tools" | nil (todas). As areas nunca se misturam.
 function Catalog.filter(filter, status_fn, section)
   local out = {}
-  local category=filter and filter:sub(1,4)=="cat:" and filter:sub(5)
-  local source=Catalog.ports
-  if Catalog.indexed_ports==Catalog.ports then
-    if category and section then
-      source=(Catalog.by_section_category[section] or {})[category] or {}
-    elseif category then
-      source=Catalog.by_category[category] or {}
-    elseif section then
-      source=Catalog.by_section[section] or {}
-    end
-  end
-  for _, p in ipairs(source) do
+  for _, p in ipairs(Catalog.ports) do
     local keep = (section == nil) or (p.section == section)
     if keep and filter == "favs" then
       keep = require("core.favorites").is(p)
     elseif keep and filter == "installed" then
       keep = status_fn and status_fn(p) ~= "none"
     elseif keep and filter and filter:sub(1, 4) == "cat:" then
-      keep = Lang.matches(p,filter:sub(5))
+      keep = Catalog.matches_category(p, filter:sub(5))
+    end
+    if keep and filter=="installed" and (not p.cover or p.cover=="") then
+      local found=require("core.manifest").found(p)
+      for _,name in ipairs(found or {}) do
+        local lp=require("core.scan").by_script[name]
+        if lp and lp.cover then p=setmetatable({cover=lp.cover},{__index=p});break end
+      end
     end
     if keep then out[#out + 1] = p end
   end
@@ -534,10 +452,9 @@ local function new_ref()
   new_ref_cache = { n = n, day = today, ports = Catalog.ports, ref = ref }
   return ref
 end
--- Data numerica usada no modo Recentes; campos invalidos ficam no fim.
+--- dia em que o port entrou no catalogo (campo "added", AAAA-MM-DD) ou nil
 function Catalog.added_day(p)
-  if not p then return nil end
-  return day_num(p.added)
+  return p and day_num(p.added) or nil
 end
 
 function Catalog.is_new(p)

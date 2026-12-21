@@ -15,11 +15,14 @@ function M.status(th,os,size)
   end
   return st=="experimental" and "experimental" or "unknown"
 end
-function M.can_install(th,os,size)
-  local st=(th.compat or {})[os or ""]
+function M.can_download(th)
   local link=th.download_audit
   if link and link.url==th.download_url and (link.status=="missing" or link.status=="not_zip") then return false end
-  if not os or type(th.download_url)~="string" or not th.download_url:match("^https://") then return false end
+  return type(th.download_url)=="string" and th.download_url:match("^https://[^/%s]+/[^%s]+$")~=nil
+end
+function M.can_install(th,os,size)
+  local st=(th.compat or {})[os or ""]
+  if not os or not M.can_download(th) then return false end
   if M.status(th,os,size)=="incompatible" then return false end
   return st==nil or st=="unknown" or st=="untested" or st=="testado" or st=="compativel" or st=="experimental"
 end

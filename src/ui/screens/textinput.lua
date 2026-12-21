@@ -10,6 +10,17 @@ local T = require("ui.theme")
 local G = require("ui.gfx")
 local U = require("lib.util")
 local lg = love.graphics
+local utf8 = require("utf8")
+-- Cursor remains a byte offset for slicing, but always on a character boundary.
+local function chars(s) return utf8.len(s) or #s end
+local function previous(s,cursor)
+  if cursor<=0 then return 0 end
+  return (utf8.offset(s,-1,cursor+1) or 1)-1
+end
+local function following(s,cursor)
+  if cursor>=#s then return #s end
+  return (utf8.offset(s,2,cursor+1) or (#s+1))-1
+end
 
 local S = {}
 
@@ -51,6 +62,7 @@ function S:enter(p)
   self.sym = false
   self.r, self.c = 1, 1
   self.shift = false
+  self.no_shot = p.no_reveal
   self.reveal = not p.secret
   self.err = nil
 end
@@ -65,16 +77,17 @@ end
 
 local function insert(self, ch)
   local max = self.p.max or 64
-  if #self.value >= max then App.toast(L("Limite de ") .. max .. L(" caracteres."), "warn"); return end
+  if chars(self.value) + chars(ch) > max then App.toast(L("Limite de ") .. max .. L(" caracteres."), "warn"); return end
   self.value = self.value:sub(1, self.cursor) .. ch .. self.value:sub(self.cursor + 1)
-  self.cursor = self.cursor + 1
+  self.cursor = self.cursor + #ch
   self.err = nil
 end
 
 local function backspace(self)
   if self.cursor > 0 then
-    self.value = self.value:sub(1, self.cursor - 1) .. self.value:sub(self.cursor + 1)
-    self.cursor = self.cursor - 1
+    local prev = previous(self.value,self.cursor)
+    self.value = self.value:sub(1,prev) .. self.value:sub(self.cursor+1)
+    self.cursor = prev
   end
   self.err = nil
 end
@@ -101,8 +114,8 @@ function S:draw()
   G.text(T.f.bodyb, self.p.label or "", x, 52, T.c.dim)
   -- campo
   G.panel(x, 74, w, 44, { bg = T.c.bg0, border = self.err and T.c.red or T.c.accent2, lw = 2 })
-  local shown = self.reveal and self.value or string.rep("*", #self.value)
-  local before = self.reveal and self.value:sub(1, self.cursor) or string.rep("*", self.cursor)
+  local shown = self.reveal and self.value or string.rep("*", chars(self.value))
+  local before = self.reveal and self.value:sub(1, self.cursor) or string.rep("*", chars(self.value:sub(1,self.cursor)))
   local f = T.f.h2
   local tx = x + 14
   local cw = f:getWidth(before)
@@ -111,7 +124,7 @@ function S:draw()
   G.text(f, shown, tx - shift, 84, T.c.text)
   if math.floor(App.t * 2) % 2 == 0 then G.rect(tx - shift + cw + 1, 82, 2, 28, T.c.accent) end
   G.unclip()
-  local info = #self.value .. "/" .. (self.p.max or 64)
+  local info = chars(self.value) .. "/" .. (self.p.max or 64)
   G.text(T.f.small, info, x + w - T.f.small:getWidth(info), 122, T.c.faint)
   if self.err then G.text_fit(T.f.small, self.err, x, 122, w - 60, T.c.red)
   elseif self.p.hint then G.text_fit(T.f.small, self.p.hint, x, 122, w - 60, T.c.faint) end
@@ -129,21 +142,17 @@ function S:draw()
       local special = SPECIAL[k] ~= nil
       local bg = on and T.c.accent or (special and T.c.bg3 or T.c.bg2)
       if k == "#SHIFT" and self.shift and not on then bg = T.c.accent2 end
-      local fg
-      if T.style and (T.style.layout=="rebel" or T.style.layout=="frame") then fg=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx").tile(kx,ky,kw,kh,on)
-      else
-        G.rect(kx, ky, kw, kh, bg, 6)
-        if not on then G.frame(kx, ky, kw, kh, T.c.line, 6) end
-      end
+      G.rect(kx, ky, kw, kh, bg, 6)
+      if not on then G.frame(kx, ky, kw, kh, T.c.line, 6) end
       local lbl = key_label(self, k)
       local font = special and T.f.bodyb or T.f.h2
-      G.text(font, lbl, kx, ky + (kh - font:getHeight()) / 2, fg or (on and T.c.bg0 or T.c.text), "center", kw)
+      G.text(font, lbl, kx, ky + (kh - font:getHeight()) / 2, on and T.c.bg0 or T.c.text, "center", kw)
     end
     ky = ky + (self.p.mode == "digits" and 58 or 52)
   end
   local hints = { { "dpad", L("Mover") }, { "a", L("Digitar") }, { "b", L("Apagar") } }
   if self.p.mode ~= "digits" then hints[#hints + 1] = { "x", L("Maiúsculas") } end
-  if self.p.secret then hints[#hints + 1] = { "y", self.reveal and L("Ocultar") or L("Mostrar") } end
+  if self.p.secret and not self.p.no_reveal then hints[#hints + 1] = { "y", self.reveal and L("Ocultar") or L("Mostrar") } end
   hints[#hints + 1] = { "l1", L("Cursor") }
   G.hints(hints)
 end
@@ -158,11 +167,11 @@ function S:action(act)
     self.c = math.min(self.c, #rows[self.r])
   elseif act == "left" then self.c = (self.c - 2) % #rows[self.r] + 1
   elseif act == "right" then self.c = self.c % #rows[self.r] + 1
-  elseif act == "l1" then self.cursor = math.max(0, self.cursor - 1)
-  elseif act == "r1" then self.cursor = math.min(#self.value, self.cursor + 1)
+  elseif act == "l1" then self.cursor = previous(self.value,self.cursor)
+  elseif act == "r1" then self.cursor = following(self.value,self.cursor)
   elseif act == "b" then backspace(self)
   elseif act == "x" and self.p.mode ~= "digits" then self.shift = not self.shift
-  elseif act == "y" and self.p.secret then self.reveal = not self.reveal
+  elseif act == "y" and self.p.secret and not self.p.no_reveal then self.reveal = not self.reveal
   elseif act == "a" then
     local k = rows[self.r][self.c]
     if k == "#SHIFT" then self.shift = not self.shift

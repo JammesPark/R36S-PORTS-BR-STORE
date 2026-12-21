@@ -16,7 +16,7 @@ local U = require("lib.util")
 local L = require("lib.i18n").L
 
 local S = {}
-local ROOT = os.getenv("R36SBR_ROOTFS") or ""
+local ROOT = os.getenv("PORTSSTORE_OFFICIAL_ROOTFS") or os.getenv("R36SBR_ROOTFS") or ""
 
 -- Temas que acompanham a imagem do sistema (fontes: scripts oficiais de build)
 --  dArkOS (rk3326, finishing_touches.sh): freeplay, minimal-arkos, nes-box, switch, replica
@@ -37,21 +37,10 @@ end
 local function exists(p) local f = io.open(p, "rb"); if f then f:close(); return true end return false end
 
 --- pastas de temas que o EmulationStation le neste console (sem repetir o mesmo destino)
-function S.roots(catalog_dir, tm)
+function S.roots(catalog_dir, tm, os_id)
   local cands = {}
-  if catalog_dir then cands[#cands + 1] = catalog_dir end
-  cands[#cands + 1] = "/roms/themes"
-  cands[#cands + 1] = "/roms2/themes"
-  cands[#cands + 1] = "/storage/.config/emulationstation/themes"
-  cands[#cands + 1] = "/storage/.emulationstation/themes"
-  cands[#cands + 1] = "/userdata/themes"
-  cands[#cands + 1] = "/etc/emulationstation/themes"
-  cands[#cands + 1] = "/home/ark/.emulationstation/themes"
-  cands[#cands + 1] = "/home/ark/.config/emulationstation/themes"
-  cands[#cands + 1] = "/userdata/system/configs/emulationstation/themes"
-  cands[#cands + 1] = "/storage/roms/themes"
-  cands[#cands + 1] = "/storage/roms2/themes"
-  cands[#cands + 1] = "/root/.emulationstation/themes"
+  -- Only recognised locations; the online catalog cannot nominate arbitrary directories.
+  for _,d in ipairs(require("core.osdetect").theme_paths(os_id,catalog_dir)) do cands[#cands+1]=d end
   if tm and tm.themes_location then cands[#cands + 1] = (tm.themes_location:gsub("/+$", "")) end
   local out, seen = {}, {}
   for _, d in ipairs(cands) do

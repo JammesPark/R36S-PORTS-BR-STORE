@@ -20,12 +20,12 @@ function M.draw(S,s)
   local items=S.items;s.sel=math.max(1,math.min(#items,s.sel or 1))
   local closed=s.xp_closed
   for i,it in ipairs(items) do local col=math.floor((i-1)/5);local row=(i-1)%5;desk(it,7+col*90,10+row*75,closed and i==s.sel) end
-  G.brand_in_box(445,7,185,38);txt(T.f.small,"Meadow Edition",445,47,185,X.white);txt(T.f.small,C.VERSION,445,63,185,X.white)
+  G.brand_in_box(445,7,185,38);txt(T.f.small,C.VERSION,445,47,185,X.white)
   if not closed then
     local x,y,w,hh=1,65,390,382
     X.rect(x+4,y+4,w,hh,{0,0,0,.28},6);X.rect(x,y,w,hh,h("#1045A0"),6)
     X.gradient(x+2,y+2,w-4,57,h("#348CEB"),h("#1259B7"));X.rect(x+11,y+10,43,43,h("#F0F8FF"),4);G.brand_in_box(x+12,y+11,41,41)
-    txt(T.f.h3,"R36S PORTS BR STORE",x+62,y+12,w-71,X.white);txt(T.f.small,"Meadow Edition",x+63,y+34,w-74,X.white)
+    txt(T.f.h3,"R36S PORTS STORE",x+62,y+19,w-71,X.white);
     X.rect(x+2,y+59,w-4,2,h("#ECA951"));X.rect(x+2,y+61,203,277,X.white);X.rect(x+206,y+61,w-208,277,h("#D3E3F5"));X.rect(x+205,y+61,1,277,h("#87ABD3"))
     for i,it in ipairs(items) do
       local left=i<=4;local rx=left and x+6 or x+209;local ry=y+67+((i-1)%4)*61;local rw=left and 196 or 176;local on=i==s.sel
@@ -36,22 +36,17 @@ function M.draw(S,s)
       txt(T.f.small,it.sub,rx+43,ry+math.min(2,#lines)*15+8,rw-46,on and X.white or h("#566477"))
     end
     X.rect(x+10,y+314,w-20,1,h("#ADBFD5"))
-    txt(T.f.small,"R36S PORTS BR STORE",x+14,y+318,190,h("#325F98"))
+    txt(T.f.small,"R36S PORTS STORE",x+14,y+318,190,h("#325F98"))
     txt(T.f.small,C.VERSION,x+220,y+318,158,h("#325F98"))
     X.gradient(x+2,y+340,w-4,40,h("#438BE4"),h("#175FC0"))
-    G.button_icon("a",x+9,y+350);txt(T.f.small,L("Abrir"),x+30,y+351,62,X.white)
-    G.button_icon("b",x+101,y+350);txt(T.f.small,L("Sair"),x+122,y+351,62,X.white)
-    G.button_icon("y",x+200,y+350);txt(T.f.small,L("Visual"),x+221,y+351,70,X.white)
+    G.brand_in_box(108,408,166,32)
   end
   X.bar(448)
-  X.gradient(0,448,105,32,h("#68B761"),h("#247829"));X.flag(10,454,.85);txt(T.f.h3,require("lib.i18n").tr("Iniciar"),36,453,68,X.white)
-  X.gradient(110,453,240,23,h("#4087DE"),h("#235FBF"));X.line(110,453,240,23,h("#104AA4"));I.draw(items[s.sel].icon,115,456,nil,.65);txt(T.f.small,items[s.sel].label,135,457,208,X.white)
-  X.gradient(484,448,156,32,h("#23B3F8"),h("#0888D4"))
-  local b=require("core.battery").get();local _,_,off=S.wifi_state()
-  local wifi=off and h("#E9624D") or X.white;lg.setColor(wifi);lg.setLineWidth(2);lg.arc("line","open",498,468,10,3.9,5.5);lg.arc("line","open",498,468,6,3.9,5.5);lg.circle("fill",498,468,1.5);lg.setLineWidth(1)
-  X.line(513,458,18,10,X.white);X.rect(531,461,2,4,X.white)
-  if b.ok then X.rect(515,460,14*math.max(0,math.min(1,b.pct/100)),6,h("#A6E55B")) end
-  txt(T.f.small,require("core.clock").time(),548,456,85,X.white)
+  X.gradient(0,448,105,32,h("#68B761"),h("#247829"));X.flag(10,454,.85)
+  txt(T.base_font(T.f.h3),L("Iniciar"),36,453,68,X.white)
+  -- Native taskbar: Start button and system tray only.
+  X.gradient(474,448,166,32,h("#23B3F8"),h("#0888D4"))
+  require("ui.desktop_status").draw(S,464,false)
 end
 function M.action(S,s,act)
   local n=#S.items;local i=s.sel or 1

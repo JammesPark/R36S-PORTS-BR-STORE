@@ -20,8 +20,8 @@ P.ASSET = "PortMaster.zip"
 
 --- fontes (variaveis de ambiente so para os testes do desenvolvedor)
 function P.sources()
-  local base = os.getenv("R36SBR_PM_RELEASES") or P.BASE_DEFAULT
-  local api = os.getenv("R36SBR_PM_API") or P.API_DEFAULT
+  local base = os.getenv("PORTSSTORE_OFFICIAL_PM_RELEASES") or P.BASE_DEFAULT
+  local api = os.getenv("PORTSSTORE_OFFICIAL_PM_API") or P.API_DEFAULT
   return { base = base, api = api, vjson = base .. "/latest/download/version.json",
     official = base == P.BASE_DEFAULT }
 end

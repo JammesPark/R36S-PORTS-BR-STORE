@@ -46,9 +46,9 @@ end
 function U.write_file(path, data)
   local f = io.open(path, "wb")
   if not f then return false end
-  local written = f:write(data)
-  local closed = f:close()
-  return written ~= nil and written ~= false and closed ~= nil and closed ~= false
+  f:write(data)
+  f:close()
+  return true
 end
 
 function U.file_size(path)
@@ -68,10 +68,9 @@ function U.free_space(path)
   return tonumber(avail) * 1024, tonumber(total) * 1024
 end
 
--- unidades exibidas por idioma (o russo usa Б/КБ/МБ/ГБ e с/мин/ч)
+-- unidades exibidas (iguais em portugues e ingles)
 local UNITS = {
   default = { B = "B", KB = "KB", MB = "MB", GB = "GB", s = "s", min = "min", h = "h" },
-  ru = { B = "Б", KB = "КБ", MB = "МБ", GB = "ГБ", s = "с", min = "мин", h = "ч" },
 }
 local function units()
   local ok, I = pcall(require, "lib.i18n")
@@ -194,12 +193,20 @@ end
 function U.log(...)
   local parts = {}
   for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
-  local line = require("lib.log_privacy").text(table.concat(parts, " "))
-  print("[r36sbr] " .. line)
+  local line = require("lib.log_privacy").scrub(table.concat(parts, " "))
+  print("[porthub] " .. line)
   io.stdout:flush()
   -- ultimas linhas ficam guardadas para o registro de erros (logs/)
   local ok, E = pcall(require, "core.errlog")
   if ok and E then E.remember(line) end
+end
+
+-- Temporary files stay in the Experimental app, never in a shared name.
+function U.tmpname()
+  local base = require("config").TMP_DIR
+  local path = U.trim(U.capture("mktemp " .. U.shq(base .. "/task_XXXXXX")) or "")
+  assert(path ~= "", "Não foi possível criar o arquivo temporário da Experimental")
+  return path
 end
 
 return U

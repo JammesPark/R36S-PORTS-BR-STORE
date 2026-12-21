@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## [0.7.2] - 2026-12-20
+
+- Reconstrução aprovada: temas, carrossel 3D, PortMaster e runtimes, ranking e avaliações, migração com confirmação, quatro idiomas, licenças e proteção de logs.
+- ZIP completo único para instalação e OTA sem chave; recuperação e backup.
+- Primeira migração de versões beta manual. Validação física da recuperação antiga e OTA ainda pendente.
+
 ## [0.7.2-beta] - 2026-12-11
 
 - Corrigido o ambiente nativo do gerenciador Wi-Fi ArchR e adicionada busca alternativa com metadados de segurança.

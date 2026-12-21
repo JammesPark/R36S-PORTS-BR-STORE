@@ -212,14 +212,19 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Temas que existem no console (reconhecidos no sistema de arquivos)
-M.ORIGIN = { firmware = L("do sistema"), user = L("do usuário"), hub = L("R36S PORTS BR STORE"), thememaster = L("ThemeMaster") }
+M.ORIGIN = { firmware = L("do sistema"), user = L("do usuário"), hub = L("R36S PORTS STORE"), thememaster = L("ThemeMaster") }
 
 --- varre as pastas de temas e cruza com o catalogo (uma vez ao abrir e depois de
 --- instalar, remover ou ativar; nao fica varrendo)
 function M.scan(os_id, catalog_dir)
   M.load_installed()
-  M.tm = Scan.thememaster(require("core.portstorage").path("sd1")) or Scan.thememaster(C.PORTS_DIR)
-  M.roots = Scan.roots(catalog_dir, M.tm)
+  M.tm = Scan.thememaster(C.PORTS_DIR)
+  if not M.tm then
+    for _,t in ipairs(require("core.targets").inspect() or {}) do
+      if t.slot=="SD1" then M.tm=Scan.thememaster(t.data); if M.tm then break end end
+    end
+  end
+  M.roots = Scan.roots(catalog_dir, M.tm, os_id)
   M.loc = Scan.scan(M.roots, os_id, M.installed, M.tm)
   M.active = OS.active_theme()
   M.active_loc = M.active and M.loc.by_folder[M.active] or nil
@@ -413,8 +418,7 @@ function M.check_home()
   if not osinfo.confirmed or not osinfo.id then return end
   M.load(function()
     local info=M.systems[osinfo.id] or {}
-    local dir=OS.themes_dir(osinfo.id,info.themes_dir)
-    M.scan(osinfo.id,dir)
+    M.scan(osinfo.id,info.themes_dir)
     M.check_updates(false,function(n)
       if n>0 and App and App.toast then App.toast(tostring(n).." "..L("atualizações de temas disponíveis"),"info") end
     end)
@@ -512,7 +516,7 @@ end
 local PENDING = "es_theme_pending.json"
 
 function M.request_activate(loc)
-  if not loc or not loc.folder:match("^[%w%._%-]+$") or loc.folder=="." or loc.folder==".." or loc.is_link then return false, L("Nome de pasta inválido.") end
+  if not loc or not loc.folder or #loc.folder>200 or not loc.folder:match("^[%w_%-][%w%._ %-]*$") or loc.is_link then return false, L("Nome de pasta inválido.") end
   if not loc.xml_ok then return false, L("O tema não tem theme.xml válido: ativar deixaria o EmulationStation sem tema.") end
   if loc.incomplete then return false, L("O tema está incompleto (arquivos ausentes). Reinstale antes de ativar.") end
   os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
@@ -535,11 +539,18 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Instalacao (thread)
-local function start_install(th, dir, os_id, folder, size, confirmed_unknown, expected_existing, entry, expected_root)
-  size = size or "640x480"
-  if not Unified.can_install(th,os_id,size) then return false,L("Tema incompatível ou link indisponível.") end
-  if Unified.needs_confirmation(th,os_id,size) and confirmed_unknown~=true then
-    return false,L("Compatibilidade não verificada: confirme antes de instalar.")
+M.archive_dir=C.APP_DIR.."/es-theme-zips"
+local function start_install(th, dir, os_id, folder, size, confirmed_unknown, expected_existing, entry, expected_root,archive)
+  if archive then
+    if dir~=M.archive_dir or not Unified.can_download(th) or U.exec_ok("test -L "..U.shq(dir)) then
+      return false,L("Link de download indisponível.")
+    end
+  else
+    size = size or "640x480"
+    if not Unified.can_install(th,os_id,size) then return false,L("Tema incompatível ou link indisponível.") end
+    if Unified.needs_confirmation(th,os_id,size) and confirmed_unknown~=true then
+      return false,L("Compatibilidade não verificada: confirme antes de instalar.")
+    end
   end
   if M.job and not M.job.finished then return false, L("Já existe uma instalação de tema em andamento.") end
   local out, inn = "hub_esth_out", "hub_esth_in"
@@ -559,8 +570,28 @@ local function start_install(th, dir, os_id, folder, size, confirmed_unknown, ex
   M.job.thread = love.thread.newThread("threads/estheme_thread.lua")
   M.job.thread:start({ lang = require("lib.i18n").lang, url = th.download_url, dest = dir, size = th.size or 0,
     sha256 = type(th.sha256) == "string" and th.sha256:lower() or "", id = th.id, folder = folder,
-    expected_existing=expected_existing, expected_root=expected_root, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN, out = out, inn = inn })
+    archive=archive, bundled=C.APP_DIR.."/bin/7zzs", expected_existing=expected_existing, expected_root=expected_root, tmp_dir = C.TMP_DIR, fetch_sh = C.FETCH_SH, margin = C.SPACE_MARGIN, out = out, inn = inn })
   return true
+end
+
+-- Systems with no writable ES installation can still keep a verified ZIP.
+-- A download never records an install, overwrites another file or activates a theme.
+function M.queue_archive(th)
+  if not Unified.can_download(th) then return false,L("Link de download indisponível.") end
+  local dir=M.archive_dir
+  if not U.exec_ok("test ! -L "..U.shq(dir).." && mkdir -p "..U.shq(dir).." && test -w "..U.shq(dir)) then
+    return false,L("A pasta de temas não pôde ser verificada.")
+  end
+  local root=U.trim(U.capture("readlink -f -- "..U.shq(dir).." 2>/dev/null") or "")
+  if root=="" then return false,L("A pasta de temas não pôde ser verificada.") end
+  local key=Unified.key(th)
+  local folder=key:gsub("[^%w_%-]","-"):sub(1,105).."-"..os.date("%Y%m%d-%H%M%S")..".zip"
+  local snapshot=M.download_snapshot(th)
+  local D=require("core.downloads")
+  if D.pending("es-theme:"..key) then return false,L("Tema já está na Central de Downloads.") end
+  return D.enqueue_external({pid="es-theme:"..key,name=th.name,section="es_themes",op=L("Baixar ZIP"),size=th.size,
+    opts={screen="esthemes"},cancel=M.cancel,can_cancel=function() return M.job and not M.job.finished and M.job.phase=="download" end},
+    function(e) return start_install(snapshot,dir,nil,folder,nil,false,false,e,root,true) end)
 end
 
 function M.enqueue_snapshot(th,dir,os_id,folder,size,confirmed,existed)
@@ -605,9 +636,11 @@ local function update_job()
       if m.total and m.total > 0 then j.total = m.total end
     elseif m.t == "done" then
       j.finished, j.ok, j.backup = true, true, m.backup
-      M.installed[j.theme.id] = { folder = j.folder, dir = j.dir, date = os.date("%d/%m/%Y %H:%M"),
+      if m.archive then j.archive=m.archive else
+        M.installed[j.theme.id] = { folder = j.folder, dir = j.dir, date = os.date("%d/%m/%Y %H:%M"),
         version = j.theme.installed_date or "", commit=j.theme.installed_commit, backup=j.backup, os = j.os, name = j.theme.name }
-      save_installed()
+        save_installed()
+      end
     elseif m.t == "error" then j.finished, j.ok, j.error = true, false, m.msg
     elseif m.t == "cancelled" then j.finished, j.ok, j.cancelled = true, false, true end
     if j.dl and (m.t=="phase" or m.t=="progress") then
@@ -622,7 +655,7 @@ function M.update()
   local j=M.job
   if j and j.dl and j.finished and not j.reported then
     j.reported=true
-    M.install_revision=(M.install_revision or 0)+1
+    if not j.archive then M.install_revision=(M.install_revision or 0)+1 end
     require("core.downloads").ext_sync(j.dl,j,j.phase,j.ok and "done" or (j.cancelled and "cancelled" or "error"))
   end
 end

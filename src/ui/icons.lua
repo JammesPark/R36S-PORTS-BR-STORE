@@ -335,7 +335,7 @@ end
 -- Icones em imagem (assets/icons/<id>.png, 64x64, branco com fundo transparente).
 -- Sao pintados com a cor pedida. Se o arquivo nao existir, usa o desenho abaixo.
 local IMG = {}
-local IMG_ALIAS = { testes_de_analogicos = "testes_de_controles", testes_de_botoes = "testes_de_controles" }
+local IMG_ALIAS = {}
 -- Familia de linha (0.5.0): assets/icons/line/<id>.png, 64x64, traco unico
 -- (tools/make_icons.py). Tem prioridade sobre os icones antigos; filtro linear
 -- porque e desenhada em varios tamanhos (24 px nas listas, 40+ nos cartoes).
@@ -376,15 +376,50 @@ local function image_for(id)
   return v or nil
 end
 
+-- icones proprios do tema (themes/<id>/icons/<icone>.png, coloridos): quando
+-- existem, substituem os simbolos do hub e sao desenhados sem tingir
+local THEME_IC = {}
+local function theme_icon(id)
+  local dir = require("ui.theme").style.icon_dir
+  if not dir then return nil end
+  local key = dir .. "/" .. tostring(id)
+  local v = THEME_IC[key]
+  if v == nil then
+    v = false
+    local path = key .. ".png"
+    if love.filesystem.getInfo(path) then
+      local ok, img = pcall(love.graphics.newImage, path, { mipmaps = true })
+      if ok and img then
+        img:setFilter("linear", "linear")
+        pcall(img.setMipmapFilter, img, "linear")
+        v = img
+      end
+    end
+    THEME_IC[key] = v
+  end
+  return v or nil
+end
+
 --- Desenha o icone `id` (24x24) com a cor `c`; scale opcional
+local native_icons={voltage="ui.voltage",rebel="ui.rebel_icons",frame="ui.frame_icons",windowsxp="ui.xp_icons",windows7="ui.win7_icons",windowsvista="ui.vista_icons",ubuntu="ui.ubuntu_icons"}
 function I.draw(id, x, y, c, scale)
   local T=require("ui.theme")
-  if T.style and T.style.layout=="frame" then return require("ui.frame_icons").draw(id,x,y,c,scale) end
-  if T.style and T.style.layout=="ubuntu" then return require("ui.ubuntu_icons").draw(id,x,y,c,scale) end
-  if T.style and T.style.layout=="windowsvista" then return require("ui.vista_icons").draw(id,x,y,c,scale) end
-  if T.style and T.style.layout=="windows7" then return require("ui.win7_icons").draw(id,x,y,c,scale) end
-  if T.style and T.style.layout=="windowsxp" then return require("ui.xp_icons").draw(id,x,y,c,scale) end
-  if T.style and T.style.layout=="rebel" and require("ui.rebel_icons").draw(id,x,y,c,scale) then return end
+  local mod=native_icons[T.style.layout or ""]
+  local symbol=require("ui.symbols")
+  -- A creator's custom icon always takes priority.
+  local ti = theme_icon(id)
+  if ti then
+    -- o icone do tema ja tem moldura: fica um pouco maior que o simbolo
+    local size = 24 * (scale or 1) * 1.25
+    local s = size / ti:getWidth()
+    local off = (size - 24 * (scale or 1)) / 2
+    lg.setColor(1, 1, 1, (type(c) == "table" and c[4]) or 1)
+    lg.draw(ti, x - off, y - off, 0, s, s)
+    return
+  end
+  -- Native artwork first; shared semantic glyphs replace only missing entries.
+  if mod then local skin=require(mod);local draw=skin.icon or skin.draw;if draw and draw(id,x,y,c or T.c.text,scale) then return end end
+  if symbol.has(id) then return symbol.draw(id,x,y,c or T.c.text,scale) end
   local li = line_for(id)
   if li then
     local size = 24 * (scale or 1)
@@ -419,6 +454,6 @@ function I.draw(id, x, y, c, scale)
   lg.setLineWidth(1)
 end
 
-function I.has(id) return D[id] ~= nil or line_for(id) ~= nil end
+function I.has(id) return require("ui.symbols").has(id) or D[id] ~= nil or line_for(id) ~= nil end
 
 return I

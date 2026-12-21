@@ -18,7 +18,7 @@ local U = require("lib.util")
 
 local D = {}
 
-D.ZONEINFO = os.getenv("R36SBR_ZONEINFO") or "/usr/share/zoneinfo"
+D.ZONEINFO = os.getenv("PORTSSTORE_OFFICIAL_ZONEINFO") or "/usr/share/zoneinfo"
 D.SUDO = false
 
 local function run(cmd)
@@ -103,7 +103,7 @@ function D.status()
   st.tools = {}
   for _, t in ipairs({ "chronyc", "ntpdate", "sntp" }) do if has(t) then st.tools[#st.tools + 1] = t end end
   -- ultima sincronizacao gravada pelo systemd-timesyncd
-  local m = tonumber(U.trim(U.capture("stat -c %Y " .. U.shq(os.getenv("R36SBR_TIMESYNC_CLOCK") or "/var/lib/systemd/timesync/clock") .. " 2>/dev/null") or ""))
+  local m = tonumber(U.trim(U.capture("stat -c %Y " .. U.shq(os.getenv("PORTSSTORE_OFFICIAL_TIMESYNC_CLOCK") or "/var/lib/systemd/timesync/clock") .. " 2>/dev/null") or ""))
   if m and m > 0 then st.last_sync = m end
   if st.timedatectl and (st.service == "systemd-timesyncd") then
     local srv = U.trim(U.capture("timedatectl show-timesync -p ServerName --value 2>/dev/null") or "")

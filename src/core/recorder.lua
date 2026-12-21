@@ -39,7 +39,7 @@ function R.set_fps(f) Prefs.set("rec_fps", tostring(f)) end
 function R.detect()
   if R.probe then return R.probe end
   local p = { ffmpeg = nil, encoder = nil }
-  local path = os.getenv("R36SBR_REC_NOFFMPEG") and "" or U.trim(U.capture("command -v ffmpeg 2>/dev/null") or "")
+  local path = os.getenv("PORTSSTORE_OFFICIAL_REC_NOFFMPEG") and "" or U.trim(U.capture("command -v ffmpeg 2>/dev/null") or "")
   if path ~= "" then
     p.ffmpeg = path
     local enc = U.capture(U.shq(path) .. " -hide_banner -encoders 2>/dev/null") or ""

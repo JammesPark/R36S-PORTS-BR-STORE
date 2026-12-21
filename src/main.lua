@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE (BETA)
+--  R36S PORTS STORE (BETA)
 --  Ports para o R36S - feito pela comunidade, para a comunidade.
 --  Runtime: LOVE 11.5 (PortMaster)  |  Resolucao logica: 640x480
 -- =============================================================================
@@ -8,7 +8,8 @@ local I18N = require("lib.i18n")
 local Prefs = require("core.prefs")
 local Clock = require("core.clock")
 do
-  local saved = Prefs.get("language")
+  local saved = I18N.migrate(Prefs.get("language"))
+  if saved ~= Prefs.get("language") then Prefs.set("language", saved) end
   I18N.set(I18N.valid(saved) and saved or "pt-BR")   -- sem preferencia: portugues (seguranca)
 end
 local L = I18N.L
@@ -29,13 +30,10 @@ local Runtimes = require("core.runtimes")
 local PM = require("core.pmmanager")
 local Uninstall = require("core.uninstall")
 local Downloads = require("core.downloads")
-local DownloadStats = require("core.download_stats")
-local PortStorage = require("core.portstorage")
 local Ftp = require("core.ftp")
 local Stream = require("core.stream")
 local Recorder = require("core.recorder")
 local Cap = require("core.screencap")
-local Display = require("core.display")
 local UpdMgr = require("core.updater.manager")
 local Update = require("core.update")
 
@@ -49,23 +47,69 @@ local App = {
   dialog = nil,
   quitting = false,
   free = nil, total = nil,
-  display = Display,
 }
 _G.App = App
 
-local SCREEN_NAMES = { "disclaimer", "menu", "store", "categories", "details", "rating", "about", "settings", "files", "sections", "search", "downloads", "news", "ranking", "theme_store", "console", "ftp", "ftp_activity", "ftp_help", "textinput", "sdanalyzer", "integrity", "netdiag", "update", "themes", "sdcheck", "esthemes", "splash", "language", "settings_cat", "tester", "consoleid", "wifi", "wifi_connect", "r36control", "sdmaint", "sdmaint_run", "compat", "datetime", "tzpicker", "datetime_edit", "pmmanager", "streamrec", "recordings", "updmgr", "upd_local", "upd_pkg", "upd_history", "upd_backups", "upd_notes", "folderpick", "battery", "infolist", "licenses", "textview", "padtest", "pendports", "resolution" }
+local SCREEN_NAMES = { "disclaimer", "menu", "store", "categories", "details", "about", "settings", "files", "sections", "search", "downloads", "news", "ranking", "console", "ftp", "ftp_activity", "ftp_help", "textinput", "sdanalyzer", "integrity", "netdiag", "update", "themes", "sdcheck", "esthemes", "splash", "language", "settings_cat", "tester", "analog", "consoleid", "wifi", "wifi_connect", "r36control", "sdmaint", "sdmaint_run", "compat", "datetime", "tzpicker", "datetime_edit", "pmmanager", "streamrec", "recordings", "updmgr", "upd_local", "upd_pkg", "upd_history", "upd_backups", "upd_notes", "folderpick", "battery", "infolist", "textview", "licenses", "padtest", "pendports", "achievements", "albums", "assistant", "avatar_pick", "birthday", "playtime", "portsdir", "resolution" }
 
 ---------------------------------------------------------------------------
 -- Navegacao
 ---------------------------------------------------------------------------
 function App.current() return App.stack[#App.stack] end
 
+local guard = os.getenv("PORTSSTORE_OFFICIAL_GUARD")
+local firmware=os.getenv("PORTSSTORE_OFFICIAL_FIRMWARE") or ""
+local function testing(s)
+  return s and (s.name=="padtest" or s.name=="tester" or s.name=="analog")
+end
+local guardSeq,request,deadline,nextCheck=0,nil,0,0
+local function protect_tests()
+  if not guard then return end
+  local path=guard.."/testing"
+  local protect=(firmware=="archr" or firmware=="arch-r" or firmware=="rocknix") and Installer.busy()
+  for _,screen in ipairs(App.stack) do if testing(screen) then protect=true; break end end
+  if protect then
+      if request then return end
+      guardSeq=guardSeq+1
+      request=tostring(guardSeq)
+      deadline=love.timer.getTime()+3
+      nextCheck=0
+      local util=require("lib.util")
+      if not util.write_file(path..".tmp",request) or not os.rename(path..".tmp",path) then deadline=0 end
+      print("[teste] aguardando isolamento local")
+      return
+  end
+  if request then request=nil; os.remove(path) end
+end
+
+local function check_guard()
+  if not request then return end
+  local now=love.timer.getTime()
+  if now<nextCheck then return end
+  nextCheck=now+0.05
+  local read=require("lib.util").read_file
+  if read(guard.."/paused")==request and not read(guard.."/error") then
+    nextCheck=math.huge
+    print("[teste] auxiliar local inativo • proteção SDL ativa")
+    App.toast(L("Auxiliar local inativo"),"info")
+  elseif now>=deadline or read(guard.."/error") then
+    nextCheck=math.huge
+    print("[teste] pausa local não confirmada")
+    App.toast(L("Pausa não confirmada • evite START + SELECT"),"warn")
+  end
+end
+
 function App.push(name, params)
-  local s = assert(App.screens[name], "unknown screen: "..tostring(name))
+  local s = App.screens[name]
+  if not s then return false end
   local inst = setmetatable({ name = name }, { __index = s })
   App.stack[#App.stack + 1] = inst
+  if testing(inst) then protect_tests() end
   if inst.enter then inst:enter(params or {}) end
   Input.reset()
+  -- o assistente comenta a tela (dados reais; com intervalo para nao virar spam)
+  -- o assistente comenta a tela (dados reais; com intervalo para nao virar spam)
+  if package.loaded["core.assistant"] then pcall(function() require("core.assistant.brain").on_screen(name, params) end) end
 end
 
 function App.pop()
@@ -73,8 +117,10 @@ function App.pop()
   local s = table.remove(App.stack)
   if s.leave then s:leave() end
   local top = App.current()
+  if testing(s) then protect_tests() end
   if top.resume then top:resume() end
   Input.reset()
+  if package.loaded["core.assistant"] then pcall(function() require("core.assistant.brain").on_screen(top.name, top) end) end
 end
 
 function App.reset_to(name, params)
@@ -84,6 +130,7 @@ function App.reset_to(name, params)
   end
   App.stack = {}
   App.push(name, params)
+  if not testing(App.current()) then protect_tests() end
 end
 
 ---------------------------------------------------------------------------
@@ -120,6 +167,7 @@ App.eco = Prefs.get("eco") == "1"
 function App.show_dialog(d)
   -- falha mostrada ao usuario: tambem vai para o registro do dia (logs/)
   if d.kind == "error" then
+    pcall(function() require("core.assistant").event("error", I18N.tr(d.title or ""), I18N.tr(d.body or "")) end)
     pcall(function()
       require("core.errlog").problem(I18N.tr(d.title or ""), I18N.tr(d.body or ""))
     end)
@@ -132,29 +180,6 @@ end
 
 function App.close_dialog()
   App.dialog = nil
-end
-
--- Mostra a atualização apenas no menu inicial, sem interromper operações.
--- O botão "Atualizar agora" usa o mesmo download, validação e backup já existentes.
-local function maybe_show_update_popup()
-  if App.dialog or App.itest or App.autotest then return end
-  if Downloads.active() or (Installer.job and not Installer.job.finished) or Runtimes.job or Uninstall.job
-      or PM.busy() or UpdMgr.busy() then return end
-  local cur = App.current()
-  if not cur or cur.name ~= "menu" then return end
-  local notice = require("core.updnotice")
-  if not notice.should_popup() then return end
-  notice.consume_popup()
-  App.show_dialog({
-    title = L("NOVA VERSÃO DISPONÍVEL"),
-    kind = "info",
-    body = notice.popup_body(),
-    buttons = {
-      { label = L("ATUALIZAR AGORA"), fn = function() App.push("update", { auto_download = true }) end },
-      { label = L("AGORA NÃO") },
-    },
-    sel = 1,
-  })
 end
 
 ---------------------------------------------------------------------------
@@ -171,43 +196,39 @@ end
 
 --- Atualiza o catalogo. on_done(ok, mensagem) e opcional (usado pelas Configuracoes).
 --- Os ports instalados sao preservados: o registro de instalados nao e tocado.
-local CatRetry=require("core.catalog_retry")
-local cat_retry=CatRetry.new()
 function App.refresh_catalog(user_initiated, on_done)
   if user_initiated then Manifest.rescan(true) end
   local url = Catalog.get_remote_url()
   Catalog.remote_url = url
   if not url then
-    CatRetry.success(cat_retry)
     -- brilho salvo pelo usuario (Configuracoes > Brilho da tela)
   pcall(require("core.brightness").restore)
 
   Catalog.load_local()
     Manifest.invalidate()
-    local msg = L("Falha ao atualizar")
+    local msg = L("Nenhum endereço de catálogo online configurado.\nUsando: ") .. Catalog.source_label()
+      .. L(".\n\nPara configurar, grave a URL do catalog.json em:\n") .. C.APP_DIR .. "/catalog_url.txt"
     if on_done then on_done(false, msg)
-    elseif user_initiated then App.toast(msg, "warn") end
+    elseif user_initiated then App.toast(L("Nenhum catálogo online configurado. Usando: ") .. Catalog.source_label(), "warn") end
     App.on_catalog_changed()
     return
   end
-  if Catalog.remote_state == "loading" then
-    if on_done then on_done(false, L("O catálogo já está sendo atualizado. Aguarde.")) end
+  if Catalog.remote_state == "loading" and on_done then
+    on_done(false, L("O catálogo já está sendo atualizado. Aguarde."))
     return
   end
   local before = catalog_snapshot()
+  local previous_ports=Catalog.ports
   local before_updated = Catalog.updated
   Catalog.remote_state = "loading"
+  Catalog.remote_t0 = os.time()
   local out = love.filesystem.getSaveDirectory() .. "/catalog_download.json"
-  local urls=Catalog.remote_urls()
-  local function attempt(i)
-  url=urls[i];Catalog.remote_url=url;Catalog.remote_state="loading"
   Fetcher.get("catalog", url, out, function(ok, path, reason)
-    local okp, err, changed_data = Catalog.on_remote(ok, path or out, reason)
-    if not okp and i<#urls then return attempt(i+1) end
+    local okp, err = Catalog.on_remote(ok, path or out, reason)
     if okp then
-      CatRetry.success(cat_retry)
       Prefs.set("cat_last", tostring(os.time()))
-      if changed_data then Manifest.invalidate();Manifest.refresh_locations() end
+      local same_ports=Catalog.same_ports(previous_ports,Catalog.ports)
+      if user_initiated or not same_ports then Manifest.invalidate() end
       Covers.retry_failed()
       local after = catalog_snapshot()
       local added, changed, removed = 0, 0, 0
@@ -215,7 +236,8 @@ function App.refresh_catalog(user_initiated, on_done)
         if not before[id] then added = added + 1 elseif before[id] ~= sig then changed = changed + 1 end
       end
       for id in pairs(before) do if not after[id] then removed = removed + 1 end end
-      -- Cache de capas permanece válido pela URL, sem apagar a biblioteca ao atualizar.
+      -- Keep the cover cache on refresh. A changed URL has its own cache key;
+      -- same-URL artwork can still be refreshed explicitly in Storage.
       local msg
       if added + changed + removed == 0 and before_updated == Catalog.updated and next(before) then
         msg = string.format(L("O catálogo já está atualizado.\n%d ports disponíveis."), #Catalog.ports)
@@ -231,29 +253,43 @@ function App.refresh_catalog(user_initiated, on_done)
       U.log("catalogo online falhou:", reason or "", err or "")
       -- falha sem o usuario pedir (ex.: Wi-Fi ainda conectando na abertura):
       -- tenta de novo sozinho quando a rede estiver conectada
-      if Prefs.get("cat_auto") ~= "0" and Catalog.remote_state~="stale" then CatRetry.failed(cat_retry) end
+      if not user_initiated and not on_done then App.cat_retry = App.cat_retry or { tries = 0, t = 0 } end
       pcall(function() require("core.netlog").add(L("Catálogo de ports"), url, err or reason) end)
       if on_done then
-        on_done(false, L("Falha ao atualizar") .. "\n" .. string.format(L("%d ports"), #Catalog.ports))
+        on_done(false, err .. L("\nContinuando com: ") .. Catalog.source_label() .. ".")
       elseif user_initiated or Catalog.source == "none" or Catalog.source == "example" then
-        App.toast(L("Falha ao atualizar"), "warn")
+        App.toast(err .. L(" Usando: ") .. Catalog.source_label(), "warn")
       end
     end
-    if okp and changed_data then App.on_catalog_changed() end
+    -- Failed automatic refresh or identical catalog does not require card I/O.
+    App.on_catalog_changed(not user_initiated and (not okp or Catalog.same_ports(previous_ports,Catalog.ports)))
   end, true)
-  end
-  attempt(1)
 end
 
---- Reconnect starts a new bounded retry session, even after an old success.
+--- nova tentativa do catalogo online depois de uma falha na abertura:
+--- a cada 20 s, so com a rede conectada, ate 3 vezes (silenciosa)
 function App.catalog_retry_update(dt)
-  if App.booting then return end
-  if CatRetry.tick(cat_retry,dt,Prefs.get("cat_auto")~="0",Catalog.remote_state) then
-    App.refresh_catalog(false)
-  end
+  local r = App.cat_retry
+  if not r then return end
+  if Catalog.source == "online" or Prefs.get("cat_auto") == "0" then App.cat_retry = nil; return end
+  if Catalog.remote_state == "loading" then return end
+  r.t = r.t + dt
+  if r.t < 20 then return end
+  r.t = 0
+  local st = require("core.net").current()
+  if not (st and st.connected) then return end
+  if r.tries >= 3 then App.cat_retry = nil; return end
+  r.tries = r.tries + 1
+  U.log("catalogo: nova tentativa online (" .. r.tries .. "/3)")
+  App.refresh_catalog(false)
 end
 
-function App.on_catalog_changed()
+function App.on_catalog_changed(keep_inventory)
+  local locations=require("core.location_labels")
+  if not keep_inventory then
+    locations.invalidate()
+    if locations.requested then locations.request(Catalog.ports) end
+  end
   for _, s in ipairs(App.stack) do
     if s.on_catalog then s:on_catalog() end
   end
@@ -263,28 +299,81 @@ function App.update_free_space()
   App.free, App.total = U.free_space(C.PORTS_DIR)
 end
 
-function App.status(p) return Manifest.status(p) end
+function App.status(p)
+  if p and p.scoped_instance then return p.instance_status or "none" end
+  return Manifest.status(p)
+end
 
 ---------------------------------------------------------------------------
 -- Instalacao
 ---------------------------------------------------------------------------
 -- downloads so comecam quando nada mais estiver usando o cartao
-local function saves_busy()
-  local sb=package.loaded["core.savebackup"]
-  return sb and sb.busy and sb.busy()
+local function es_theme_busy()
+  local es=package.loaded["core.esthemes"]
+  return es and es.job and not es.job.finished
 end
 local function can_start_download()
-  if App.booting then return false end -- recuperacao/limpeza ainda nao terminou
-  if saves_busy() then return false end
-  local ES=package.loaded["core.esthemes"]
-  local TS=package.loaded["core.theme_store"]
-  return not App.dialog and not require("core.resolution").pending and not UpdMgr.busy() and not UpdMgr.restart_needed and not Runtimes.busy() and not Uninstall.busy() and not Update.busy() and not PM.busy()
-    and not (ES and ES.job and not ES.job.finished) and not (TS and TS.job and not TS.job.finished)
+  return not Runtimes.busy() and not Uninstall.busy() and not Update.busy() and not PM.busy()
 end
 
 --- Pedido de download/instalacao: passa pela Central de Downloads (fila).
 --- Se nada estiver em andamento, comeca na hora (com a janela de progresso).
-local function queue_port_download(p, opts)
+-- All catalog detail installations pass through this chooser, including
+-- updates. Other local/extraction tools retain their original destination.
+function App.choose_install_destination(p,legacy,selected)
+  local DC=require("core.destination_choice")
+  local ok,choices,unverified=pcall(DC.inspect,p)
+  if not ok or #choices==0 then
+    App.show_dialog({title=L("Destino indisponível"),kind="warn",
+      body=L("Nenhum destino de instalação verificado para este port. Confira os cartões e o SHA-256 do catálogo.")})
+    return
+  end
+  local function choose(c)
+    local ok,opts=pcall(DC.resolve_choice,c)
+    if not ok or not opts then App.toast(L("Restaure o cartão e destino originais."),"warn");return end
+    if selected then selected(opts);return end
+    if c.legacy and #choices==1 and not unverified and legacy then legacy(opts);return end
+    if p.size and c.free and c.free<p.size+C.SPACE_MARGIN then
+      App.show_dialog({title=L("Espaço insuficiente"),kind="error",body=c.label.." • "..U.format_bytes(c.free)})
+      return
+    end
+    App.install(p,opts)
+  end
+  if #choices==1 and not unverified and (DC.eligible(p) or choices[1].legacy) then
+    choose(choices[1]);return
+  end
+  local buttons={}
+  for _,c in ipairs(choices) do
+    local choice=c
+    buttons[#buttons+1]={label=choice.label,
+      sub=choice.data.." • "..(choice.free and U.format_bytes(choice.free) or L("Espaço não informado")),
+      fn=function()choose(choice)end}
+  end
+  buttons[#buttons+1]={label=L("CANCELAR")}
+  App.show_dialog({title=L("Onde instalar?"),kind="info",list=true,sel=1,
+    body=L("Escolha o cartão de destino.")..(unverified and ("\n"..L("Volumes não verificados foram omitidos.")) or "")
+      ..(not DC.eligible(p) and ("\n"..L("Destino alternativo exige SHA-256 válido.")) or ""),
+    buttons=buttons})
+end
+
+function App.install_local_port(p,opts,chosen)
+  opts=opts or {}
+  local snapshot=require("core.local_archive").snapshot(opts.local_file)
+  if not snapshot then App.toast(L("Arquivo local alterado, indireto ou ausente."),"warn");return end
+  p.local_archive=true
+  local function enqueue(choice)
+    local o={}
+    for k,v in pairs(choice) do o[k]=v end
+    for k,v in pairs(opts) do o[k]=v end
+    o.local_snapshot=snapshot
+    if o.target_ref then o.delete_source=false end
+    App.install(p,o)
+  end
+  if chosen then enqueue(chosen) else App.choose_install_destination(p,nil,enqueue) end
+end
+
+function App.install(p, opts)
+  if p and p.scoped_instance then App.toast(L("Instalação por cartão ainda indisponível."),"warn");return end
   local ok, msg = Downloads.enqueue(p, opts)
   if not ok then App.toast(msg, "warn"); return end
   local idle = not Installer.busy() and can_start_download()
@@ -299,142 +388,151 @@ local function queue_port_download(p, opts)
   end
 end
 
---- Antes de baixar, verifica SD1 e SD2 SEPARADAMENTE e pede o cartao.
---- Um port ja detectado no cartao selecionado exige autorizacao explicita
---- ANTES do download. Conflitos reais do arquivo tambem serao confirmados
---- depois da extracao, sem qualquer excecao por preaprovacao.
-function App.install(p, opts)
-  opts = opts or {}
-  -- O gerenciador de arquivos fornece seu proprio caminho de destino.
-  if opts.local_file or opts.dest_dir then return queue_port_download(p, opts) end
-  if Downloads.pending(p.id) then
-    App.toast(p.name .. L(" já está na Central de Downloads."), "warn")
-    return
+-- The download submenu keeps the quick local installed markers.
+local function load_runtime_inventory(scr)
+  local rows=Runtimes.inventory()
+  local tags={installed={L("Instalada"),T.c.green},missing={L("Faltando"),T.c.yellow},
+    invalid={L("Arquivo inválido"),T.c.red},unknown={L("Não verificada"),T.c.dim}}
+  for _,row in ipairs(rows) do
+    row.tag,row.tagc=tags[row.state][1],tags[row.state][2]
   end
-  local sd1, sd2 = PortStorage.get("sd1"), PortStorage.get("sd2")
-  local cards = { sd1, sd2 }
-  local function check(d)
-    if not d.available then return nil end
-    local found, ver, source = Manifest.on_card(p, d.path)
-    return { found = found, version = ver, source = source }
-  end
-  local function brief(d, st)
-    if not d.available then return d.label .. ": " .. (d.reason or L("indisponível")) end
-    local state = (st and st.found) and L("JÁ INSTALADO") or L("não identificado")
-    return d.label .. ": " .. state .. " • " .. U.format_bytes(d.free) .. L(" livres")
-  end
-  local state = { check(sd1), check(sd2) }
-  local body = L("Selecione onde instalar o port:") .. "\n\n"
-    .. brief(sd1, state[1]) .. " (" .. sd1.path .. ")\n" .. brief(sd2, state[2]) .. " (" .. sd2.path .. ")"
-    .. "\n\n" .. L("Instalar em outro cartão não apaga o port anterior.")
-  local buttons = {}
-  local function choose(d)
-    local valid, info = PortStorage.validate(d.path)
-    if not valid then
-      App.show_dialog({ title = L("Cartão indisponível"), kind = "warn", body = info })
-      return
-    end
-    if p.size and info.free and info.free < p.size + C.SPACE_MARGIN then
-      App.show_dialog({ title = L("Espaço insuficiente"), kind = "error",
-        body = d.label .. ": " .. U.format_bytes(info.free) .. L(" livres.\nNecessário pelo menos: ")
-          .. U.format_bytes(p.size + C.SPACE_MARGIN) .. L(" (mais espaço para extrair).") })
-      return
-    end
-    -- Reexamina agora: a escolha pode ter demorado e a instalacao mudado.
-    local found, version = Manifest.on_card(p, d.path)
-    local selected = {}
-    for k, v in pairs(opts) do selected[k] = v end
-    selected.dest_dir = d.path
-    -- Nunca autorizar automaticamente uma futura sobrescrita.
-    selected.preapproved = nil
-    if found and #found > 0 then
-      local lines = {}
-      for i, n in ipairs(found) do
-        if i > 3 then
-          lines[#lines + 1] = string.format(L("… e mais %d item(ns)"), #found - 3)
-          break
-        end
-        lines[#lines + 1] = "• " .. n
-      end
-      local vtxt = (version and version ~= "") and (" (v" .. version .. ")") or ""
-      App.show_dialog({
-        title = L("Port já instalado no ") .. d.label,
-        kind = "warn",
-        body = p.name .. vtxt .. L(" já foi encontrado no ") .. d.label .. ".\n"
-          .. table.concat(lines, "\n")
-          .. L("\n\nDeseja baixar para reinstalar neste cartão? ")
-          .. L("Antes de substituir arquivos, uma segunda confirmação será exigida."),
-        buttons = {
-          { label = L("BAIXAR"), danger = true, fn = function() queue_port_download(p, selected) end },
-          { label = L("CANCELAR") },
-        },
-        sel = 2,
-      })
-    else
-      queue_port_download(p, selected)
-    end
-  end
-  for _, d in ipairs(cards) do
-    if d.available then
-      buttons[#buttons + 1] = { label = d.label .. " - " .. U.format_bytes(d.free) .. L(" livres"),
-        sub = (d == sd1 and state[1] or state[2]).found and L("PORT JÁ INSTALADO") or L("Sem instalação identificada"),
-        fn = function() choose(d) end }
-    end
-  end
-  buttons[#buttons + 1] = { label = L("CANCELAR") }
-  App.show_dialog({ title = L("Escolher cartão de instalação"), kind = "info",
-    body = body, list = true, buttons = buttons, sel = 1 })
+  scr.items=rows
+  scr.sel=math.max(1,math.min(scr.sel or 1,#rows))
+  scr.scroll=math.min(scr.scroll or 0,math.max(0,#rows-1))
+  if scr.sel<=scr.scroll then scr.scroll=scr.sel-1 end
 end
 
-function App.update_runtimes()
-  local ok, err = Runtimes.start()
+-- Official index + size/MD5; the result offers direct package and individual downloads.
+function App.verify_runtimes(env, state)
+  if PM.quick_status().state=="missing" then
+    App.show_dialog({title=L("Verificar runtimes"),kind="info",body=L("Instale o PortMaster antes de verificar os runtimes.")})
+    return
+  end
+  env=env or PM.env()
+  state=state or PM.runtimes_state()
+  local label=state=="ok" and L("Íntegros") or state=="incomplete" and L("Incompletos") or L("Verificação necessária")
+  App.show_dialog({title=L("Verificar runtimes"),kind="info",
+    body=L("Estado: ")..label.."   •   "..string.format(L("%d runtime(s) em libs/"),env.libs or 0).."\n\n"
+      ..L("Os runtimes são dos ports (libs/*.squashfs), separados dos arquivos do PortMaster. A verificação usa o atualizador de runtimes da Store: ele confere cada arquivo (md5), mostra o que falta e só baixa depois de você confirmar. Nenhum runtime é removido."),
+    buttons={{label=L("VERIFICAR AGORA"),fn=function() App.update_runtimes("verify") end},{label=L("VOLTAR")}}})
+end
+
+function App.show_runtime_report(report)
+  local pending=report.pending or {}
+  local items={}
+  if #pending>0 then
+    local catalog=require("core.runtime_catalog").items()
+    items={catalog[1],catalog[2]}
+    items[1].sub=string.format(L("Faltando: %d • Precisam atualizar: %d"),report.new or 0,report.update or 0)
+    for _,entry in ipairs(pending) do
+      items[#items+1]={text=entry.name,mode="individual",name=entry.name,
+        tag=entry.kind=="new" and L("Faltando") or L("Precisa atualizar"),
+        tagc=entry.kind=="new" and T.c.yellow or T.c.accent2}
+    end
+  else
+    items[1]={text=L("Nenhum runtime faltando."),sub=L("Todos os runtimes do índice estão atualizados.")}
+  end
+  local keys={}
+  if #pending>0 then
+    keys[1]={key="a",label=L("Baixar runtimes"),fn=function(_,item)
+      if item and item.mode then App.update_runtimes(item.mode,item.name) end
+    end}
+  end
+  keys[#keys+1]={key="y",label=L("Verificar de novo"),fn=function() App.update_runtimes("verify") end}
+  local params={title=L("Verificar runtimes"),sub=string.format("MD5: %d/%d",report.ok or 0,report.total or 0),
+    runtime_report=true,items=items,keys=keys}
+  local current=App.current()
+  if current and current.name=="infolist" and current.p.runtime_report then
+    local oldsel=current.sel or 1
+    local old=current.items and current.items[oldsel]
+    current:enter(params)
+    current.sel=math.min(oldsel,#items)
+    if old and old.name then
+      for i,item in ipairs(items) do if item.name==old.name then current.sel=i;break end end
+    end
+    current.scroll=math.max(0,current.sel-current:visible())
+  else
+    App.push("infolist",params)
+  end
+end
+
+function App.update_runtimes(mode,name)
+  if es_theme_busy() or Installer.busy() or Runtimes.busy() or PM.busy() or Uninstall.busy() or Update.busy() then App.toast(L("Aguarde a operação atual terminar."), "warn"); return end
+  if not mode then
+    local catalog=require("core.runtime_catalog").items()
+    local items={catalog[1],catalog[2],{text=L("Lista de runtimes"),sub="51 • ARM64",mode="list"}}
+    App.push("infolist",{title=L("Baixar runtimes"),items=items,
+      keys={{key="a",label=L("Selecionar"),fn=function(_,item)
+        if item then App.update_runtimes(item.mode,item.name) end
+      end}}})
+    return
+  elseif mode=="list" then
+    App.push("infolist",{title=L("Lista de runtimes"),runtime_list=true,reload_on_resume=true,
+      load=load_runtime_inventory,
+      keys={{key="a",label=L("Selecionar"),fn=function(_,item)
+        if item then App.update_runtimes("individual",item.name) end
+      end},{key="y",label=L("Verificar de novo"),fn=function(scr) scr.p.load(scr) end}}})
+    return
+  end
+  local ok, err = Runtimes.start(mode,name)
   if not ok then App.show_dialog({ title = L("Runtimes"), body = err, kind = "error" }) end
 end
 
 --- Meus Ports > X: mostra exatamente o que sera apagado e pede confirmacao
-local function prepare_uninstall(p, dir)
-  local plan, why, info = Uninstall.plan(p, dir)
+function App.ask_scoped_uninstall(p)
+  if es_theme_busy() or Installer.busy() or Runtimes.busy() or Uninstall.busy() or PM.busy() or Update.busy() then
+    App.toast(L("Aguarde a operação atual terminar."),"warn");return
+  end
+  local ok,plan,why=pcall(function() return require("core.delete_target").plan(p) end)
+  if not ok or not plan then
+    App.show_dialog({title=L("Desinstalação não realizada"),kind="error",body=ok and (why or "") or L("Não foi possível verificar o destino.")})
+    return
+  end
+  local lines={}
+  for _,it in ipairs(plan.items) do
+    local root=it.root=="scripts" and plan.target.scripts or plan.target.data
+    lines[#lines+1]=root.."/"..it.name
+  end
+  App.show_dialog({title=L("DESINSTALAR PORT"),kind="error",sel=2,
+    body=p.name.." • "..(p.target_label or L("Volume")).."\n\n"..table.concat(lines,"\n")
+      .."\n\n"..L("Somente os itens acima serão removidos. Os saves dentro da pasta do jogo também serão apagados. Faça backup antes de continuar. As imagens compartilhadas serão preservadas."),
+    buttons={{label=L("CONFIRMAR"),danger=true,fn=function()
+      if es_theme_busy() or Installer.busy() or Runtimes.busy() or Uninstall.busy() or PM.busy() or Update.busy() then
+        App.toast(L("Aguarde a operação atual terminar."),"warn");return
+      end
+      if not Uninstall.start_scoped(p,plan) then App.toast(L("Não foi possível iniciar a desinstalação."),"warn") end
+    end},{label=L("CANCELAR")}}})
+end
+
+function App.ask_uninstall(p)
+  if p and p.scoped_instance then return App.ask_scoped_uninstall(p) end
+  if es_theme_busy() or Installer.busy() or Runtimes.busy() or Uninstall.busy() or PM.busy() then
+    App.toast(L("Aguarde a operação atual terminar."), "warn"); return
+  end
+  local verified,blocked=pcall(function()
+    return require("core.destination_choice").block_legacy_action(p,Manifest.found(p))
+  end)
+  if not verified or blocked then App.toast(L("Abra Meus Ports e escolha o cartão correto."),"warn");return end
+  local plan, why, info = Uninstall.plan(p)
   if not plan then
     if info and info.nothing then
+      -- .sh e pasta nao existem mais: so limpa o registro, se o usuario quiser
       App.show_dialog({ title = L("Desinstalar port"), kind = "warn",
-        body = why .. "\n\n" .. L("Nenhum arquivo sera removido."),
-        buttons = { { label = L("OK") } } })
+        body = why .. "\n\n" .. L("Deseja tirar este jogo da lista de Meus Ports? Nenhum arquivo será apagado."),
+        buttons = {
+          { label = L("LIMPAR REGISTRO"), fn = function()
+            Uninstall.clear_record(p)
+            App.on_catalog_changed()
+            App.toast(L("Registro removido da lista. Nenhum arquivo foi apagado."), "ok")
+          end },
+          { label = L("CANCELAR") },
+        }, sel = 2 })
     else
-      App.show_dialog({ title = L("Desinstalacao nao realizada"), kind = "error", body = why })
+      App.show_dialog({ title = L("Desinstalação não realizada"), kind = "error", body = why })
     end
     return
   end
   App.confirm_uninstall(plan)
-end
-
-function App.ask_uninstall(p)
-  if saves_busy() or Downloads.active() or Installer.busy() or Runtimes.busy() or Uninstall.busy() or PM.busy() then
-    App.toast(L("Aguarde a operacao atual terminar."), "warn"); return
-  end
-  -- Escolhe de qual cartao remover, sem confundir copias do mesmo port.
-  Manifest.refresh_locations()
-  local cards = Manifest.location_cards(p)
-  if p.mine_card then
-    if cards[p.mine_card] then prepare_uninstall(p,p.mine_dir)
-    else App.toast(L("Port não encontrado no cartão selecionado."),"warn") end
-    return
-  end
-  if cards.sd1 and cards.sd2 then
-    App.show_dialog({ title = L("Escolher cartao para desinstalar"), kind = "warn",
-      body = p.name .. "\n\n" .. L("Encontrado no SD1 e no SD2. Selecione somente o cartao do qual deseja remover o .sh e a pasta correspondente."),
-      buttons = {
-        { label = "SD1", danger = true, fn = function() prepare_uninstall(p, PortStorage.path("sd1")) end },
-        { label = "SD2", danger = true, fn = function() prepare_uninstall(p, "/roms2/ports") end },
-        { label = L("CANCELAR") },
-      }, sel = 3 })
-  elseif cards.sd1 then
-    prepare_uninstall(p, PortStorage.path("sd1"))
-  elseif cards.sd2 then
-    prepare_uninstall(p, "/roms2/ports")
-  else
-    -- Fallback para um registro antigo cuja localizacao ainda seja legivel.
-    prepare_uninstall(p, Manifest.installed_dir(p))
-  end
 end
 
 --- janela de confirmacao (tambem usada depois de escolher a pasta a mao)
@@ -452,12 +550,7 @@ function App.confirm_uninstall(plan)
     else kind = L("Arquivo do jogo: ") end
     lines[#lines + 1] = "• " .. kind .. "\"" .. n .. (plan.is_dir(n) and "/" or "") .. "\"" .. sz
   end
-  local sd2_real = U.trim(U.capture("readlink -f /roms2/ports 2>/dev/null") or "")
-  local sd1_real = U.trim(U.capture("readlink -f " .. U.shq(PortStorage.path("sd1")) .. " 2>/dev/null") or "")
-  local card = plan.base == sd2_real and sd2_real ~= sd1_real and "SD2"
-    or (plan.base == sd1_real and "SD1" or L("cartão não identificado"))
-  local body = (p.mine_source and (p.mine_source.."\n\n") or "") .. L("Você está prestes a remover:") .. "\n" .. table.concat(lines, "\n")
-    .. "\n\n" .. L("Cartão selecionado: ") .. card .. " (" .. tostring(plan.base) .. ")"
+  local body = L("Você está prestes a remover:") .. "\n" .. table.concat(lines, "\n")
   if plan.manual_dir then
     body = body .. "\n" .. L("Pasta escolhida: ") .. plan.base .. "/" .. plan.manual_dir
   elseif plan.missing_dir then
@@ -470,19 +563,15 @@ function App.confirm_uninstall(plan)
   local SB = require("core.savebackup")
   local dirs = {}
   for _, n in ipairs(plan.targets) do if plan.is_dir(n) then dirs[#dirs + 1] = n end end
-  local okf, save_items, save_bytes, complete = pcall(SB.find, p, dirs, plan.base)
-  if not okf or not complete then
-    App.show_dialog({title=L("Desinstalacao nao realizada"),kind="warn",
-      body=L("Backup dos saves falhou").."\n\n"..L("Nada foi apagado.")})
-    return
-  end
+  local okf, save_items, save_bytes = pcall(SB.find, p, dirs)
+  if not okf then save_items, save_bytes = {}, 0 end
   if #save_items > 0 then
     body = body .. "\n" .. string.format(L("Saves encontrados: %d item(ns), %s."), #save_items, U.format_bytes(save_bytes))
   end
   body = body .. "\n\n" .. L("Essa operação removerá os arquivos selecionados do cartão SD (saves dentro da pasta do jogo também). Não pode ser desfeita.")
     .. "\n\n" .. L("Deseja continuar?")
   local buttons = {
-    { label = L("CONFIRMAR"), danger = true, fn = function() if not Uninstall.start(plan) then App.toast(L("Arquivos alterados. Confira novamente antes de remover."),"warn") end end },
+    { label = L("CONFIRMAR"), danger = true, fn = function() Uninstall.start(plan) end },
     { label = L("CANCELAR") },
   }
   if #save_items > 0 then
@@ -491,20 +580,18 @@ function App.confirm_uninstall(plan)
       SB.backup(p, function(ok, res)
         if ok then
           App.toast(L("Backup dos saves feito. Removendo o port…"), "ok")
-          if not Uninstall.start(plan) then App.toast(L("Arquivos alterados. Confira novamente antes de remover."),"warn") end
+          Uninstall.start(plan)
         else
           App.show_dialog({ title = L("Backup dos saves falhou"), kind = "error",
             body = tostring(res) .. "\n\n" .. L("Nada foi apagado."), })
         end
-      end, save_items, plan.base,dirs)
+      end, save_items)
     end })
   end
   if plan.missing_dir then
     table.insert(buttons, 2, { label = L("Y: LOCALIZAR PASTA"), key = "y", fn = function() App.pick_port_folder(plan) end })
   end
-  local cancel_index = 2
-  for i, b in ipairs(buttons) do if b.label == L("CANCELAR") then cancel_index = i end end
-  App.show_dialog({ title = L("DESINSTALAR PORT"), kind = "error", body = body, buttons = buttons, sel = cancel_index,
+  App.show_dialog({ title = L("DESINSTALAR PORT"), kind = "error", body = body, buttons = buttons, sel = 1,
     cancel = function() App.toast(L("Desinstalação cancelada. Nada foi apagado."), "info") end })
 end
 
@@ -546,13 +633,12 @@ function App.request_es_restart()
   -- o launcher verifica este arquivo depois que o app fecha
   os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
   U.write_file(C.APP_DIR .. "/conf/.restart_es", "1")
-  App.quit()
+  App.quit("es")
 end
 
 --- desligar/reiniciar o console: o app fecha normalmente (com as mesmas
 --- verificacoes de "Sair") e o launcher executa o pedido depois.
 function App.power_request(kind)
-  if UpdMgr.busy() or UpdMgr.restart_needed then return end
   if kind ~= "poweroff" and kind ~= "reboot" then return end
   App.power_pending = kind
   App.quit()
@@ -561,10 +647,13 @@ end
 function App.quit(force)
   local pending = App.power_pending
   App.power_pending = nil
-  if UpdMgr.restart_needed then pending = nil end
+  if Installer.busy() then
+    App.toast(L("Pause ou cancele o download e aguarde o encerramento antes de sair."),"warn")
+    return
+  end
   -- operacao do PortMaster: nao sai no meio (gravacao com backup) nem a interrompe sem aviso
-  if saves_busy() or PM.busy() or Runtimes.busy() or (Downloads.active() and Downloads.active().ext) then
-    App.toast(L("Aguarde a operação atual terminar."), "warn")
+  if PM.busy() then
+    App.toast(L("Aguarde a operação do PortMaster terminar (ou cancele-a em Gerenciar PortMaster)."), "warn")
     return
   end
   -- atualizacao do sistema em andamento: nao deixa sair no meio da troca de arquivos
@@ -578,14 +667,14 @@ function App.quit(force)
     return
   end
   -- downloads/instalacoes ativos ou na fila: o app nao consegue continuar depois de fechado
-  if not force and (Installer.busy() or Downloads.waiting_count() > 0) then
+  if (not force or force == "es") and (Installer.busy() or Downloads.waiting_count() > 0) then
     local a = Downloads.active()
     local w = Downloads.waiting_count()
     App.show_dialog({
       title = L("Downloads em andamento"), kind = "warn",
       body = (a and (a.name .. L(" ainda está em andamento.")) or L("Há operações em andamento."))
         .. (w > 0 and ("\n" .. w .. L(" item(ns) aguardando na fila.")) or "")
-        .. L("\n\nOs downloads só continuam com o R36SPORTSBR STORE aberto. Se sair agora, a operação atual é interrompida (os arquivos temporários são apagados e nada fica pela metade) e a fila é descartada."),
+        .. L("\n\nOs downloads do catálogo ficarão pausados. Retome pela Central de Downloads. Aguarde a extração ou instalação terminar antes de sair."),
       buttons = { { label = L("SAIR MESMO ASSIM"), fn = function() App.power_pending = pending; App.quit("downloads") end }, { label = L("VOLTAR") } },
       sel = 2,
     })
@@ -604,6 +693,21 @@ function App.quit(force)
     })
     return
   end
+  -- ports instalados/removidos nesta sessao: oferece atualizar a lista do
+  -- EmulationStation ao sair (nao ao iniciar um jogo nem ao desligar)
+  if App.ports_changed and not pending and force ~= true and force ~= "es" and not C.OS_MODE then
+    App.show_dialog({
+      title = L("Atualizar a lista de jogos?"), kind = "info", list = true,
+      body = L("Você instalou ou removeu ports nesta sessão. Para eles aparecerem (ou sumirem) na lista de Ports do EmulationStation, a lista precisa ser atualizada."),
+      buttons = {
+        { label = L("ATUALIZAR E SAIR"), sub = L("Fecha o hub e reinicia o EmulationStation"), fn = function() App.request_es_restart() end },
+        { label = L("SÓ SAIR"), sub = L("A lista atualiza na próxima vez que o EmulationStation abrir"),
+          fn = function() App.ports_changed = false; App.quit(force) end },
+        { label = L("VOLTAR") },
+      },
+    })
+    return
+  end
   if pending then
     os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
     if not U.write_file(C.APP_DIR .. "/conf/.power", pending .. "\n") then
@@ -616,11 +720,12 @@ function App.quit(force)
 end
 
 --- Abre a Central de Downloads (START ou menu principal). Uma so tela.
+local ShortcutGuard=require("core.shortcut_guard")
 function App.open_downloads(from_start)
   local cur = App.current()
-  if not cur or cur.name == "disclaimer" or cur.name == "splash" or (cur.name == "language" and cur.first) then return end      -- abertura/idioma/aviso vem primeiro
+  if ShortcutGuard.protected_screen(cur) then return end -- keep confirmations and first-use flow visible
   -- janelas que pedem uma resposta (dialogos, confirmacoes, exclusao, runtimes)
-  if App.dialog or Uninstall.job or (Runtimes.job and (Runtimes.job.confirm or Runtimes.job.ask_cancel)) then
+  if App.dialog or Uninstall.job or Runtimes.job then
     if from_start then App.toast(L("Responda a mensagem na tela antes de abrir os downloads."), "info") end
     return
   end
@@ -631,8 +736,6 @@ function App.open_downloads(from_start)
     j.background = true
     Downloads.background = true
   end
-  if Runtimes.job then Runtimes.job.background=true end
-  Downloads.background=true
   if cur.name == "downloads" then return end                  -- ja aberta: nao duplica
   -- se a central ja estiver na pilha (embaixo), volta ate ela em vez de abrir outra
   for i = #App.stack - 1, 1, -1 do
@@ -664,7 +767,7 @@ end
 --- Print da tela (botao FN): salva PNG em <cartao>/print (ex.: /roms/print)
 local function take_screenshot()
   local base = C.PORTS_DIR:match("^(.*)/[^/]+$") or C.PORTS_DIR
-  local dir = (os.getenv("R36SBR_PRINT_DIR") or (base .. "/print"))
+  local dir = (os.getenv("PORTSSTORE_OFFICIAL_PRINT_DIR") or (base .. "/print"))
   App.capturing = true   -- o aviso rapido nao entra no print
   love.graphics.captureScreenshot(function(img)
     App.capturing = false
@@ -689,16 +792,16 @@ local function take_screenshot()
   end)
 end
 
+function App.request_capture()
+  App.captureAt=App.t+5
+  App.toast(L("Captura em 5 s • volte à tela desejada"),"info")
+end
+
 local function on_action(act)
-  -- After a successful replacement, block shortcuts to unloaded screens.
-  if UpdMgr.restart_needed and (act=="start" or act=="exit_hold" or act=="shot") then
-    if not App.dialog then UpdMgr.restart_app() end
-    return
-  end
-  if act=="exit_hold" then
-    local cur=App.current()
-    if cur and cur.owns_exit_combo then return end -- padtest controla sua propria saida
-    if not App.quitting then App.quit() end
+  local test=App.current()
+  if test and test.name=="analog" then return end
+  if testing(test) and (act=="start" or act=="select") then
+    if test.name=="padtest" then test:action(act) end
     return
   end
   -- FN: print da tela em qualquer situacao (nao interfere em nada)
@@ -710,6 +813,14 @@ local function on_action(act)
     return
   end
   Sfx.on_action(act)
+  App.last_input = App.t   -- o assistente cochila quando o console fica parado
+  -- Sky Warriors: brilho de "carregar poder" ao apertar A numa lista de barras
+  if not App.dialog then require("ui.skyfx").on_action(act) end
+  -- L2: chama o assistente de qualquer tela (fecha se ja estiver nele)
+  if act == "l2" and ShortcutGuard.assistant(App.current(),App.dialog,Installer.job,Runtimes.job,Uninstall.job) then
+    App.push("assistant")
+    return
+  end
   -- START: abre a Central de Downloads em Segundo Plano (unica funcao).
   -- Nao cancela, nao reinicia e nao interrompe nada; nunca duplica a central.
   if act == "start" then
@@ -731,7 +842,7 @@ local function on_action(act)
     Overlay.install_action(App, act)
     return
   end
-  if Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel) then
+  if Runtimes.job then
     Overlay.runtimes_action(App, act)
     return
   end
@@ -743,61 +854,35 @@ end
 ---------------------------------------------------------------------------
 -- LOVE
 ---------------------------------------------------------------------------
-function App.configure_display(width, height)
-  local changed = Display.detect(lg, love.window, width, height)
-  if Display.needs_canvas() then
-    if not App.canvas then
-      local ok, canvas = pcall(lg.newCanvas, T.W, T.H)
-      if ok and canvas then
-        App.canvas = canvas
-        App.canvas:setFilter("linear", "linear")
-      else
-        U.log("video: canvas indisponivel; usando escala direta 640x480", tostring(canvas))
-      end
-    end
-  elseif App.canvas then
-    if App.canvas.release then pcall(App.canvas.release, App.canvas) end
-    App.canvas = nil
-  end
-  if changed then
-    U.log("video: painel fisico", Display.label(), "origem", Display.physical_source,
-      "driver",Display.driver or "?", "fullscreen",tostring(Display.fullscreen),"rotation",tostring(Display.turn),"panel",Display.native_w.."x"..Display.native_h,
-      "SDL", Display.width .. "x" .. Display.height, "via", Display.source,
-      "escala SDL", string.format("%.3fx%.3f",Display.scale_x,Display.scale_y),
-      "viewport", string.format("%.1f,%.1f",Display.x,Display.y),
-      "layout", Display.logical_w .. "x" .. Display.logical_h, Display.layout)
-  end
-end
-
-function love.resize(w, h)
-  -- Troca de modo de tela/monitor sem reiniciar a loja.
-  if w and h and w > 0 and h > 0 then App.configure_display(w, h) end
-end
-
 function love.load(args)
-  App.boot_started = love.timer.getTime()
   love.mouse.setVisible(false)
   lg.setDefaultFilter("linear", "linear")
   T.load()
-  local theme_warn = require("core.themes").init()   -- aplica a paleta e constroi o fundo
-  if not G.bg then G.build_background() end          -- fallback se o manifesto padrao falhar
-  App.screens = require("core.screen_registry").new(SCREEN_NAMES)
-  App.booting = true
+  G.build_background()
+  local theme_warn = require("core.themes").init()   -- ultimo tema escolhido (ou o padrao)
+  for _, n in ipairs(SCREEN_NAMES) do App.screens[n] = require("ui.screens." .. n) end
   Input.handler = on_action
 
-  -- O SDL2/KMSDRM escolhe o modo fisico; a STORE detecta o tamanho real,
-  -- sem forcar 640x480 no dispositivo. O layout logico permanece 640x480.
-  if not os.getenv("R36SBR_WINDOWED") then
-    local full,mode=love.window.getFullscreen()
-    if not full or mode~="desktop" then love.window.setFullscreen(true,"desktop") end
+  -- resolucao da tela (reconhecida ou escolhida) e canvas logico 640x480
+  -- quando a tela tiver outro tamanho
+  local okd, derr = pcall(function() require("core.display").boot() end)
+  if not okd then
+    U.log("Resolução: falha na abertura:", tostring(derr))
+    local w, h = lg.getDimensions()
+    if w ~= T.W or h ~= T.H then
+      App.canvas = lg.newCanvas(T.W, T.H)
+      App.canvas:setFilter("linear", "linear")
+    end
   end
-  App.configure_display()
-  require("core.resolution").boot()
+
+  -- tempo do jogo que acabou de fechar: registra logo na abertura (antes da
+  -- tela de abertura), para nao depender do resto da inicializacao
+  pcall(function() App.play_session = require("core.playtime").finish(true) end)
 
   -- etapas reais da inicializacao (a tela de abertura mostra o andamento)
   local steps = {
     { L("Carregando configurações..."), function() Covers.init(); Music.init(); Sfx.load() end },
-    { L("Lendo ports instalados..."), function() Manifest.load(); Downloads.load(); DownloadStats.init(); Manifest.rescan() end },
+    { L("Lendo ports instalados..."), function() Manifest.load(); Downloads.load(); Manifest.rescan() end },
     { L("Preparando ferramentas..."), function()
       Ftp.load()
       require("core.net").start_watch(4)   -- estado do Wi-Fi (rodape do menu) sem travar a tela
@@ -806,36 +891,18 @@ function love.load(args)
       Recorder.on_notify = function(text, kind) App.toast(text, kind) end
       os.execute("mkdir -p " .. U.shq(C.TMP_DIR) .. " 2>/dev/null")
       -- restos de instalacoes interrompidas (ex.: console desligado no meio)
-      local ok_clean,n_clean=pcall(require("core.tmp_cleanup").run,C.APP_DIR,C.TMP_DIR)
-      if ok_clean and n_clean>0 then U.log("temporarios antigos removidos:",n_clean) end
-      pcall(Runtimes.recover)
+      -- Preserve pre-existing user transfer and recovery journals.
+      pcall(function() App.rt_boot_notice=Runtimes.recover() end) -- read only
       -- Gerenciador do PortMaster: conclui (e confere) uma operacao interrompida
-      pcall(PM.recover)
+      pcall(PM.recover) -- only detect pending journal; explicit confirmation before any write
       -- Verificador de compatibilidade: identifica o console uma vez (sem internet)
-      pcall(function()
-        local e=require("core.compat").detect()
-        U.log("hardware",e.os_name or "?",e.os_version or "?",e.model or "?",e.kernel or "?",e.arch or "?")
-        for _,card in ipairs({"sd1","sd2"}) do
-          local d=PortStorage.get_cached(card)
-          if d and d.readable then U.log("storage",card,d.method,d.path,d.scripts or d.path) end
-        end
-      end)
+      pcall(function() require("core.compat").detect() end)
       -- versao anterior do hub: remove o servico de LED que ela pode ter criado
-      pcall(function() require("core.r36ctl").cleanup_old_led_service() end)
-      -- capa/logo do hub na lista de Ports do EmulationStation (so a entrada do hub)
-      if os.getenv("R36SBR_AMBER_COVER_MANAGED")=="1" then
-        U.log("gamelist.xml: AmberELEC metadata owned by launcher")
-      else
-        local okg, what, gerr = pcall(require("core.esgamelist").ensure)
-        if okg and what then
-          App.boot_gamelist = what
-          U.log("gamelist.xml: entrada do hub", what)
-        elseif okg and gerr then U.log("gamelist.xml:", gerr)
-        elseif not okg then U.log("gamelist.xml: erro", tostring(what)) end
-      end
+      -- No service or firmware changes during startup.
+      -- The new entry is the launcher itself; shared gamelist.xml is preserved.
     end },
     { L("Carregando catálogo..."), function()
-      U.log("R36SPORTSBR STORE", C.VERSION, "| ports:", C.PORTS_DIR, "| app:", C.APP_DIR)
+      U.log("R36S PORTS STORE", C.VERSION, "| ports:", C.PORTS_DIR, "| app:", C.APP_DIR)
       U.log("dados:", love.filesystem.getSaveDirectory())
       Catalog.load_local()
       -- Configuracoes > Catalogo > Atualizar ao abrir o hub (ligado por padrao)
@@ -858,21 +925,21 @@ function love.load(args)
     if PM.boot_notice == "ok" then
       App.boot_toasts[#App.boot_toasts + 1] = { L("PortMaster: a operação interrompida foi desfeita e conferida (veja o histórico)."), "info" }
     elseif PM.boot_notice then
-      App.boot_toasts[#App.boot_toasts + 1] = { L("PortMaster: uma operação foi interrompida. Abra Gerenciar PortMaster > Verificar instalação."), "warn" }
+      App.boot_toasts[#App.boot_toasts + 1] = { L("PortMaster: uma operação foi interrompida. Abra Gerenciar PortMaster > Recuperar operação."), "warn" }
     end
+    if App.rt_boot_notice then App.boot_toasts[#App.boot_toasts+1]={L("Runtimes: uma operação foi interrompida. Abra Runtimes > Recuperar operação."),"warn"} end
+    if App.bios_boot_notice then App.boot_toasts[#App.boot_toasts + 1] = { App.bios_boot_notice, "warn" } end
     local cur = App.current()
     if cur and cur.name ~= "disclaimer" and cur.name ~= "language" then App.flush_boot_toasts() end
-    App.booting = false
-    print(string.format("[boot] ready elapsed_ms=%.1f lua_kb=%.0f", (love.timer.getTime()-App.boot_started)*1000, collectgarbage("count")))
   end })
 
-  if os.getenv("R36SBR_INSTALLTEST") then
+  if os.getenv("PORTSSTORE_OFFICIAL_INSTALLTEST") then
     App.itest = require("dev.installtest")
-    App.itest.start(os.getenv("R36SBR_INSTALLTEST"))
+    App.itest.start(os.getenv("PORTSSTORE_OFFICIAL_INSTALLTEST"))
   end
-  if os.getenv("R36SBR_AUTOTEST") then
+  if os.getenv("PORTSSTORE_OFFICIAL_AUTOTEST") then
     App.autotest = require("dev.autotest")
-    App.autotest.start(App, os.getenv("R36SBR_AUTOTEST"))
+    App.autotest.start(App, os.getenv("PORTSSTORE_OFFICIAL_AUTOTEST"))
   end
 end
 
@@ -889,14 +956,14 @@ function App.launch_tool(id, from)
   local path = App.tool_path(id)
   if not path or not U.exists(path) then
     App.show_dialog({ title = L("Ferramenta não encontrada"), kind = "error",
-      body = L("Os arquivos do teste não estão na pasta do app:\n") .. tostring(path) .. L("\n\nReinstale o R36SPORTSBR STORE para recuperá-los.") })
+      body = L("Os arquivos do teste não estão na pasta do app:\n") .. tostring(path) .. L("\n\nReinstale o R36S PORTS STORE para recuperá-los.") })
     return
   end
   local ESth = package.loaded["core.esthemes"]
-  if saves_busy() or Installer.busy() or Downloads.active() or Downloads.waiting_count() > 0 or Runtimes.job or Update.busy() or PM.busy()
+  if Installer.busy() or Downloads.waiting_count() > 0 or Runtimes.job or Update.busy() or PM.busy()
       or (ESth and ESth.job and not ESth.job.finished) then
     App.show_dialog({ title = L("Aguarde"), kind = "warn",
-      body = L("Termine ou cancele os downloads e instalações em andamento antes de abrir o teste. O R36SPORTSBR STORE fecha enquanto o teste estiver aberto.") })
+      body = L("Termine ou cancele os downloads e instalações em andamento antes de abrir o teste. O R36S PORTS STORE fecha enquanto o teste estiver aberto.") })
     return
   end
   local function go()
@@ -918,17 +985,13 @@ end
 
 --- script .sh do port instalado (na raiz da pasta de ports), ou nil
 function App.port_script(p)
-  if not p or p.builtin or App.status(p) == "none" then return nil end
-  local dir = Manifest.installed_dir(p)
-  local storage=PortStorage.from_path(dir)
-  if not storage or not storage.readable then return nil end
-  local scripts=storage.scripts or dir
-  local found=Manifest.on_card(p,dir)
-  if p.is_local then found=Manifest.found(p) end
-  for _, n in ipairs(found or {}) do
+  if not p or p.builtin or p.scoped_instance or App.status(p) == "none" then return nil end
+  for _, n in ipairs(Manifest.found(p) or {}) do
     n = tostring(n)
-    if not n:find("[/%c|]") and not n:find("%.%.") and n:lower():match("%.sh$") and not C.PROTECTED_NAMES[n:lower()] and U.exec_ok("test -f " .. U.shq(scripts .. "/" .. n) .. " -a ! -L " .. U.shq(scripts .. "/" .. n)) then
-      return n, dir
+    if not n:find("[/%c|]") and not n:find("%.%.") and n:lower():match("%.sh$")
+        and n:lower()~="r36s ports br store.sh" and n:lower()~="r36s ports store experimental.sh" and n:lower()~="portmaster.sh"
+        and U.exists(C.PORTS_DIR .. "/" .. n) then
+      return n
     end
   end
   return nil
@@ -937,10 +1000,10 @@ end
 --- ha algo que impede o hub de fechar para abrir um jogo? (mostra o aviso)
 local function blocked_for_game()
   local ESth = package.loaded["core.esthemes"]
-  if Installer.busy() or Downloads.active() or Downloads.waiting_count() > 0 or Runtimes.job or Update.busy() or PM.busy()
+  if Installer.busy() or Downloads.waiting_count() > 0 or Runtimes.job or Update.busy() or PM.busy()
       or (ESth and ESth.job and not ESth.job.finished) then
     App.show_dialog({ title = L("Aguarde"), kind = "warn",
-      body = L("Termine ou cancele os downloads e instalações em andamento antes de iniciar um jogo. O R36SPORTSBR STORE fecha enquanto o jogo estiver aberto.") })
+      body = L("Termine ou cancele os downloads e instalações em andamento antes de iniciar um jogo. O R36S PORTS STORE fecha enquanto o jogo estiver aberto.") })
     return true
   end
   return false
@@ -948,10 +1011,15 @@ end
 
 --- Biblioteca: abre um jogo de emulador com o comando do es_systems.cfg
 function App.launch_game(sys, game)
+  if not App.screens.library then return false end
   if blocked_for_game() then return end
   local function go()
     local ok, err = require("core.library").launch(sys, game)
     if not ok then App.toast(err, "error"); return end
+    -- conquista "Hora de jogar" (comemoracao na proxima abertura: o hub fecha agora)
+    pcall(function() require("core.achievements").unlock_later("library_play") end)
+    pcall(function() require("core.playtime").start("game:" .. tostring(game and game.file), game and game.name, "game") end)
+    pcall(function() require("core.assistant").event("play", game and game.name) end)   -- diario do assistente
     App.quit(true)
   end
   if Ftp.running() then
@@ -965,8 +1033,29 @@ end
 
 --- Iniciar um port pelo hub: o hub fecha, o launcher roda o script do port
 --- (com o ambiente original do sistema) e, ao sair do jogo, abre o hub de novo.
+function App.launch_scoped_port(p)
+  if blocked_for_game() or Uninstall.busy() then return end
+  local LT=require("core.launch_target")
+  local ok,req=pcall(LT.request,p)
+  if not ok or not req then App.toast(L("Restaure o cartão e destino originais."),"warn");return end
+  App.show_dialog({title=L("Iniciar o jogo?"),kind="info",
+    body=p.name.." • "..(p.target_label or L("Volume")).."\n"..p.instance_script.."\n\n"..L("Ao sair do jogo, a loja abre de novo."),
+    buttons={{label=L("INICIAR"),fn=function()
+      if blocked_for_game() or Uninstall.busy() then return end
+      if Ftp.running() then Ftp.stop_wait() end
+      local ok,written=pcall(LT.write,p,C.APP_DIR.."/conf")
+      if not ok or not written then App.toast(L("Restaure o cartão e destino originais."),"warn");return end
+      App.quit(true)
+    end},{label=L("CANCELAR")}},sel=2})
+end
+
 function App.launch_port(p)
-  local script, dir = App.port_script(p)
+  if p and p.scoped_instance then return App.launch_scoped_port(p) end
+  local verified,blocked=pcall(function()
+    return require("core.destination_choice").block_legacy_action(p,Manifest.found(p))
+  end)
+  if not verified or blocked then App.toast(L("Abra Meus Ports e escolha o cartão correto."),"warn");return end
+  local script = App.port_script(p)
   if not script then
     App.toast(L("Não encontrei o script deste port na pasta de ports. Reinstale-o ou abra pela lista de Ports."), "warn")
     return
@@ -974,18 +1063,11 @@ function App.launch_port(p)
   if blocked_for_game() then return end
   local function go()
     os.execute("mkdir -p " .. U.shq(C.APP_DIR .. "/conf") .. " 2>/dev/null")
-    local card = require("core.ports_paths").token(dir)
-    local storage=PortStorage.from_path(dir)
-    if storage and storage.mount_id and storage.readable then
-      card=table.concat({"mapped_"..storage.card,storage.real,storage.scripts,
-        storage.layout_mount or storage.mount,storage.mount_id},"|")
-    end
-    if not card or not storage or not storage.readable then App.toast(L("Cartão indisponível"),"warn");return end
-    if not U.write_file(C.APP_DIR .. "/conf/.run_port", script .. "|" .. tostring(p.id):gsub("[|%c]","") .. "|" .. card .. "\n") then
+    if not U.write_file(C.APP_DIR .. "/conf/.run_port", script .. "|" .. tostring(p.id) .. "\n") then
       App.toast(L("Não foi possível iniciar o jogo (pasta do app somente leitura?)."), "error")
       return
     end
-    U.log("iniciar port:", p.id, script)
+    U.log("iniciar port pelo launcher")
     -- ultimos ports abertos pelo hub (Guia Rapido do Neon Grid): mais recente primeiro
     local Prefs = require("core.prefs")
     local list = { tostring(p.id) }
@@ -993,10 +1075,10 @@ function App.launch_port(p)
       if id ~= tostring(p.id) and #list < 8 then list[#list + 1] = id end
     end
     Prefs.set("recent_ports", table.concat(list, ","))
+    pcall(function() require("core.playtime").start("port:" .. tostring(p.id), p.name, "port") end)
     App.quit(true)
   end
-  local body = string.format(L("O R36SPORTSBR STORE vai fechar e %s vai abrir.\nAo sair do jogo, o hub abre de novo.\n\nScript: %s"), p.name, script)
-    .. "\n" .. L("Cartão: ") .. dir
+  local body = string.format(L("O R36S PORTS STORE vai fechar e %s vai abrir.\nAo sair do jogo, o hub abre de novo.\n\nScript: %s"), p.name, script)
   if Ftp.running() then body = body .. L("\n\nO servidor FTP será parado.") end
   App.show_dialog({ title = L("Iniciar o jogo?"), kind = "info", body = body,
     buttons = { { label = L("INICIAR"), fn = function() if Ftp.running() then Ftp.stop_wait() end; go() end },
@@ -1005,20 +1087,30 @@ end
 
 --- volta para a tela de onde a ferramenta foi aberta (depois que o launcher reabre o app)
 local function return_from_tool()
-  local req = os.getenv("R36SBR_RETURN")
+  local req = os.getenv("PORTSSTORE_OFFICIAL_RETURN")
   if not req or req == "" or App.returned then return false end
   App.returned = true
-  local id, from = req:match("^([%w_]+)|?([%w_%-]*)")
+  local id, from = req:match("^([%w_]+)|?(.*)$")
   -- volta de um jogo iniciado pelo hub: abre a pagina do port
-  -- retorno de uma execução iniciada pela antiga Biblioteca: menu seguro.
+  -- volta de um jogo da biblioteca: abre a biblioteca no mesmo sistema
   if id == "game" then
     App.reset_to("menu")
+    -- Emulator library is not a route in this edition.
+    return true
+  end
+  if id == "target_port" then
+    App.reset_to("menu")
+    App.push("store",{mine=true})
+    local rc=tonumber(os.getenv("PORTSSTORE_OFFICIAL_PORT_RC"))
+    if rc and rc~=0 then App.toast(string.format(L("Port encerrado com código %d • confira o log"),rc),"warn") end
     return true
   end
   if id == "port" then
     App.reset_to("menu")
     local p = Catalog.by_id[from]
     if p then App.push("details", { port = p }) end
+    local rc=tonumber(os.getenv("PORTSSTORE_OFFICIAL_PORT_RC"))
+    if rc and rc~=0 then App.toast(string.format(L("Port encerrado com código %d • confira o log"),rc),"warn") end
     return true
   end
   if id ~= "analog_tester" then return false end
@@ -1035,26 +1127,68 @@ end
 
 function App.after_boot()
   if I18N.valid(Prefs.get("language")) and Prefs.get("disclaimer_ok") == "1" and return_from_tool() then return end
-  -- o idioma so e escolhido no primeiro acesso; o aviso aparece toda vez que o app abre
+  -- Idioma primeiro; o aviso permanece acessivel em Sobre, mas so bloqueia
+  -- a abertura enquanto a confirmacao nao estiver gravada nas preferencias.
   if not I18N.valid(Prefs.get("language")) then
     App.reset_to("language", { first = true })
+  elseif Prefs.get("disclaimer_ok") == "1" then
+    App.enter_store()
   else
     App.reset_to("disclaimer")
   end
 end
 
---- depois de escolher o idioma no primeiro acesso
+--- depois de escolher o idioma no primeiro acesso: nome do perfil, aniversario
+--- e so entao o aviso importante
 function App.after_language()
-  App.reset_to("disclaimer", { from_language = true })
+  local Ach = require("core.achievements")
+  local function to_disclaimer()
+    if Prefs.get("disclaimer_ok") == "1" then App.enter_store()
+    else App.reset_to("disclaimer", { from_language = true }) end
+  end
+  local function ask_birthday() App.push("birthday", { first = true, done = to_disclaimer }) end
+  local function ask_name() Ach.ask_name(true, ask_birthday) end
+  -- tela nao reconhecida: escolher a resolucao antes de seguir
+  local okd, D = pcall(require, "core.display")
+  local try_k = okd and D.console_res_to_test() or nil
+  if okd and D.needs_choice() then
+    App.push("resolution", { first = true, done = ask_name })
+  elseif try_k then
+    -- console reconhecido com tela diferente da atual: testa a tela do console
+    App.push("resolution", { first = true, auto_try = try_k, done = ask_name })
+  else
+    ask_name()
+  end
 end
 
---- o usuario confirmou a leitura do aviso
+--- O usuario confirmou a leitura do aviso. Reutiliza a preferencia existente.
 function App.disclaimer_accepted()
   Prefs.set("disclaimer_ok", "1")
+  App.enter_store()
+end
+
+--- Entrada normal: executa os mesmos efeitos de inicializacao com ou sem aviso.
+function App.enter_store()
   App.reset_to("menu")
   -- Configuracoes > Preferencias > Tela ao abrir
   pcall(function() require("ui.settings_extra").open_start_screen() end)
   App.flush_boot_toasts()
+  -- primeira abertura (ou nome ainda nao informado): pergunta o nome do usuario
+  local Ach = require("core.achievements")
+  pcall(Ach.show_pending)   -- conquistas liberadas quando o hub estava fechando
+  pcall(Ach.track_day)      -- conquista "Fa numero 1" (7 dias diferentes)
+  -- pacote de teste do administrador (dev/admin.lua so existe no build --admin)
+  pcall(function()
+    local okA, Adm = pcall(require, "dev.admin")
+    if okA and type(Adm) == "table" and Adm.run then Adm.run() end
+  end)
+  pcall(function() require("core.playtime").check_achievements() end)   -- cartas de tempo de jogo (o tempo ja foi somado na abertura)
+  pcall(function() require("core.assistant").on_boot() end)   -- assistente cumprimenta e da o resumo
+  pcall(Ach.check_birthday)  -- carta "Feliz aniversário" (no dia do aniversario do perfil)
+  -- 0.5.6: as fotos online sairam; quem usava uma escolhe uma foto do pack
+  local okP, need = pcall(function() return require("core.profile").migrate() end)
+  if okP and need then App.push("avatar_pick", { required = true }) end   -- (o nome, se faltar, vem por cima)
+  if not Ach.user_name() then Ach.ask_name(true) end
 end
 
 function App.flush_boot_toasts()
@@ -1063,6 +1197,9 @@ function App.flush_boot_toasts()
   for _, m in ipairs(t or {}) do App.toast(m[1], m[2]) end
   -- primeira abertura depois de uma atualizacao: o que mudou e o que foi corrigido
   local notes = UpdMgr.boot_notes
+  -- conquista "Atualizado": primeira abertura depois de atualizar o hub
+  if notes then pcall(function() require("core.achievements").unlock("hub_update") end) end
+  if notes then pcall(function() require("core.assistant").event("update") end) end
   if notes then
     UpdMgr.boot_notes = nil
     notes.first = true
@@ -1124,11 +1261,25 @@ function App.set_font_level(id)
   end
 end
 
+function App.set_font_family(id)
+  if not T.valid_font_family(id) then return end
+  T.set_font_family(id)
+  Prefs.set("font_family", id)
+  for _, s in ipairs(App.stack) do
+    if s.on_font then pcall(s.on_font, s)
+    elseif s.on_language then pcall(s.on_language, s)
+    elseif s.layout then pcall(s.layout, s) end
+  end
+end
+
 function App.set_language(id)
   if not I18N.valid(id) then return end
+  local had = I18N.valid(Prefs.get("language")) and Prefs.get("language") ~= id
   I18N.set(id)
   Prefs.set("language", id)
-  -- Reaplica as chaves originais, sem converter traducoes de outro idioma.
+  -- conquista "Poliglota": trocou de idioma (a primeira escolha nao conta)
+  if had then pcall(function() require("core.achievements").unlock("language") end) end
+  -- Nomes de jogos e IDs permanecem intactos; use as chaves originais.
   require("core.categories").relocalize()
   require("core.tools").relocalize()
   Catalog.relocalize()
@@ -1142,20 +1293,45 @@ end
 function love.update(dt)
   dt = math.min(dt, 0.1)
   App.t = App.t + dt
+  App.dt = dt
+  protect_tests()
+  check_guard()
+  local Asst = package.loaded["core.assistant"]
+  if Asst then Asst.update(dt) end
   Clock.tick()   -- diferenca para UTC do sistema (fuso/horario de verao), a cada 10 min
+  if App.captureAt and App.t>=App.captureAt then
+    App.captureAt=nil
+    local screen=App.current()
+    if screen and not testing(screen) and not screen.no_shot and screen.name~="textinput"
+        and not App.dialog and love.window.hasFocus() then take_screenshot() end
+  end
+  require("core.rockpad").update()
   Input.update(dt)
-  require("core.resolution").tick()
-  local net=require("core.net").current()
-  if net and type(net.connected)=="boolean" then
-    Covers.set_online(net.connected)
-    CatRetry.network(cat_retry,net.connected)
+  local netwatch=require("core.net")
+  if netwatch.watch_thread then
+    local net=netwatch.current()
+    if net then Covers.set_online(net.connected) end
   end
   Fetcher.update()
-  DownloadStats.update(dt)
-  require("core.theme_store").update()
-  require("core.esthemes").update()
+  if require("core.location_labels").update(Catalog.ports) then
+    for _,screen in ipairs(App.stack) do if screen.on_locations then screen:on_locations() end end
+  end
+  local PP=require("core.pendports")
+  if PP.update() then
+    if not PP.notified then
+      PP.notified=true
+      if PP.count()>0 then
+        App.toast(string.format(I18N.tr(L("%d port(s) na pasta ports prontos para instalar: veja em Meus Ports.")),PP.count()),"info")
+      end
+    end
+    for _,screen in ipairs(App.stack) do if screen.on_pending_archives then screen:on_pending_archives() end end
+  end
   local was_busy = Installer.job and not Installer.job.finished
   Installer.update()
+  local es=package.loaded["core.esthemes"]
+  if es then es.update() end
+  local shop=package.loaded["core.theme_store"]
+  if shop then shop.update() end
   Downloads.update()
   if Installer.job and Installer.job.confirm and Installer.job.background then
     Installer.job.background = false   -- a confirmacao de sobrescrita sempre aparece
@@ -1163,8 +1339,12 @@ function love.update(dt)
   if was_busy and Installer.job and Installer.job.finished and not App.itest then
     Downloads.on_finished(Installer.job)
     Overlay.on_install_finished(App, Installer.job)
+    PP.request(true)
   end
   if not App.itest then
+    local screen=App.current()
+    require("core.statistics").update(screen and screen.name=="details")
+    if screen and screen.name=="menu" then require("core.esthemes").check_home() end
     local nxt = Downloads.pump(can_start_download)
     if nxt and nxt.state == "error" then App.toast(L("Falha: ") .. nxt.name .. L(" - veja a Central de Downloads."), "error") end
   end
@@ -1174,6 +1354,8 @@ function love.update(dt)
     Overlay.on_runtimes_finished(App, Runtimes.job)
   end
   -- Gerenciador do PortMaster (confirmacoes aparecem em qualquer tela)
+  -- BIOS do Sistema (download, analise, instalacao em segundo plano)
+  -- BIOS routes are disabled.
   local pm_busy = PM.busy()
   PM.update()
   if PM.job and PM.job.confirm and not PM.job.confirm.shown and not App.dialog and not App.itest then
@@ -1209,7 +1391,6 @@ function love.update(dt)
   Recorder.update()
   Update.update()
   UpdMgr.update()
-  maybe_show_update_popup()
   -- confirmacao vencida (a thread nega sozinha em 60 s): fecha o dialogo
   if App.dialog and App.dialog.ftp_confirm then
     local alive = false
@@ -1223,9 +1404,6 @@ function love.update(dt)
   end
   ftp_confirm_dialog()
   local s = App.current()
-  if s and s.name=="menu" and not App.dialog and not App.itest and not Downloads.active() and Downloads.waiting_count()==0 then
-    require("core.esthemes").check_home()
-  end
   if s and s.update then s:update(dt) end
 
   -- trilha: download durante a instalacao; tema principal no aviso/menu; navegacao no resto
@@ -1246,22 +1424,23 @@ end
 local function draw_scene()
   G.background()
   local s = App.current()
-  if T.style and T.style.layout=="ubuntu" and s and s.name~="menu" then require("ui.ubuntu_skin").window_base() end
-  if T.style and T.style.layout=="windowsvista" and s and s.name~="menu" then require("ui.vista_skin").window_base() end
-  if T.style and T.style.layout=="windows7" and s and s.name~="menu" then require("ui.win7_skin").window_base() end
-  if T.style and T.style.layout=="windowsxp" and s and s.name~="menu" then require("ui.xp_skin").window_base() end
+  if s then require("ui.system_shell").background(s.name) end
   if s and s.draw then
     -- telas (ou partes delas) com posicoes fixas pedem o texto no tamanho padrao
     local fixed = s.fixed_text
     if type(fixed) == "function" then fixed = fixed(s) end
     if fixed then T.with_base_fonts(s.draw, s) else s:draw() end
+    if s.name=="analog" then return end
   end
   -- paineis de progresso (instalar, runtimes, desinstalar): posicoes fixas
   if Installer.job then T.with_base_fonts(Overlay.draw_install, App, Installer.job) end
-  if Runtimes.job and (not Runtimes.job.background or Runtimes.job.confirm or Runtimes.job.ask_cancel) then T.with_base_fonts(Overlay.draw_runtimes, App, Runtimes.job) end
+  if Runtimes.job then T.with_base_fonts(Overlay.draw_runtimes, App, Runtimes.job) end
   if Uninstall.job then T.with_base_fonts(Overlay.draw_uninstall, App, Uninstall.job) end
+  pcall(function() require("ui.assistant").draw_corner() end)
   if App.dialog then Overlay.draw_dialog(App, App.dialog) end
   if App.toast_msg and not App.capturing then Overlay.draw_toast(App, App.toast_msg) end
+  require("ui.achv_popup").draw()
+  require("ui.skyfx").draw_front()
 end
 
 --- indicadores de transmissao/gravacao: desenhados so na tela do console
@@ -1299,112 +1478,79 @@ end
 function love.draw()
   Covers.begin_frame()
   G.clip_reset()
-  -- Alguns firmwares atualizam a resolucao sem enviar love.resize.
-  -- Conferir apenas os dois inteiros reais, sem reabrir a janela.
-  local real_w, real_h = lg.getDimensions()
-  if real_w ~= Display.width or real_h ~= Display.height then
-    if real_w > 0 and real_h > 0 then App.configure_display(real_w, real_h) end
-  end
   -- canvas logico: no PC (tela de outro tamanho) ou enquanto a interface e capturada
-  local output = require("core.resolution").buffer
   local cv = App.canvas or (Cap.active() and Cap.get_canvas()) or nil
-  if output and not cv then cv=require("core.resolution").logical_buffer end
   if cv then
     lg.setCanvas(cv)
-    lg.origin()
-    lg.setShader()
-    lg.setBlendMode("alpha")
     lg.clear(T.c.bg0)
     draw_scene()
     lg.setCanvas()
     Cap.after_draw(cv)
-    -- Screen composition must not inherit the logical canvas clip or shader.
-    -- In portrait, the logical scissor would cut the rotated output.
-    G.clip_reset()
-    lg.origin()
-    lg.setShader()
-    lg.setBlendMode("alpha")
-    local sx, sy, ox, oy = Display.scale_x, Display.scale_y, Display.x, Display.y
+    local w, h = lg.getDimensions()
+    local v=require("core.display").viewport(w,h)
     lg.clear(0, 0, 0, 1)
     lg.setColor(1, 1, 1, 1)
-    if output then
-      local rw,rh=output:getDimensions()
-      lg.setCanvas(output)
-      lg.clear(0,0,0,1)
-      lg.setColor(1,1,1,1)
-      lg.draw(cv,0,0,0,rw/T.W,rh/T.H)
-      lg.setCanvas()
-      lg.setColor(1,1,1,1)
-      Display.present(lg,output,sx*T.W/rw,sy*T.H/rh)
-    else
-      Display.present(lg,cv,sx,sy)
-    end
+    lg.draw(cv,v.cx,v.cy,v.angle,v.sx,v.sy,-v.ox,-v.oy)
     lg.push()
-    Display.orient(lg)
-    lg.translate(ox, oy)
-    lg.scale(sx, sy)
+    lg.translate(v.cx,v.cy)
+    lg.rotate(v.angle)
+    lg.scale(v.sx,v.sy)
+    lg.translate(v.ox,v.oy)
     draw_live_badges()
     lg.pop()
   else
-    -- Fallback se a criacao de canvas falhar na GPU: escala diretamente
-    -- em vez de desenhar so no canto da tela.
-    if Display.needs_canvas() then
-      lg.clear(0, 0, 0, 1)
-      lg.push()
-      Display.orient(lg)
-      lg.translate(Display.x, Display.y)
-      lg.scale(Display.scale_x, Display.scale_y)
-      draw_scene()
-      draw_live_badges()
-      lg.pop()
-    else
-      draw_scene()
-    end
+    draw_scene()
   end
-  if Display.layout=="square" then
-    -- Draw after capture/output composition: recordings remain 640x480.
-    G.clip_reset()
-    lg.push()
-    lg.translate(Display.x, Display.y)
-    lg.scale(Display.scale_x, Display.scale_y)
-    require("ui.square_context").draw(App,Display.logical_h)
-    lg.pop()
-  end
+  Covers.end_frame()
   if App.autotest then App.autotest.after_draw() end
 end
 
+love.joystickpressed = Input.joystickpressed
+love.joystickreleased = Input.joystickreleased
+function love.focus(focused)
+  if not focused then
+    if App.current() and App.current().name=="analog" then App.current():interrupt() end
+    require("core.rockpad").close()
+    require("core.stick_clicks").reset()
+    Input.reset()
+  end
+end
+love.joystickremoved = function(j)
+  if App.current() and App.current().name=="analog" then App.current():interrupt(j) end
+  require("core.stick_clicks").reset()
+  Input.reset()
+end
 love.gamepadpressed = Input.gamepadpressed
 love.gamepadreleased = Input.gamepadreleased
 love.gamepadaxis = Input.gamepadaxis
 love.keypressed = Input.keypressed
 love.keyreleased = Input.keyreleased
-function love.focus(focused)
-  if not focused then Input.reset() end
-end
-
-function love.lowmemory()
-  -- Keep disk cache, settings, queues and recovery data intact.
-  Covers.trim_memory(0)
-  local tools=package.loaded["ui.tool_covers"]
-  if tools and tools.clear then tools.clear() end
-  collectgarbage("collect")
-  U.log("memoria: cache visual liberado por aviso do sistema")
-end
 
 function love.quit()
+  if es_theme_busy() then App.quitting=false;return true end
+  -- Keep SDL quit gestures out of tests, but allow the deliberate tool handoff.
+  if Installer.busy() then
+    App.quitting=false
+    print("[controles] saída bloqueada durante instalação/download")
+    return true
+  end
+  if testing(App.current()) and not App.quitting then return true end
+  require("core.rockpad").close()
   if Ftp.running() then Ftp.stop_wait() end
   if Stream.running() then Stream.stop_wait() end
   if Recorder.running() then Recorder.stop_wait() end   -- o video e fechado e fica salvo
   require("core.net").stop_watch()
   Music.stop_all()
   Fetcher.stop()
-  DownloadStats.stop()
-  require("core.theme_store").cancel()
   if Runtimes.busy() then Runtimes.cancel() end
   if PM.busy() and PM.can_cancel() then PM.cancel() end
   if Installer.busy() then
-    -- interrompe o download em andamento; os temporarios sao limpos na proxima abertura
-    Installer.cancel()
+    local j=Installer.job
+    if j.opts.partial and (j.phase=="prepare" or j.phase=="download") then
+      j.in_ch:push({t="pause"})
+    else
+      Installer.cancel()
+    end
   end
   return false
 end
@@ -1415,13 +1561,13 @@ end
 local default_errhand = love.errorhandler or love.errhand
 function love.errorhandler(msg)
   local trace = debug.traceback()
-  print("[r36sbr] ERRO FATAL: " .. tostring(msg) .. "\n" .. trace)
+  print("[porthub] ERRO FATAL: " .. require("lib.log_privacy").scrub(tostring(msg) .. "\n" .. trace))
   io.stdout:flush()
   -- arquivo de erro em r36sportsbrstore/logs/ (antes da tela de erro do LOVE)
   local saved
   pcall(function()
     local path = require("core.errlog").crash(L("erro fatal do aplicativo"), msg, trace)
-    if path then print("[r36sbr] registro do erro salvo em " .. path); io.stdout:flush(); saved = path end
+    if path then print("[porthub] registro do erro salvo em " .. path); io.stdout:flush(); saved = path end
   end)
   -- a tela de erro do LOVE tambem diz onde o registro ficou salvo
   if saved then
@@ -1429,7 +1575,7 @@ function love.errorhandler(msg)
       msg = tostring(msg) .. "\n\n" .. I18N.tr(L("O registro deste erro foi salvo em:")) .. "\n" .. saved
     end)
   end
-  pcall(function() msg = tostring(msg) .. "\n\n" .. I18N.tr(L("Aperte START para fechar o R36SPORTSBR STORE.")) end)
+  pcall(function() msg = tostring(msg) .. "\n\n" .. I18N.tr(L("Aperte START para fechar o R36S PORTS STORE.")) end)
   if not default_errhand then return nil end   -- sem tela padrao: fecha (o registro ja foi salvo)
   local loop = default_errhand(msg)
   -- a tela padrao so fecha com o teclado (Esc): no R36S, START fecha
@@ -1454,7 +1600,7 @@ end
 
 --- erro dentro de uma tarefa em segundo plano (thread): registra e segue
 function love.threaderror(thread, err)
-  print("[r36sbr] erro em tarefa de segundo plano: " .. tostring(err))
+  print("[porthub] erro em tarefa de segundo plano: " .. require("lib.log_privacy").scrub(err))
   io.stdout:flush()
   local saved
   pcall(function() saved = require("core.errlog").crash(L("erro em tarefa de segundo plano"), err, nil) end)

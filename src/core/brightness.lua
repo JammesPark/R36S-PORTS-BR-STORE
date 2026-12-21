@@ -62,7 +62,7 @@ end
 function B.detect()
   B.checked = true
   -- dispositivo da luz de fundo (o primeiro em /sys/class/backlight)
-  local base = os.getenv("R36SBR_BACKLIGHT_DIR") or "/sys/class/backlight"
+  local base = os.getenv("PORTSSTORE_OFFICIAL_BACKLIGHT_DIR") or "/sys/class/backlight"
   local list = U.capture("ls -1 " .. U.shq(base) .. " 2>/dev/null") or ""
   for name in list:gmatch("[^\n]+") do
     local d = base .. "/" .. name

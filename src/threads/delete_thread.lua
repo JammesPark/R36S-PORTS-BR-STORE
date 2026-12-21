@@ -1,5 +1,5 @@
 -- =============================================================================
---  R36SPORTSBR STORE - thread de exclusao de um jogo (nao trava a interface)
+--  R36S PORTS STORE - thread de exclusao de um jogo (nao trava a interface)
 --  Recebe a pasta base (/roms/ports ja resolvida) e os NOMES dos itens da raiz
 --  a apagar. Revalida tudo antes de apagar: nomes simples, dentro da base,
 --  links simbolicos sao removidos sem seguir o destino.
@@ -13,50 +13,20 @@ local function sh(cmd) return ok(os.execute(cmd)) end
 
 local base = job.base
 local failed, removed = {}, {}
-local Safety=require("core.install_safety")
-local protected=job.protected or {}
--- Fail closed if an old/incomplete caller did not provide the safety set.
-if not next(protected) then
-  OUT:push({ t="done", failed=job.items or {}, removed={} })
-  return
-end
-local function mounts()
-  local f=io.open("/proc/mounts","rb")
-  if not f then return nil end
-  local s=f:read("*a");f:close();return s
-end
 
-local function safe_base()
-  if job.layout then
-    return job.layout.real==base and job.layout.scripts==job.scripts_base
-      and require("core.storage_layout").matches(job.layout)
-  end
-  if job.scripts_base and job.scripts_base~=base then return false end
-  if not require("core.ports_paths").token(base) then return false end
-  if not sh("test -d " .. shq(base) .. " -a ! -L " .. shq(base)) then return false end
-  local f=io.popen("df -Pk " .. shq(base) .. " 2>/dev/null | tail -n 1")
-  if not f then return false end
-  local dev=(f:read("*a") or ""):match("^(%S+)");f:close()
-  local r=io.popen("readlink -f " .. shq(base) .. " 2>/dev/null")
-  if not r then return false end
-  local real=(r:read("*a") or ""):gsub("%s+$","");r:close()
-  return job.device and dev==job.device and real==base
-end
-if not safe_base() then
+if type(base) ~= "string" or base == "" or base == "/" or not base:match("/ports$") then
   OUT:push({ t = "done", failed = { "pasta base inválida" }, removed = {} })
   return
 end
 
 for _, name in ipairs(job.items or {}) do
-  if not safe_base() or type(name) ~= "string" or name == "" or name == "." or name == ".." or name:find("/") or name:find("%c") or protected[name:lower()] then
+  if type(name) ~= "string" or name == "" or name == "." or name == ".." or name:find("/") or name:lower() == "image" or name:lower() == "images" then
     failed[#failed + 1] = tostring(name)
   else
-    local launcher=job.launchers and job.launchers[name]
-    local p = (launcher and job.scripts_base or base) .. "/" .. name
+    local p = base .. "/" .. name
     local cmd
-    local current_mounts=mounts()
-    if (launcher and (not name:lower():match("%.sh$") or not sh("test -f "..shq(p)))) or not current_mounts or Safety.mounted_under(p,current_mounts) or sh("test -L " .. shq(p)) then
-      failed[#failed+1]=name
+    if sh("test -L " .. shq(p)) then
+      cmd = "rm -f -- " .. shq(p)           -- remove so o link
     elseif sh("test -d " .. shq(p)) then
       cmd = "rm -rf -- " .. shq(p)
     elseif sh("test -e " .. shq(p)) then

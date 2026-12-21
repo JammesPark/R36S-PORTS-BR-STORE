@@ -1,25 +1,34 @@
--- R36SPORTSBR STORE: lista de licencas somente leitura (sem gerenciador de arquivos).
--- B: retorna exatamente a tela anterior. Preserva LICENSE, NOTICE e creditos.
-local L = require("lib.i18n").L
-local Base = require("ui.screens.infolist")
-
-local S = { draw = Base.draw, action = Base.action, visible = Base.visible, resume = Base.resume }
-
+local L=require("lib.i18n").L
+local C=require("config")
+local U=require("lib.util")
+local base=require("ui.screens.infolist")
+local S={}
+for k,v in pairs(base) do S[k]=v end
+local entries={
+ {"R36S PORT HUB / R36S PORTS STORE","LICENSE.R36S-PORT-HUB.txt"},
+ {"LÖVE","LICENSE.love2d.txt"},{"7-Zip","7-Zip-License.txt"},{"LuaQRCode","LICENSE.luaqrcode.md"},
+ {"Aria2 — COPYING","ARIA2-COPYING.txt"},{"Aria2 — BUILD","ARIA2-BUILD.txt"},
+ {"Inter","LICENSE.Inter.txt"},{"Atkinson Hyperlegible","OFL-AtkinsonHyperlegible.txt"},
+ {"Barlow","OFL-Barlow.txt"},{"Chakra Petch","OFL-ChakraPetch.txt"},{"Kanit","OFL-Kanit.txt"},
+ {"Press Start 2P","OFL-PressStart2P.txt"},{"Titillium Web","OFL-TitilliumWeb.txt"},{"Ubuntu","UFL-Ubuntu.txt"}
+}
 function S:enter()
-  Base.enter(self, {
-    title = L("Licenças"),
-    sub = L("Licenças e avisos preservados"),
-    items = {
-      { tag = "GPL", text = "GNU GPL-3.0", sub = L("Licença do código derivado") },
-      { tag = "7-Zip", text = "7-Zip", sub = L("GNU LGPL e restrições unRAR aplicáveis") },
-      { tag = "LÖVE", text = "LÖVE 2D", sub = L("Licenças dos componentes do motor") },
-      { tag = "Lua", text = "LuaQRCode", sub = L("Licença do componente QR Code") },
-      { tag = "FONT", text = "Inter", sub = L("Licenças da fonte Inter") },
-      { tag = "FONT", text = "Chakra Petch", sub = "SIL Open Font License" },
-      { tag = "FONT", text = "Press Start 2P", sub = "SIL Open Font License" },
-      { tag = "INFO", text = L("Avisos de autoria"), sub = "NOTICE.md — Lag do Lira e componentes de terceiros" },
-    },
-  })
+ local items={}
+ for _,v in ipairs(entries) do
+  items[#items+1]={text=v[1],file=v[2]}
+ end
+ base.enter(self,{title=L("Licenças"),items=items,
+  keys={{key="a",label=L("Abrir"),fn=function(_,it)
+   if not it or not it.file then return end
+   local path=C.APP_DIR.."/licenses/"..it.file
+   if U.exec_ok("test -f "..U.shq(path).." && test ! -L "..U.shq(path).." && test ! -L "..U.shq(C.APP_DIR.."/licenses")) then
+    local content=U.read_file(path)
+    if content and #content<=256*1024 then
+     App.push("textview",{title=it.text,text=content})
+     return
+    end
+   end
+   App.toast(L("Não foi possível abrir o arquivo."),"warn")
+  end}}})
 end
-
 return S

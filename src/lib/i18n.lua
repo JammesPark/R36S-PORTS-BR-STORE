@@ -28,6 +28,9 @@ end
 
 function I.valid(lang) return VALID[lang] == true end
 
+-- Mantem preferencias antigas, inclusive ru, sem migrar para ingles.
+function I.migrate(lang) return lang end
+
 function I.set(lang)
   if not VALID[lang] then lang = "pt-BR" end
   I.lang = lang

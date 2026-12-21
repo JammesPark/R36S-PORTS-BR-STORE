@@ -35,9 +35,10 @@ D.pause=function()f(5,3,5,18);f(14,3,5,18)end
 D.battery=function()r(2,6,18,12);f(20,10,2,4);f(5,9,11,6)end
 D.folder=function()l(2,5,9,5,11,8,22,8,22,21,2,21,2,5)end
 D.language=function()o(12,12,10);lg.ellipse("line",12,12,4,10);l(2,12,22,12)end
-local A={set_store="store",set_grid="categories",cats="categories",set_myports="installed",mine="installed",download="downloads",set_prefs="settings",set_about="about",set_exit="exit",set_tools="tools",manutencao="tools",testes_de_controles="games",set_favorites="favorites",favs="favorites",set_appearance="themes",esthemes="themes",set_clock="clock",generic="folder",set_wifi="wifi",set_network="wifi",network="wifi",set_audio="audio",set_music="audio",set_storage="storage",set_sd="storage",set_update="update",set_battery="battery",set_language="language",set_text="about",set_controls="games",files="folder"}
+local A={set_store="store",set_grid="categories",cats="categories",set_myports="installed",mine="installed",download="downloads",set_prefs="settings",set_about="about",set_exit="exit",set_tools="tools",testes_de_controles="games",set_favorites="favorites",favs="favorites",esthemes="themes",set_clock="clock",set_wifi="wifi",set_network="wifi",network="wifi",set_audio="audio",set_storage="storage",set_sd="storage",set_update="update",set_battery="battery",set_language="language",set_controls="games",files="folder"}
 function M.draw(id,x,y,c,scale)
- local k=A[id] or id;local fn=D[k] or D[(k or ""):gsub("^set_","")] or D.folder
+ local k=A[id] or id;local fn=D[k] or D[(k or ""):gsub("^set_","")] 
+ if not fn then return false end
  lg.push("all");lg.translate(x,y);lg.scale(scale or 1);lg.setColor(c or {1,1,1,1});lg.setLineWidth(1.65);fn();lg.pop();return true
 end
 return M

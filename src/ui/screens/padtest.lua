@@ -3,9 +3,9 @@
 --  Mostra na hora cada botao apertado no desenho do controle, os dois
 --  analogicos (posicao, alcance maximo e valores), os dados brutos do SDL
 --  (eixos e botoes numerados) e quantos botoes ja foram testados.
---  Todos os botoes sao testaveis, entao a saida e por combinacao segurada:
---    SELECT + START (1 s), FN (1 s) ou B (3 s): voltar
---    L1 + R1 (1 s): Teste completo (R36S Analog Tester, com relatorio)
+--  Saidas (SELECT + START nao e usado: no R36S essa combinacao fecha o app):
+--    B segurado por 3 s: voltar (FN e um toque em B contam como teste)
+--    L1 + R1 segurados (1 s): Teste completo (R36S Analog Tester, com relatorio)
 --  So le o controle; nao muda nada no sistema.
 -- =============================================================================
 local L = require("lib.i18n").L
@@ -16,10 +16,10 @@ local U = require("lib.util")
 local Input = require("core.input")
 local lg = love.graphics
 
+local Clicks = require("core.stick_clicks")
 local S = {}
 S.fixed_text = true
 S.no_shot = true        -- FN tambem e testado aqui (sem tirar print)
-S.owns_exit_combo = true -- SELECT+START pertence exclusivamente ao teste (1 s)
 
 -- botoes do R36S (nome SDL do gamepad -> rotulo). L2/R2 podem vir como eixo.
 local BUTTONS = {
@@ -35,24 +35,27 @@ local KEYS = {
   up = "dpup", down = "dpdown", left = "dpleft", right = "dpright",
   ["return"] = "a", a = "a", b = "b", space = "b", x = "x", y = "y",
   pageup = "leftshoulder", pagedown = "rightshoulder", home = "l2", ["end"] = "r2",
-  q = "leftstick", e = "rightstick", f3 = "leftstick", f4 = "rightstick", tab = "back", escape = "start",
+  q = "leftstick", e = "rightstick", f3="leftstick", f4="rightstick", tab = "back", escape = "start", f12 = "guide",
 }
+if os.getenv("PORTSSTORE_OFFICIAL_FIRMWARE")=="rocknix" then KEYS.f12=nil end
 
 local HOLD = 1.0
-local B_HOLD = 3.0
+local EXIT_HOLD = 3.0   -- segurar B para sair
 
 function S:enter(p)
   self.from = (p and p.from) or "settings"
+  self.events, self.timers = {}, {}
   self.tested = {}
   self.maxr = { 0, 0 }
   self.trail = { {}, {} }
-  self.hold = { exit = 0, full = 0, fn = 0, b = 0 }
+  self.hold = { exit = 0, full = 0 }
   self.down = {}
   self.flash = {}
 end
 
 local function joystick()
   local js = love.joystick and love.joystick.getJoysticks() or {}
+  for _,j in ipairs(js) do if j:isGamepad() then return j end end
   return js[1]
 end
 
@@ -61,17 +64,25 @@ function S:read()
   local down = {}
   local sticks = { { 0, 0 }, { 0, 0 } }
   local raw = { axes = {}, buttons = {} }
-  local j = joystick()
+  if self.device and not self.device:isConnected() then self.device=nil end
+  local j = self.device or joystick()
+  if self.cal and self.cal.j and self.cal.j.linuxKey then
+    if self.cal.j.gone then self.cal=nil; self.note="Dispositivo Linux desconectado" end
+  elseif self.cal and self.cal.j~=j then self.cal=nil; self.note="Controle trocado • cancelado" end
+  local linux=require("core.rockpad")
+  self.active=j or select(2,next(linux.devices))
   if j then
     if j:isGamepad() then
       for _, b in ipairs(BUTTONS) do
         if b.id ~= "l2" and b.id ~= "r2" then
           local ok, v = pcall(j.isGamepadDown, j, b.id)
-          if ok and v then down[b.id] = true end
+          if ok and v then
+            local mapped=Clicks.sdl_action(j,b.id)
+            local id=({l3="leftstick",r3="rightstick",shot="guide"})[mapped] or b.id
+            if mapped~="blocked" and mapped~="reserved" then down[id]=true end
+          end
         end
       end
-      local alias=Input.guide_alias(j)
-      if alias and down.guide then down[alias]=true;down.guide=nil end
       local function ax(n) local ok, v = pcall(j.getGamepadAxis, j, n); return ok and v or 0 end
       sticks[1] = { ax("leftx"), ax("lefty") }
       sticks[2] = { ax("rightx"), ax("righty") }
@@ -80,24 +91,60 @@ function S:read()
     end
     for i = 1, math.min(8, j:getAxisCount()) do raw.axes[i] = j:getAxis(i) end
     for i = 1, math.min(24, j:getButtonCount()) do raw.buttons[i] = j:isDown(i) end
-    raw.name = j:getName()
+    raw.name,raw.guid = j:getName(),j:getGUID()
   end
-  -- Com gamepad SDL, apenas os estados fisicos contam; analogico nao e D-pad.
-  local pad=j and j:isGamepad()
-  if not pad then
-    for key,id in pairs(KEYS) do if love.keyboard.isDown(key) then down[id]=true end end
+  -- Com controle conectado vale SO o que o controle informa. O hub transforma
+  -- o analogico esquerdo em setas (para navegar nos menus) e o gptokeyb pode
+  -- mandar teclas de seta: usar isso aqui faria o direcional "acender" ao
+  -- mexer no analogico sem o botao ter sido apertado.
+  local pad = j and j:isGamepad()
+  for key,id in pairs(KEYS) do
+    local mapped=Clicks.key_action(key)
+    if mapped then id=({l3="leftstick",r3="rightstick",shot="guide"})[mapped] or id end
+    if mapped~="blocked" and (not pad or id:sub(1,2)~="dp") and love.keyboard.isDown(key) then down[id]=true end
   end
+  -- A chord must be held on one device, not assembled from flashes.
+  local l,r=love.keyboard.isDown("pageup"),love.keyboard.isDown("pagedown")
+  self.chord=l and r and "keyboard" or linux.combo
+  for _,dev in ipairs(love.joystick.getJoysticks()) do
+    local function active(id)
+      if not dev:isGamepad() then return false end
+      local ok,kind,n=pcall(dev.getGamepadMapping,dev,id)
+      return Input.shoulder(dev,id) or dev:isGamepadDown(id) or (ok and kind=="button" and dev:isDown(n))
+    end
+    local left,right=active("leftshoulder"),active("rightshoulder")
+    if left and right then self.chord=dev end
+    l,r=l or left,r or right
+  end
+  down.leftshoulder=l or linux.down.leftshoulder
+  down.rightshoulder=r or linux.down.rightshoulder
+  if not down.leftshoulder and not down.rightshoulder then self.locked=false end
+  if self.previousChord~=self.chord then self.hold.full=0;self.previousChord=self.chord end
   return down, sticks, raw, pad
+end
+
+function S:resume()
+  -- Buttons may have been released while the internal tester was on top.
+  self.hold.full=0
+  if self.locked and not (type(self.previousChord)=="table" and self.previousChord.linuxKey) then
+    self:read()
+  end
 end
 
 function S:update(dt)
   local down, sticks, raw, pad = self:read()
-  for id,t in pairs(self.flash) do
-    if t>0 and not pad then down[id]=true end
-    self.flash[id]=t>0 and (t-dt) or nil
+  for id, t in pairs(self.flash) do
+    if t > 0 and (not pad or id=="leftstick" or id=="rightstick" or id=="guide") then down[id] = true end
+    self.flash[id] = (t > 0) and (t - dt) or nil
   end
   self.down, self.sticks, self.raw = down, sticks, raw
   for id in pairs(down) do self.tested[id] = true end
+  -- conquista "Dedos de aco": todos os botoes testados
+  if not self.achv_done then
+    local all = true
+    for _, b in ipairs(BUTTONS) do if not self.tested[b.id] then all = false; break end end
+    if all then self.achv_done = true; pcall(function() require("core.achievements").unlock("padtest") end) end
+  end
   for k = 1, 2 do
     local x, y = sticks[k][1], sticks[k][2]
     local r = math.sqrt(x * x + y * y)
@@ -108,29 +155,59 @@ function S:update(dt)
       if r > (self.trail[k][a] or 0) then self.trail[k][a] = math.min(1.2, r) end
     end
   end
-  -- combinacoes seguradas
-  if down.back and down.start then self.hold.exit = self.hold.exit + dt else self.hold.exit = 0 end
-  if down.leftshoulder and down.rightshoulder then self.hold.full = self.hold.full + dt else self.hold.full = 0 end
-  if down.guide then self.hold.fn=self.hold.fn+dt else self.hold.fn=0 end
-  -- B curto continua sendo apenas um teste; soltar reinicia a contagem.
-  if down.b then self.hold.b = self.hold.b + dt else self.hold.b = 0 end
-  if self.hold.exit >= HOLD or self.hold.fn >= HOLD or self.hold.b >= B_HOLD then
+  for _,key in ipairs({"x","y","a"}) do
+    local t = down[key] and (self.timers[key] or 0)+dt or 0
+    if not self.cal and t>=1.5 then
+      if key~="x" then Clicks.begin(self,self.active,key=="a")
+      else self.cal={restore=true,j=self.active}; self.note="Restaurar padrão SDL? A confirma • B cancela" end
+      t=-99
+    end
+    self.timers[key]=t
+  end
+  if self.cal then
+    self.cal.elapsed=(self.cal.elapsed or 0)+dt
+    if self.cal.elapsed>20 then print("[teste] tempo de calibração "..tostring(self.cal.act).." amostra="..tostring(self.cal.first~=nil));self.cal=nil;self.note="Sem confirmação • confira eventos brutos e repita" end
+    self.hold.exit,self.hold.full=0,0
+    return
+  end
+  -- B segurado por 3 s volta (um toque em B conta so como teste)
+  if down.b then self.hold.exit = self.hold.exit + dt else self.hold.exit = 0 end
+  if self.hold.exit >= EXIT_HOLD then
     self.hold.exit = -99
     Input.reset()
     App.pop()
-  elseif self.hold.full >= HOLD then
+    return
+  end
+  -- combinacao segurada
+  if self.chord and not self.locked then self.hold.full = self.hold.full + dt else self.hold.full = 0 end
+  if self.hold.full >= HOLD then
+    self.locked=true
+    print("[teste] ombros sustentados • tela interna")
     self.hold.full = -99
     Input.reset()
     App.push("tester", { from = self.from })
   end
 end
 
--- START, FN e o resto: tudo vira teste (sem acao). Acoes que chegam so pelo
--- mapeamento do hub (ex.: teclas do gptokeyb) acendem o botao por um instante.
+-- START, FN e o resto: tudo vira teste (sem acao). Sem controle detectado
+-- (teste no PC), as acoes do hub acendem o botao por um instante.
 local ACT = { up = "dpup", down = "dpdown", left = "dpleft", right = "dpright", a = "a", b = "b", x = "x", y = "y",
-  l1 = "leftshoulder", r1 = "rightshoulder", l2 = "l2", r2 = "r2", select = "back", start = "start", l3 = "leftstick", r3 = "rightstick", shot = "guide" }
+  l1 = "leftshoulder", r1 = "rightshoulder", l2 = "l2", r2 = "r2", select = "back", start = "start", shot = "guide" }
 function S:on_start() self:action("start") end
 function S:action(act)
+  if self.cal then
+    if act=="b" then self.cal=nil;self.note="Calibração cancelada"
+    elseif act=="a" then
+      if self.cal.restore then
+        Clicks.restore(self,self.active)
+        local devices=require("core.rockpad").devices
+        local k,d=next(devices)
+        if k and not next(devices,k) then Clicks.restore(self,d)
+        elseif self.linuxDevice and not self.linuxDevice.gone then Clicks.restore(self,self.linuxDevice) end
+      else Clicks.confirm(self) end
+    end
+    return
+  end
   local id = ACT[act]
   if id then self.flash[id] = 0.25 end
 end
@@ -197,7 +274,9 @@ function S:draw_pad(px, py, pw, ph)
     G.frame(bx, byy, 18, 18, c or T.c.line, 3, 2)
   end
   G.rect(dx - 9, dy - 9, 18, 18, T.c.bg3, 2)
-  -- A B X Y
+  -- A B X Y no padrao do R36S (estilo Nintendo): X em cima, A a direita,
+  -- B embaixo e Y a esquerda. Os nomes do SDL no dArkOS seguem as letras
+  -- impressas no aparelho (o mesmo A que confirma no hub).
   local ax, ay = cx + 98, by + 50
   rbtn(self, "x", ax, ay - 22, 12, "X")
   rbtn(self, "a", ax + 22, ay, 12, "A")
@@ -235,11 +314,11 @@ end
 function S:draw_sticks(x, y, w, h)
   G.panel(x, y, w, h, { bg = T.c.bg1 })
   G.text(T.f.bodyb, L("Analógicos"), x + 12, y + 8, T.c.green)
-  G.text(T.f.small, L("posição, alcance e deriva"), x + 12, y + 28, T.c.faint)
+
   for k = 1, 2 do
     local cx = x + w * (k == 1 and 0.27 or 0.73)
-    local cy = y + 86
-    local R = 36
+    local cy = y + 59
+    local R = 27
     G.color(T.c.bg0); lg.circle("fill", cx, cy, R)
     G.color(T.c.line); lg.circle("line", cx, cy, R)
     lg.line(cx - R, cy, cx + R, cy); lg.line(cx, cy - R, cx, cy + R)
@@ -270,43 +349,37 @@ end
 
 function S:draw_raw(x, y, w, h)
   G.panel(x, y, w, h, { bg = T.c.bg1 })
-  G.text(T.f.bodyb, L("Dados brutos"), x + 12, y + 8, T.c.accent)
-  local raw = self.raw or { axes = {}, buttons = {} }
-  G.text_fit(T.f.small, raw.name or L("Nenhum controle detectado"), x + 12, y + 28, w - 24, raw.name and T.c.faint or T.c.red)
-  local yy = y + 48
-  local bw = (w - 24 - 8) / 2
-  for i, v in ipairs(raw.axes) do
-    if i > 6 then break end
-    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-    local bx, byy = x + 12 + col * (bw + 8), yy + row * 15
-    G.text(T.f.pix8, tostring(i - 1), bx, byy, T.c.faint)
-    G.rect(bx + 12, byy + 3, bw - 52, 5, T.c.bg3, 2)
-    local m = bx + 12 + (bw - 52) / 2
-    G.rect(math.min(m, m + v * (bw - 52) / 2), byy + 3, math.abs(v) * (bw - 52) / 2, 5, T.c.accent2, 2)
-    G.text(T.f.pix8, string.format("%+.2f", v), bx + bw - 36, byy, T.c.dim)
+  local r,e = self.raw or {axes={},buttons={}},self.events
+  local function line(d,text,c) G.text_fit(T.f.small,text,x+10,y+d,w-20,c or T.c.dim) end
+  line(6,r.name or "Sem controle • teclado",T.c.green)
+  line(22,"GUID "..(r.guid or "—"))
+  line(38,"SDL "..(e.sdl or "—").."  "..L("Tecla").." "..(e.key or "—")..(e.linux and "  Linux "..e.linux or ""))
+  line(54,string.format(L("Botão LÖVE %s   Índice SDL %s"),e.raw and tostring(e.raw) or "—",e.raw and tostring(e.raw-1) or "—"),T.c.accent)
+  for i,v in ipairs(r.axes) do
+    local bx,by=x+10+(i-1)%4*64,y+73+math.floor((i-1)/4)*14
+    G.text_fit(T.f.small,string.format("%d:%+.2f",i-1,v),bx,by,60,T.c.dim)
   end
-  yy = yy + 48
-  local n = #raw.buttons
-  local cw = 26
-  for i = 1, n do
-    local col, row = (i - 1) % 9, math.floor((i - 1) / 9)
-    local bx, byy = x + 12 + col * (cw + 3), yy + row * 18
-    local on = raw.buttons[i]
-    G.rect(bx, byy, cw, 15, on and T.c.accent or T.c.bg3, 3)
-    G.text(T.f.pix8, tostring(i - 1), bx, byy + 3, on and T.c.bg0 or T.c.faint, "center", cw)
+  for i,v in ipairs(r.buttons) do
+    local bx,by=x+8+(i-1)%12*22,y+104+math.floor((i-1)/12)*20
+    G.rect(bx,by,20,16,v and T.c.accent or T.c.bg3,3)
+    G.text(T.f.pix8,tostring(i-1),bx,by+4,v and T.c.bg0 or T.c.dim,"center",20)
   end
 end
 
 function S:draw()
   G.header(L("Teste de controles"), L("ao vivo"))
   self:draw_pad(12, 50, 330, 300)
-  self:draw_sticks(350, 50, 278, 196)
-  self:draw_raw(350, 252, 278, 98)
+  self:draw_sticks(350, 50, 278, 142)
+  self:draw_raw(350, 198, 278, 152)
+  G.text_fit(T.f.bodyb,self.note or "Segure 1,5 s   Y • L3/R3    A • FN    X • restaurar SDL",16,451,610,T.c.accent)
   -- progresso e saidas
   local x, y, w, h = 12, 358, 616, 80
   G.panel(x, y, w, h, { bg = T.c.bg1 })
-  local n, tot = 0, #BUTTONS
-  for _, b in ipairs(BUTTONS) do if self.tested[b.id] then n = n + 1 end end
+  local n, tot = 0, 0
+  for _, b in ipairs(BUTTONS) do
+    tot = tot + 1
+    if self.tested[b.id] then n = n + 1 end
+  end
   G.text(T.f.bodyb, string.format(I18N.tr(L("Botões testados: %d de %d")), n, tot), x + 14, y + 10, n == tot and T.c.green or T.c.text)
   G.rect(x + 14, y + 34, 280, 8, T.c.bg3, 4)
   G.rect(x + 14, y + 34, 280 * n / tot, 8, n == tot and T.c.green or T.c.accent, 4)
@@ -314,14 +387,13 @@ function S:draw()
   for _, b in ipairs(BUTTONS) do if not self.tested[b.id] then miss[#miss + 1] = b.label end end
   G.text_fit(T.f.small, #miss == 0 and L("Todos os botões responderam.") or (L("Falta: ") .. table.concat(miss, " ")), x + 14, y + 50, 290, T.c.dim)
   -- combinacoes
-  local function hold_bar(label, t, yy, duration)
+  local function hold_bar(label, t, yy, max)
     G.text_fit(T.f.small, label, x + 320, yy, 210, T.c.text)
     G.rect(x + 536, yy + 5, 66, 6, T.c.bg3, 3)
-    if t > 0 then G.rect(x + 536, yy + 5, 66 * math.min(1, t / (duration or HOLD)), 6, T.c.yellow, 3) end
+    if t > 0 then G.rect(x + 536, yy + 5, 66 * math.min(1, t / (max or HOLD)), 6, T.c.yellow, 3) end
   end
-  hold_bar(L("Segure SELECT+START ou FN: voltar"), math.max(self.hold.exit,self.hold.fn), y + 8)
-  hold_bar(L("Segure B (3 s): voltar"), self.hold.b, y + 30, B_HOLD)
-  hold_bar(L("Segure L1 + R1: teste completo"), self.hold.full, y + 52)
+  hold_bar(L("Segure B (3 s): voltar"), self.hold.exit, y + 14, EXIT_HOLD)
+  hold_bar(L("Segure L1 + R1: teste completo"), self.hold.full, y + 40)
 end
 
 return S

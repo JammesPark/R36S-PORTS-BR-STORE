@@ -10,25 +10,25 @@ local Covers = require("core.covers")
 local Manifest = require("core.manifest")
 local Catalog = require("core.catalog")
 local Favorites = require("core.favorites")
-local Ratings = require("core.ratings")
 local Downloads = require("core.downloads")
 local Cats = require("core.categories")
-local Lang = require("core.port_language")
 local Icons = require("ui.icons")
 
 local S = {}
+local Stats = require("core.statistics")
 
 local DX, DY, DW, DH = 240, 152, 386, 196 -- caixa da descricao
 -- NEON GRID (layout "dashboard"): outra apresentacao, mesmas funcoes
 local NX, NY, NW, NH = 180, 204, 448, 182 -- caixa da descricao no NEON GRID
-local function neon() return T.style.layout ~= nil end   -- dashboard, channels ou carousel
+local function neon() return false end -- layout clássico do projeto base em todos os temas   -- dashboard, channels ou carousel
 
 function S:enter(params)
   Manifest.rescan()
+  require("core.location_labels").request(Catalog.ports)
   self.port = params.port
+  self.mine = params.mine==true
+  self.external=self.mine and require("core.my_ports").origin(self.port,Manifest)=="external"
   self.btn = 1
-  self.nbtn = 1
-  self.rating_focus = nil
   self.scroll = 0
   self:layout()
 end
@@ -36,17 +36,72 @@ end
 function S:on_catalog()
   -- o catalogo pode ter sido atualizado: pega a versao nova do mesmo port
   local p = Catalog.by_id[self.port.id]
-  if p and not self.port.mine_card then self.port = p end
+  if p and not self.external and not self.port.scoped_instance then self.port = p end
   self:layout()
 end
 
 function S:resume() self:layout() end
+function S:update() if not self.external then Stats.poll_port(self.port) end end
+local RATING_LABELS={"Sem avaliações","Crítico / Ruim","Regular","Bom","Muito bom","Obra-prima / Excelente"}
+local function rating_eligible(self) return not self.external and Stats.eligible(self.port) end
+function S:change_rating(delta)
+  local p=self.port
+  local current=Stats.my_vote(p.id)
+  local value=U.clamp(current+delta,0,5)
+  if value~=current and not Stats.vote(p,value) then App.toast(L("Falha ao salvar avaliação."),"warn") end
+end
+-- Pixel mask rendered with rectangles (independent of font glyphs).
+local STAR={"00000100000","00001110000","00001110000","00011111000","11111111111","01111111110","00111111100","00111111100","00111011100","01110001110","01100000110"}
+local function stars(x,y,scale,gap,score)
+  for i=1,5 do
+    local fraction=math.max(0,math.min(1,score-i+1))
+    for row,mask in ipairs(STAR) do
+      for col=1,#mask do
+        if mask:sub(col,col)=="1" then
+          local xx=x+(i-1)*(11*scale+gap)+(col-1)*scale
+          local yy=y+(row-1)*scale
+          G.color(T.c.dim);love.graphics.rectangle("fill",xx,yy,scale,scale)
+          local fill=math.max(0,math.min(scale,11*scale*fraction-(col-1)*scale))
+          if fill>0 then
+            G.color(row<=3 and {1,0.94,0.59,1} or row>=9 and {0.90,0.61,0.14,1} or {1,0.81,0.33,1})
+            love.graphics.rectangle("fill",xx,yy,fill,scale)
+          end
+        end
+      end
+    end
+  end
+end
+local function centered_fit(font,label,y,color)
+  local w=math.min(200,font:getWidth(I18N.tr(label)))
+  G.text_fit(font,label,20+math.floor((200-w)/2),y,200,color)
+end
+function S:draw_rating()
+  local p=self.port
+  local score=Stats.score(p.id)
+  local total=score and score.rating_count or 0
+  local average=total>0 and score.rating_sum/total or 0
+  stars(34,272,2,4,average)
+  local number=score and total>0 and string.format("%.1f",average) or "—"
+  if I18N.lang~="en" then number=number:gsub("%.",",") end
+  G.text_fit(T.f.small,number,164,275,54,T.c.yellow)
+  centered_fit(T.f.small,score and (total==1 and L("1 avaliação") or string.format(L("%d avaliações"),total)) or L("Avaliações indisponíveis"),296,T.c.text)
+  G.rect(24,315,192,1,T.c.dim,0,0.6)
+  centered_fit(T.f.small,L("Sua avaliação"),319,T.c.dim)
+  local vote=Stats.my_vote(p.id)
+  G.button_icon("l1",30,339)
+  stars(63,340,1.5,3,vote)
+  G.button_icon("r1",185,339)
+  local label=vote==0 and L("Sem avaliações") or tostring(vote).."/5 · "..L(RATING_LABELS[vote+1])
+  centered_fit(T.f.small,label,358,T.c.yellow)
+  if Stats.is_pending(p.id) then centered_fit(T.f.pix8,L("Voto pendente"),375,T.c.dim) end
+end
 
 --- Espaco REAL ocupado pelos arquivos instalados deste port (script + pasta
 --- propria). Nao entram runtimes/bibliotecas do PortMaster nem outros jogos.
 function S:calc_size()
   local p = self.port
   self.disk = nil
+  if p.scoped_instance then return end
   if App.status(p) == "none" then return end
   local found = Manifest.found(p) or {}
   local items = {}
@@ -56,7 +111,7 @@ function S:calc_size()
     end
   end
   if #items == 0 then return end
-  local out = U.capture("cd " .. U.shq(Manifest.installed_dir(p)) .. " 2>/dev/null && find " .. table.concat(items, " ")
+  local out = U.capture("cd " .. U.shq(C.PORTS_DIR) .. " 2>/dev/null && find " .. table.concat(items, " ")
     .. " -type f -exec stat -c '%s' {} + 2>/dev/null") or ""
   local total, files = 0, 0
   for n in out:gmatch("%d+") do total = total + tonumber(n); files = files + 1 end
@@ -74,8 +129,6 @@ function S:layout()
   local function item(k, v)
     for i, l in ipairs(G.wrap(T.f.body, k .. ": " .. v, DW - 40)) do LN[#LN + 1] = { t = l, bullet = i == 1, k = i == 1 and k or nil } end
   end
-  local language=Lang.label(p)
-  if language then head(L("Idioma do jogo"));para(language);LN[#LN+1]={t=""} end
   -- compatibilidade (resumo; detalhes com Y)
   self.compat = (not p.builtin) and Compat.evaluate(p) or nil
   if self.compat then
@@ -104,11 +157,12 @@ function S:layout()
   else
     item(L("Espaço ocupado"), L("não instalado (calculado após a instalação)"))
   end
-  if st ~= "none" and not p.builtin then
-    item(L("Pasta de ports"), Manifest.installed_dir(p))
-    local rec = Manifest.record_at(p.mine_record_id or p.id,Manifest.installed_dir(p))
-    local _, by = Manifest.found(p)
-    if by == "hub" and rec and rec.date and rec.ports_dir == Manifest.installed_dir(p) then item(L("Data de instalação"), rec.date) end
+  if p.scoped_instance then
+    item(L("Script"),p.target_scripts.."/"..p.instance_script)
+    if p.instance_dir then item(L("Pasta"),p.target_data.."/"..p.instance_dir) end
+  end
+  if (p.origin or "") ~= "" then
+    item(L("Origem"), p.origin .. (((p.archive_id or "") ~= "") and (" (" .. p.archive_id .. ")") or ""))
   end
   if (p.file_type or "") ~= "" then item(L("Formato do arquivo"), p.file_type) end
   if p.notes ~= "" then
@@ -120,7 +174,6 @@ function S:layout()
   -- NEON GRID: descricao e observacoes (as informacoes ficam na grade ao lado)
   local NL = {}
   local function npara(t) for _, l in ipairs(G.wrap(T.f.body, t, NW - 28)) do NL[#NL + 1] = { t = l } end end
-  if language then NL[#NL+1]={t=L("Idioma do jogo"),h=true};npara(language);NL[#NL+1]={t=""} end
   NL[#NL + 1] = { t = L("DESCRIÇÃO"), h = true }
   npara(desc ~= "" and desc or L("Sem descrição."))
   if self.compat then
@@ -133,41 +186,49 @@ function S:layout()
     NL[#NL + 1] = { t = L("OBSERVAÇÕES"), h = true }
     npara(Catalog.text(p, "notes"))
   end
-  if st ~= "none" and not p.builtin then
-    NL[#NL + 1] = { t = "" }
-    NL[#NL + 1] = { t = L("INFORMAÇÕES"), h = true }
-    npara(L("Pasta de ports") .. ": " .. Manifest.installed_dir(p))
-    local card = Manifest.location_label(p)
-    if card then npara(card) end
-    if self.disk then npara(L("Espaço ocupado") .. ": " .. U.format_bytes(self.disk.bytes) .. " (" .. self.disk.files .. L(" arquivos)")) end
-    local rec = Manifest.record_at(p.mine_record_id or p.id,Manifest.installed_dir(p))
-    local _, by = Manifest.found(p)
-    if by == "hub" and rec and rec.date and rec.ports_dir == Manifest.installed_dir(p) then npara(L("Data de instalação") .. ": " .. rec.date) end
-  end
-  if neon() and not (T.style and (T.style.layout=="aurora" or T.style.layout=="metro360" or T.style.layout=="rebel" or T.style.layout=="frame")) then
+  if neon() then
     LN = NL
     self.lines = NL
   end
   self.lh = T.f.body:getHeight() * T.f.body:getLineHeight()
   self.max_lines = math.floor(((neon() and NH or DH) - 20) / self.lh)
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360" or T.style.layout=="rebel" or T.style.layout=="frame") then self.max_lines=math.max(1,math.floor(192/self.lh)) end
   self.scroll = U.clamp(self.scroll, 0, math.max(0, #self.lines - self.max_lines))
 end
 
 --- botoes do layout classico: principal, INICIAR (port instalado com script) e VOLTAR
 function S:classic_buttons()
   local label, enabled = self:primary()
-  local list = { { id = "primary", label = label, enabled = enabled } }
-  if App.port_script(self.port) then list[#list + 1] = { id = "start", label = L("INICIAR"), enabled = true } end
-  if self.port.mine_card and App.status(self.port)~="none" then list[#list+1]={id="remove",label=L("REMOVER"),enabled=true} end
-  list[#list + 1] = { id = "back", label = "VOLTAR", enabled = true }
+  local p = self.port
+  local installed = App.status(p) ~= "none"
+  local list={}
+  if installed then
+    if p.scoped_instance or App.port_script(p) then list[#list+1]={id="start",label=L("INICIAR"),enabled=true} end
+    if not p.builtin then list[#list+1]={id="remove",label=L("REMOVER"),enabled=true,danger=true} end
+  end
+  list[#list+1]={id="primary",label=label,enabled=enabled}
+  if self.external and require("core.external_covers").candidate(p) then
+    list[#list+1]={id="cover",label=L("BAIXAR CAPA"),enabled=true}
+  end
+  list[#list+1]={id="back",label=L("VOLTAR"),enabled=true}
   return list
+end
+--- "Tempo de jogo: 1h 05min · 3 sessões · última vez 22/11" (so instalado)
+function S:playtime_line()
+  local p = self.port
+  if App.status(p) == "none" and not p.is_local then return nil end
+  local PT = require("core.playtime")
+  local g = PT.get("port:" .. tostring(p.id))
+  if not g or (g.secs or 0) <= 0 then return I18N.tr(L("Tempo de jogo: ainda não jogado pelo hub")) end
+  local s = I18N.tr(L("Tempo de jogo: ")) .. PT.format(g.secs)
+  s = s .. "  ·  " .. ((g.sessions or 0) == 1 and I18N.tr(L("1 sessão")) or string.format(I18N.tr(L("%d sessões")), g.sessions or 0))
+  if g.last then s = s .. "  ·  " .. I18N.tr(L("última vez: ")) .. os.date("%d/%m", g.last) end
+  return s
 end
 
 function S:primary()
   local p = self.port
   local st = App.status(p)
-  if p.is_local then return L("INSTALADO"), false end
+  if self.external or p.is_local or p.scoped_instance then return L("INSTALADO"), false end
   local pend = Downloads.pending(p.id)
   if pend then return pend.state == "waiting" and L("NA FILA") or L("BAIXANDO"), false end
   if not p.download_url:match("^https?://") then return L("EM BREVE"), false end
@@ -176,77 +237,15 @@ function S:primary()
   return L("INSTALAR"), true
 end
 
--- Avaliacao local integrada: o foco fica a esquerda dos botoes de acao.
-function S:can_rate()
-  return self.port and not self.port.builtin and not self.port.is_local
-end
-
-function S:draw_rating(x,y,w)
-  if not self:can_rate() then return 0 end
-  local source=Catalog.catalog_source()
-  local vote=Ratings.get(self.port,source)
-  local counts=Ratings.counts(self.port,source)
-  G.text_fit(T.f.small,L("Avaliação local"),x,y,w,T.c.dim)
-  local bw=math.floor((w-6)/2)
-  for i=1,2 do
-    local key=i==1 and "up" or "down"
-    local col=i==1 and T.c.green or T.c.red
-    local bx=x+(i-1)*(bw+6)
-    local by=y+17
-    local focused=self.rating_focus==i
-    if vote==key then G.rect(bx,by,bw,30,col,5,.18) end
-    G.frame(bx,by,bw,30,focused and T.c.accent or (vote==key and col or T.c.line),5,focused and 2 or 1)
-    G.color(col)
-    local ax,ay=bx+10,by+8
-    local lg=love.graphics
-    lg.setLineWidth(2)
-    if i==1 then lg.line(ax,ay+13,ax+7,ay,ax+14,ay+13,ax,ay+13)
-    else lg.line(ax,ay,ax+14,ay,ax+7,ay+13,ax,ay) end
-    lg.setLineWidth(1)
-    G.text_fit(T.f.bodyb,tostring(counts[key]),bx+30,by+5,bw-34,col)
-  end
-  return 51
-end
-
-function S:rating_action(act)
-  if not self:can_rate() then self.rating_focus=nil;return false end
-  if self.rating_focus then
-    if act=="left" then self.rating_focus=1;return true end
-    if act=="right" then
-      if self.rating_focus==1 then self.rating_focus=2
-      else self.rating_focus=nil end
-      return true
-    end
-    if act=="a" then
-      local key=self.rating_focus==1 and "up" or "down"
-      local ok,now=Ratings.set(self.port,key,Catalog.catalog_source())
-      App.toast(not ok and L("Falha ao salvar avaliação.") or
-        (now and L("Avaliação salva neste console.") or L("Avaliação removida.")),ok and "info" or "warn")
-      return true
-    end
-    if act=="up" or act=="down" or act=="l1" or act=="r1" then
-      self.rating_focus=nil -- mantem rolagem de descricao
-      return false
-    end
-    if act=="b" then self.rating_focus=nil;return true end
-    return false
-  end
-  local index=neon() and (self.nbtn or 1) or (self.btn or 1)
-  if act=="left" and index==1 then self.rating_focus=2;return true end
-  return false
-end
-
 function S:draw()
-  if T.style and T.style.layout=="frame" then return require("ui.frame_views").details(self) end
-  if T.style and T.style.layout=="rebel" then return require("ui.rebel_views").details(self) end
-  if T.style and (T.style.layout=="aurora" or T.style.layout=="metro360") then return require("ui.aurora_views").details(self) end
-  Covers.focus_view(self,tostring(self.port and self.port.id or "details"),self.port)
   if neon() then return self:draw_neon() end
   local p = self.port
   G.header(L("Detalhes do port"))
 
   -- capa
-  G.cover(Covers.get(p), p, 20, 56, 200, 267, Covers.is_loading(p), App.t)
+  local rated=rating_eligible(self)
+  if rated then G.cover(Covers.get(p),p,41,56,158,210,Covers.is_loading(p),App.t)
+  else G.cover(Covers.get(p), p, 20, 56, 200, 267, Covers.is_loading(p), App.t) end
 
   -- titulo
   local tl = G.wrap(T.f.h2, p.name, 386)
@@ -278,6 +277,8 @@ function S:draw()
   else
     stc, stt = T.c.dim, L("Não instalado")
   end
+  local loc=require("core.location_labels").label(p)
+  if loc then stt=(st=="none" and L("Instalado") or stt).." • "..loc;stc=st=="update" and T.c.yellow or T.c.green end
   G.color(stc); love.graphics.circle("fill", DX + 5, sy + 8, 4)
   G.text_fit(T.f.small, stt, DX + 16, sy, DW - 16, stc)
   local found, by = Manifest.found(p)
@@ -315,26 +316,27 @@ function S:draw()
 
   -- aviso de arquivos do jogo
   local by = DY + DH + 12
-  local rating_h=self:draw_rating(20,328,200)
-  local ry = rating_h>0 and 386 or 334
+  local ry = rated and 405 or 334
   if self.compat then
     local r = self.compat
     local col = T.c[Compat.COLOR[r.status]] or T.c.dim
     local label = Compat.LABEL[r.status]
     local tw = T.f.pix8:getWidth(I18N.tr(label)) + 12
-    G.tag(label, 20 + (200 - tw) / 2, rating_h>0 and 382 or 330, col, T.c.bg0)
-    ry = rating_h>0 and 410 or 356
+    G.tag(label, 20 + (200 - tw) / 2, rated and 388 or 330, col, T.c.bg0)
+    ry = rated and 409 or 356
   end
   if p.requires_files then
-    local rh=rating_h>0 and 32 or 46
-    G.rect(20, ry, 200, rh, T.c.yellow, 6, 0.14)
-    G.frame(20, ry, 200, rh, T.c.yellow, 6)
-    G.text(T.f.small, L("Requer arquivos do\njogo original"), 30, ry + 2, T.c.yellow)
+    G.rect(20, ry, 200, rated and 34 or 46, T.c.yellow, 6, 0.14)
+    G.frame(20, ry, 200, rated and 34 or 46, T.c.yellow, 6)
+    G.text(T.f.small, L("Requer arquivos do\njogo original"), 30, ry + (rated and 1 or 6), T.c.yellow)
   end
 
+  if rated then self:draw_rating() end
   -- botoes
   local buttons = self:classic_buttons()
-  local widths = #buttons == 4 and { 92, 92, 92, 80 } or (#buttons == 3 and { 150, 128, 88 } or { 230, 146 })
+  self.btn=U.clamp(self.btn or 1,1,#buttons)
+  local widths={}
+  for i=1,#buttons do widths[i]=math.floor((DW-(#buttons-1)*6)/#buttons) end
   -- texto: fonte grande quando todos cabem; senao a pixelada menor em todos
   local f = T.f.pix16
   for i, b in ipairs(buttons) do
@@ -343,8 +345,8 @@ function S:draw()
   local bx = DX
   for i, b in ipairs(buttons) do
     local w = widths[i]
-    local on = not self.rating_focus and i == self.btn
-    local c = (not b.enabled) and T.c.faint or (b.id == "back" and T.c.accent2 or T.c.accent)
+    local on = i == self.btn
+    local c = (not b.enabled) and T.c.faint or (b.id == "back" and T.c.accent2 or (b.danger and T.c.red or T.c.accent))
     local ty = by + math.floor((40 - f:getHeight()) / 2)
     if on then
       G.rect(bx - 3, by - 3, w + 6, 46, c, 9, App.pulse(0.3, 0.15, 5))
@@ -355,22 +357,26 @@ function S:draw()
       G.frame(bx, by, w, 40, c, 8)
       G.text(f, b.label, bx, ty, c, "center", w)
     end
-    bx = bx + w + 10
+    bx = bx + w + 6
   end
-  local detected = Manifest.location_label(p)
-  local info = p.is_local and (L("Instalado em: ") .. (detected or Manifest.installed_dir(p)) .. L(" (fora do catálogo)"))
-    or (App.status(p) ~= "none" and (L("Instalado em: ") .. (detected or Manifest.installed_dir(p))))
-    or (p.download_url:match("^https?://") and L("Destino: escolher SD1 ou SD2 ao baixar")
+  local info = p.is_local and (L("Instalado em ") .. C.PORTS_DIR .. L(" (fora do catálogo)"))
+    or (p.download_url:match("^https?://") and (L("Destino: ") .. C.PORTS_DIR)
     or L("O link de download deste port ainda não foi cadastrado."))
-  if p.mine_source then info=p.mine_source.." • "..(detected or "") end
-  G.text_fit(T.f.small, info, DX, by + 48, DW, T.c.faint)
+  -- instalado: no lugar do destino, o tempo de jogo deste port
+  local ptl = self:playtime_line()
+  if ptl then
+    Icons.draw("set_clock", DX - 2, by + 45, T.c.accent, 0.75)
+    G.text_fit(T.f.small, ptl, DX + 18, by + 48, DW - 18, T.c.text)
+  else
+    G.text_fit(T.f.small, info, DX, by + 48, DW, T.c.faint)
+  end
 
   if Favorites.is(p) then
     Icons.draw("generic", 20 + 200 - 30, 62, T.c.yellow, 1)
   end
-  local hs = { { "a", self.rating_focus and L("Votar") or L("Confirmar") }, { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") } }
-  if p.mine_card then hs[#hs+1]={"x",L("Desinstalar")} end
+  local hs = { { "a", L("Confirmar") }, { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") } }
   if self.compat then hs[#hs + 1] = { "y", L("Compatibilidade") } end
+  if not self.external and Stats.eligible(p) then hs[#hs+1]={"l1r1",L("Avaliar port")} end
   hs[#hs + 1] = { "b", L("Voltar") }
   hs[#hs + 1] = { "dpad", L("Rolar / escolher") }
   G.hints(hs)
@@ -385,9 +391,15 @@ function S:neon_buttons()
   local label, enabled = self:primary()
   local installed = App.status(p) ~= "none"
   local list = {}
-  list[#list + 1] = { id = "primary", label = label, enabled = enabled }
-  list[#list + 1] = { id = "start", label = L("INICIAR"), enabled = App.port_script(p) ~= nil }
-  list[#list + 1] = { id = "remove", label = L("REMOVER"), enabled = installed and not p.builtin, danger = true }
+  if installed then
+    -- instalado: Iniciar, Desinstalar, Reinstalar/Atualizar (e Favoritar)
+    list[#list + 1] = { id = "start", label = L("INICIAR"), enabled = App.port_script(p) ~= nil }
+    list[#list + 1] = { id = "remove", label = L("DESINSTALAR"), enabled = not p.builtin, danger = true }
+    list[#list + 1] = { id = "primary", label = label, enabled = enabled }
+  else
+    list[#list + 1] = { id = "primary", label = label, enabled = enabled }
+
+  end
   list[#list + 1] = { id = "fav", label = Favorites.is(p) and L("DESFAVORITAR") or L("FAVORITAR"), enabled = not p.builtin }
   return list
 end
@@ -429,6 +441,10 @@ function S:draw_neon()
   elseif st == "installed" then stt = L("Instalado") .. (Manifest.installed_version(p) and (" (v" .. Manifest.installed_version(p) .. ")") or "")
   elseif st == "update" then stt = L("Atualização disponível")
   else stt = L("Não instalado") end
+  local loc=require("core.location_labels").label(p)
+  if loc then stt=(st=="none" and L("Instalado") or stt).." • "..loc end
+  local ptg = require("core.playtime").get("port:" .. tostring(p.id))
+  if ptg then stt = require("lib.i18n").tr(stt) .. "  ·  " .. require("core.playtime").format(ptg.secs) end
   local none = L("não informado")
   local cells = {
     { L("PLATAFORMA"), (p.platform or "") ~= "" and p.platform or none },
@@ -462,11 +478,9 @@ function S:draw_neon()
   end
   -- coluna da capa: origem e aviso de arquivos do jogo
   local ly = cy + ch + 12
-  local rating_h=self:draw_rating(cx,ly,cw)
-  ly=ly+rating_h+(rating_h>0 and 4 or 0)
   local found, by = Manifest.found(p)
   if found then
-    G.text_fit(T.f.small, p.mine_source or (by == "hub" and L("Instalado pelo hub") or L("Encontrado no console")), cx, ly, cw, T.c.green)
+    G.text_fit(T.f.small, by == "hub" and L("Instalado pelo hub") or L("Encontrado no console"), cx, ly, cw, T.c.green)
     ly = ly + 16
   end
   if p.requires_files then
@@ -481,7 +495,7 @@ function S:draw_neon()
   local gap = 8
   local bw = (T.W - 32 - gap * (#btns - 1)) / #btns
   for i, b in ipairs(btns) do
-    local on = not self.rating_focus and i == self.nbtn
+    local on = i == self.nbtn
     local c = (not b.enabled) and T.c.faint or (b.danger and T.c.red or T.c.accent)
     if on then
       G.rect(bx - 2, by2 - 2, bw + 4, 42, c, 9, App.animations() and App.pulse(0.35, 0.15, 4) or 0.4)
@@ -494,10 +508,9 @@ function S:draw_neon()
     end
     bx = bx + bw + gap
   end
-  local hs = { { "dpad", L("Escolher / rolar") }, { "a", self.rating_focus and L("Votar") or L("Confirmar") } }
+  local hs = { { "dpad", L("Escolher / rolar") }, { "a", L("Confirmar") } }
   if self.compat then hs[#hs + 1] = { "y", L("Compatibilidade") } end
   hs[#hs + 1] = { "select", Favorites.is(p) and L("Desfavoritar") or L("Favoritar") }
-  if p.mine_card then hs[#hs + 1] = { "x", L("Desinstalar") } end
   hs[#hs + 1] = { "b", L("Voltar") }
   G.hints(hs)
 end
@@ -528,11 +541,7 @@ function S:neon_action(act)
 end
 
 function S:action(act)
-  if act == "x" and self.port and not self.port.builtin then
-    if self.port.mine_card and App.status(self.port)~="none" then App.ask_uninstall(self.port);return end
-    return
-  end
-  if self:rating_action(act) then return end
+  if (act=="l1" or act=="r1") and rating_eligible(self) then self:change_rating(act=="l1" and -1 or 1);return end
   if neon() and self:neon_action(act) then return end
   if neon() and act == "a" then self.btn = 1 end
   if act == "select" then
@@ -553,8 +562,16 @@ function S:action(act)
   elseif act == "a" then
     local cur = cb[self.btn]
     if cur and cur.id == "back" then App.pop(); return end
+    if cur and cur.id == "cover" then
+      require("core.external_covers").download(self.port,function(ok)
+        App.toast(ok and L("Capa baixada") or L("Capa indisponível"),ok and "ok" or "warn")
+        self:layout()
+      end)
+      return
+    end
+    if cur and cur.id=="primary" and (self.external or self.port.is_local or self.port.scoped_instance) then return end
     if cur and cur.id == "start" then App.launch_port(self.port); return end
-    if cur and cur.id == "remove" then App.ask_uninstall(self.port);return end
+    if cur and cur.id == "remove" then App.ask_uninstall(self.port); return end
     local _, enabled = self:primary()
     if not enabled and Downloads.pending(self.port.id) then
       App.toast(self.port.name .. L(" já está na Central de Downloads."), "info")
@@ -566,9 +583,49 @@ function S:action(act)
       return
     end
     local p = self.port
-    -- A deteccao de ports existentes e a confirmacao de reinstalacao
-    -- agora acontecem separadamente para SD1 e SD2, antes do download.
-    App.install(self.port)
+    App.choose_install_destination(p,function(opts)
+    App.update_free_space()
+    if p.size and App.free and App.free < p.size + C.SPACE_MARGIN then
+      App.show_dialog({
+        title = L("Espaço insuficiente"),
+        kind = "error",
+        body = string.format(L("O download precisa de pelo menos %s livres (mais o espaço para extrair).\nLivre agora: %s."),
+          U.format_bytes(p.size + C.SPACE_MARGIN), U.format_bytes(App.free)),
+      })
+      return
+    end
+    local st = App.status(p)
+    if st ~= "none" then
+      local found = Manifest.found(p) or {}
+      local list = {}
+      for i, n in ipairs(found) do
+        if i > 3 then list[#list + 1] = string.format(L("… e mais %d"), #found - 3); break end
+        list[#list + 1] = "• " .. C.PORTS_DIR .. "/" .. n
+      end
+      local title, intro
+      if st == "update" then
+        title = L("Atualização disponível")
+        intro = string.format(L("%s já está no seu console (v%s). A versão do catálogo é v%s."),
+          p.name, Manifest.installed_version(p) or "?", p.version)
+      else
+        title = L("Jogo já instalado")
+        intro = p.name .. L(" já está instalado no seu console.")
+      end
+      App.show_dialog({
+        title = title,
+        kind = "warn",
+        body = intro .. "\n" .. table.concat(list, "\n")
+          .. L("\n\nSe clicar em OK, o port será baixado, extraído e instalado novamente. Seus saves e arquivos extras serão mantidos."),
+        buttons = {
+          { label = "OK", fn = function() opts.preapproved=true;App.install(p,opts) end },
+          { label = L("CANCELAR") },
+        },
+        sel = 2,
+      })
+      return
+    end
+    App.install(p,opts)
+    end)
   end
 end
 

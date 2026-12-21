@@ -1,7 +1,7 @@
 -- =============================================================================
 --  Gerenciar Wi-Fi > conectar a uma rede
 --  Nome, sinal, seguranca, senha (teclado na tela), CONECTAR / CANCELAR.
---  O resultado so aparece depois que o gerenciador nativo confirma a conexao
+--  O resultado so aparece depois que o serviço de rede confirma a conexao
 --  (interface conectada e com IP). Senha errada: tenta de novo aqui mesmo.
 -- =============================================================================
 local L = require("lib.i18n").L
@@ -12,14 +12,14 @@ local J = require("core.wifijob")
 local Net = require("core.net")
 local Wifi = require("core.wifi")
 
-local S = {}
+local S = {no_shot=true}
 
 local function W() return App.screens.wifi.W end
 
 function S:enter(p)
-  self.net, self.iface, self.saved, self.backend = p.net, p.iface, p.saved, p.backend
+  self.net, self.iface, self.saved = p.net, p.iface, p.saved
   self.psk = ""
-  self.reveal = false
+  self.backend = p.backend
   self.state = nil         -- nil | "connecting" | resultado
   local km, why = Wifi.key_mgmt(self.net.security)
   self.unsupported = not km and not self.saved and why or nil
@@ -38,13 +38,9 @@ function S:fields()
   return t
 end
 
-function S:has_psk()
-  return not self.unsupported and not self.open
-end
-
 function S:edit_psk()
   App.push("textinput", {
-    title = L("Senha do Wi-Fi"), label = self.net.ssid, value = self.psk, mode = "full", secret = true, max = 63,
+    title = L("Senha do Wi-Fi"), label = self.net.ssid, value = self.psk, mode = "full", secret = true, no_reveal = true, max = 63,
     hint = L("8 a 63 caracteres. X: maiúsculas  •  !#1: símbolos"),
     validate = function(v)
       if #v < 8 then return false, L("A senha precisa ter pelo menos 8 caracteres.") end
@@ -66,18 +62,20 @@ function S:connect()
     self.state = "connecting"
     self.t0 = love.timer.getTime()
     self.job = J.start("connect", {
-      net = { ssid = self.net.ssid, security = self.net.security },
+      backend = self.backend,
+      net = { path = self.net.path, ssid = self.net.ssid, security = self.net.security },
       iface = self.iface,
       psk = self.psk ~= "" and self.psk or nil,
-      uuid = (self.created_uuid or (self.saved and self.saved.uuid)) or nil,
+      uuid = self.saved and self.saved.uuid,
     })
+    self.psk = ""
   end)
 end
 
 function S:cancel_connect()
-  if self.state ~= "connecting" or self.backend == "archr" then return end
+  if self.state ~= "connecting" then return end
   self.cancelling = true
-  J.start("disconnect", { iface = self.iface })        -- o NetworkManager interrompe a tentativa
+  J.cancel(self.job)
 end
 
 function S:update()
@@ -86,29 +84,26 @@ function S:update()
   if not r then return end
   self.job = nil
   local res = r.result or {}
-  if res.created_uuid then self.created_uuid = res.created_uuid end
   Net.invalidate()
   if res.ok then
+    pcall(function() require("core.achievements").unlock("wifi_connect") end)   -- conquista "Conectado"
     self.state = { msg = L("Conectado.") .. (res.ip and ("  IP " .. res.ip) or ""), color = "green", ok = true }
-    self.created_uuid = nil                          -- o perfil fica salvo pelo sistema
     App.toast(L("Conectado a ") .. self.net.ssid .. (res.ip and ("  •  IP " .. res.ip) or ""), "ok")
   else
-    local st = self.cancelling and "cancelled" or (r.error and "failed" or res.state)
+    local st = self.cancelling and "cancelled" or (r.error or res.state)
     self.state = { msg = W().state_text(st), color = st == "auth" and "orange" or "red", code = st }
     if st == "auth" then
-      -- senha errada: o perfil ja existe; basta digitar de novo
+      -- nova tentativa exige nova entrada
       self.need_psk = true
       self.psk = ""
       self.sel = 1
     end
   end
   self.cancelling = false
-  if res.ok then self.psk = "" end
 end
 
 function S:leave_screen()
-  -- tentativa que nunca deu certo: apaga so o perfil criado aqui (nada de outras redes)
-  if self.created_uuid then J.start("forget", { uuid = self.created_uuid }); self.created_uuid = nil end
+  self.psk = ""
   App.pop()
 end
 
@@ -134,9 +129,8 @@ function S:draw()
     if f == "psk" then
       G.panel(x, fy, w, 48, { bg = on and T.c.bg3 or T.c.bg0, border = on and T.c.accent or T.c.line, lw = on and 2 or 1 })
       G.text(T.f.small, L("Senha"), x + 14, fy + 6, T.c.faint)
-      local shown = self.psk == "" and (self.saved and L("(usar a senha salva)") or L("Toque A para digitar")) or (self.reveal and self.psk or string.rep("•", #self.psk))
+      local shown = self.psk == "" and (self.saved and L("(usar a senha salva)") or L("Toque A para digitar")) or (string.rep("•", #self.psk))
       G.text_fit(T.f.bodyb, shown, x + 14, fy + 22, w - 150, self.psk == "" and T.c.faint or T.c.text)
-      G.text(T.f.small, self.reveal and L("Y: ocultar") or L("Y: mostrar"), x + w - 130, fy + 18, T.c.dim, "right", 116)
       fy = fy + 58
     else
       local bw = self.unsupported and w or (w - 10) / 2
@@ -153,21 +147,16 @@ function S:draw()
   -- estado da tentativa
   if self.state == "connecting" then
     local secs = math.floor(love.timer.getTime() - (self.t0 or 0))
-    G.text(T.f.bodyb, L("Conectando...") .. "  (" .. secs .. " s)", x, fy + 4, T.c.yellow, "center", w)
+    G.text(T.f.bodyb, (self.cancelling and L("Cancelando...") or L("Conectando...")) .. "  (" .. secs .. " s)", x, fy + 4, T.c.yellow, "center", w)
     G.progress_busy(x + 60, fy + 30, w - 120, 6, App.t, T.c.yellow)
   elseif type(self.state) == "table" then
     G.text(T.f.bodyb, self.state.msg, x, fy + 4, T.c[self.state.color] or T.c.text, "center", w)
     if self.state.code == "auth" then G.text(T.f.small, L("Digite a senha de novo e toque em CONECTAR."), x, fy + 28, T.c.dim, "center", w) end
   end
 
-  if self.state == "connecting" then
-    if self.backend == "archr" then
-      G.text(T.f.small, L("Aguarde a conclusão da conexão pelo sistema."), x, fy + 44, T.c.dim, "center", w)
-      G.hints({})
-    else G.hints({ { "b", L("Cancelar tentativa") } }) end
+  if self.state == "connecting" then G.hints({ { "b", L("Cancelar tentativa") } })
   else
     local h = { { "dpad", L("Navegar") }, { "a", L("Selecionar") } }
-    if self:has_psk() then h[#h + 1] = { "y", self.reveal and L("Ocultar senha") or L("Mostrar senha") } end
     h[#h + 1] = { "b", L("Voltar") }
     G.hints(h)
   end
@@ -181,7 +170,6 @@ function S:action(act)
   local fields = self:fields()
   if act == "up" or act == "left" then self.sel = (self.sel - 2) % #fields + 1
   elseif act == "down" or act == "right" then self.sel = self.sel % #fields + 1
-  elseif act == "y" then if self:has_psk() then self.reveal = not self.reveal end
   elseif act == "b" then self:leave_screen()
   elseif act == "a" then
     local f = fields[self.sel]

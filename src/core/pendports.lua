@@ -1,4 +1,3 @@
--- Adaptado do R36S PORT HUB v0.5.4, por Lag do Lira. GPL-3.0.
 -- =============================================================================
 --  Ports "na fila" da pasta ports: arquivos .zip/.rar/.7z (inclusive em partes)
 --  que o usuario copiou para a pasta de ports (ex.: baixados do Telegram) e que
@@ -10,7 +9,6 @@
 local U = require("lib.util")
 local C = require("config")
 local AR = require("core.archives")
-local Storage = require("core.portstorage")
 
 local M = { cache = {}, list = {}, scanned = false, notified = false }
 
@@ -22,7 +20,7 @@ local sevenzip
 local function find_7z()
   if sevenzip ~= nil then return sevenzip or nil end
   local cands = {}
-  local env = os.getenv("PORTHUB_7Z")
+  local env = os.getenv("PORTSSTORE_OFFICIAL_7Z")
   if env and env ~= "" then cands[#cands + 1] = env end
   local bundled = C.APP_DIR .. "/bin/7zzs"
   if U.exists(bundled) then
@@ -85,12 +83,11 @@ end
 
 --- o arquivo tem um script .sh na raiz ou numa pasta logo abaixo (formato de port)?
 --- Ficam de fora o proprio hub (update/pacote completo: update_manifest.json,
---- pasta r36sporthub) e o PortMaster: nao sao ports para instalar por aqui.
+--- pasta r36sportsbrstore) e o PortMaster: nao sao ports para instalar por aqui.
 local function looks_like_port(names)
   for _, n in ipairs(names) do
     local l = n:gsub("\\", "/"):lower():gsub("^%./", "")
-    if l == "update_manifest.json" or l == "r36sporthub" or l:find("^r36sporthub/") or l == "r36s port hub.sh"
-      or l:match("^r36sportsbrstore[_/ ]") or l == "r36sportsbrstore" or l:match("^r36s?portsbr store.*%.sh$") or l:match("^r36s ports br store.*%.sh$")
+    if l == "update_manifest.json" or l == "r36sportsbrstore" or l:find("^r36sportsbrstore/") or l == "R36S PORTS BR STORE.sh"
       or l == "portmaster" or l:find("^portmaster/") or l == "portmaster.sh" then
       return false
     end
@@ -105,15 +102,9 @@ end
 
 --- varre a pasta de ports. Devolve a lista { path, name, size, parts, kind }
 function M.scan()
-  local found, cache = {}, {}
-  local card_dirs = {}
-  for _, card in ipairs({ "sd1", "sd2" }) do
-    local d = Storage.get(card)
-    if d and d.readable then card_dirs[#card_dirs+1] = d end
-  end
-  for _, d in ipairs(card_dirs) do
-  local dir = d.path
+  local dir = C.PORTS_DIR
   local out = U.capture("cd " .. U.shq(dir) .. " 2>/dev/null && stat -L -c '%F|%s|%Y|%n' -- * 2>/dev/null") or ""
+  local found, cache = {}, {}
   for line in out:gmatch("[^\n]+") do
     local kind, size, mtime, name = line:match("^([^|]*)|(%d+)|(%d+)|(.*)$")
     if kind == "regular file" or kind == "regular empty file" then
@@ -122,7 +113,7 @@ function M.scan()
       local pi = AR.part_info(name)
       if (EXT[ext] or pi or AR.tar_kind(name)) and not AR.is_extra_part(name) then
         local path = dir .. "/" .. name
-        local key = dir .. "/" .. name .. "|" .. size .. "|" .. mtime
+        local key = dir .. "|" .. name .. "|" .. size .. "|" .. mtime
         local c = M.cache[key]
         if not c then
           local names, could, locked = listing(path)
@@ -133,30 +124,66 @@ function M.scan()
         cache[key] = c
         if c.port then
           local parts = AR.count(path)
-          found[#found + 1] = { path = path, name = name, dir = dir, card = d.card,
-            size = parts > 1 and AR.total_size(path) or tonumber(size),
+          found[#found + 1] = { path = path, name = name, size = parts > 1 and AR.total_size(path) or tonumber(size),
             parts = parts, kind = (pi and pi.kind) or AR.tar_kind(name) or ext }
         end
       end
     end
   end
-  end -- cartoes SD1 e SD2
-  table.sort(found, function(a, b)
-    if a.card ~= b.card then return a.card == "sd1" end
-    return a.name:lower() < b.name:lower()
-  end)
+  table.sort(found, function(a, b) return a.name:lower() < b.name:lower() end)
   M.cache, M.list, M.scanned = cache, found, true
   return found
 end
 
+-- The public UI path never lists archives synchronously. The worker calls
+-- scan(), using a copy of the metadata cache from the same configured root.
+M.generation=0
+M.revision=0
+function M.request(force)
+  local root=C.PORTS_DIR
+  if root~=M.root then
+    M.root=root;M.list={};M.cache={};M.scanned=false
+    M.generation=M.generation+1;M.revision=M.revision+1
+  end
+  if M.thread then
+    if force and M.running_generation==M.generation then
+      M.generation=M.generation+1;M.scanned=false;M.list={};M.revision=M.revision+1
+    end
+    return
+  end
+  if force then M.scanned=false;M.list={};M.revision=M.revision+1 end
+  if M.scanned or not love or not love.thread then return end
+  local ok=pcall(function()
+    M.channel=love.thread.newChannel()
+    M.thread=love.thread.newThread("threads/pendports_thread.lua")
+    M.running_generation=M.generation
+    M.thread:start(M.channel,{root=root,cache=M.cache,generation=M.generation})
+  end)
+  if not ok then M.thread=nil;M.failed=true;M.scanned=true;M.revision=M.revision+1 end
+end
+function M.update()
+  if not M.thread then return false end
+  local result=M.channel:pop()
+  if result or M.thread:getError() or not M.thread:isRunning() then
+    local generation=M.running_generation
+    M.thread=nil;M.channel=nil
+    if generation~=M.generation or M.root~=C.PORTS_DIR then
+      M.request(false);return false
+    end
+    M.failed=not result or result.failed
+    if not M.failed then M.list=result.list or {};M.cache=result.cache or {} end
+    M.scanned=true;M.revision=M.revision+1
+    return true
+  end
+  return false
+end
 function M.count() return #M.list end
 
 --- pedido de instalacao (mesmo formato do Gerenciador de arquivos > instalar como port)
-function M.install(it)
+function M.install(it,choice)
   local p = { id = "file:" .. it.path, slug = U.slug("file_" .. it.name), name = it.name, size = it.size,
     download_url = "", install_check = {}, version = "" }
-  App.install(p, { local_file = it.path, delete_source = true,
-    dest_dir = it.dir, mode = "port" })
+  App.install_local_port(p, { local_file = it.path, delete_source = true, mode = "port" },choice)
 end
 
 return M

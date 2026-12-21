@@ -1,4 +1,3 @@
--- Adaptado do R36S PORT HUB v0.5.4, por Lag do Lira. GPL-3.0.
 -- =============================================================================
 --  Meus Ports > "arquivos prontos para instalar"
 --  Arquivos de port (.zip/.rar/.7z, inclusive em partes) soltos na pasta de
@@ -21,11 +20,11 @@ local TOP, RH = 84, 52
 
 function S:enter()
   self.sel, self.scroll = 1, 0
-  PP.scan()
+  PP.request(not PP.thread and PP.scanned)
 end
 
 function S:resume()
-  PP.scan()
+  PP.request(false)
   self.sel = U.clamp(self.sel or 1, 1, math.max(1, #PP.list))
 end
 
@@ -34,20 +33,24 @@ end
 function S:update()
   local busy = require("core.installer").busy()
   if self.was_busy and not busy then
-    PP.scan()
+    PP.request(false)
     self.sel = U.clamp(self.sel or 1, 1, math.max(1, #PP.list))
   end
   self.was_busy = busy
+  if self.revision~=PP.revision then
+    self.revision=PP.revision
+    self.sel=U.clamp(self.sel or 1,1,math.max(1,#PP.list))
+  end
 end
 
 local function queued(it) return Downloads.pending("file:" .. it.path) end
 
 function S:draw()
   G.header(L("Prontos para instalar"), string.format(I18N.tr(L("%d arquivo(s)")), #PP.list))
-  G.text_fit(T.f.small, L("Ports compactados encontrados no SD1 e SD2."), 16, 54, T.W - 32, T.c.dim)
+  G.text_fit(T.f.small, L("Arquivos de port na pasta ") .. C.PORTS_DIR .. L(" (ex.: baixados do Telegram)."), 16, 54, T.W - 32, T.c.dim)
   local list = PP.list
   if #list == 0 then
-    G.text(T.f.h3, L("Nenhum arquivo de port pendente no SD1 ou SD2."), 0, 200, T.c.dim, "center", T.W)
+    G.text(T.f.h3, PP.thread and L("Analisando arquivos...") or (PP.failed and L("Não foi possível analisar os arquivos.") or L("Nenhum arquivo de port na pasta ports.")), 0, 200, T.c.dim, "center", T.W)
     G.text(T.f.small, L("Copie o .zip, .rar, .7z ou .tar do port para a pasta ports e volte aqui."), 30, 236, T.c.faint, "center", T.W - 60)
   end
   local vis = math.floor((436 - TOP) / (RH + 6))
@@ -64,7 +67,7 @@ function S:draw()
       right = right - tw - 8
     end
     G.text_fit(T.f.bodyb, it.name, x + 52, y + 6, right - x - 60, pal.text)
-    local sub = (it.card == "sd2" and "SD2" or "SD1") .. "  •  " .. (it.kind or ""):upper():gsub("ZIPSPLIT", "ZIP"):gsub("ZIPSPAN", "ZIP") .. "  •  " .. U.format_bytes(it.size or 0)
+    local sub = (it.kind or ""):upper():gsub("ZIPSPLIT", "ZIP"):gsub("ZIPSPAN", "ZIP") .. "  •  " .. U.format_bytes(it.size or 0)
     if it.parts > 1 then sub = sub .. "  •  " .. string.format(I18N.tr(L("%d partes")), it.parts) end
     G.text_fit(T.f.small, sub, x + 52, y + 29, w - 64, pal.dim)
   end
@@ -77,10 +80,14 @@ local function confirm_all()
   if n == 0 then App.toast(L("Todos já estão na fila."), "info"); return end
   App.show_dialog({ title = L("Instalar todos?"), kind = "info",
     body = string.format(I18N.tr(L("%d arquivo(s) vão para a Central de Downloads e serão instalados um de cada vez.")), n)
-      .. L("\n\nSenhas dos grupos e arquivos em partes são tratados sozinhos. Depois de cada instalação bem-sucedida, o arquivo compactado é excluído."),
+      .. L("\n\nSenhas dos grupos e arquivos em partes são tratados sozinhos. No destino alternativo, os arquivos compactados são mantidos. No modo convencional, são excluídos após instalação bem-sucedida."),
     buttons = {
       { label = L("INSTALAR TODOS"), fn = function()
-        for _, it in ipairs(PP.list) do if not queued(it) then PP.install(it) end end
+        local batch={}
+        for _,it in ipairs(PP.list) do if not queued(it) then batch[#batch+1]=it end end
+        App.choose_install_destination({local_archive=true},nil,function(choice)
+          for _,it in ipairs(batch) do PP.install(it,choice) end
+        end)
       end },
       { label = L("CANCELAR") },
     } })
@@ -89,7 +96,7 @@ end
 function S:action(act)
   local list = PP.list
   if act == "b" then App.pop(); return end
-  if #list == 0 then return end
+  if PP.thread or #list == 0 then return end
   if act == "up" then self.sel = math.max(1, self.sel - 1)
   elseif act == "down" then self.sel = math.min(#list, self.sel + 1)
   elseif act == "y" then confirm_all()
@@ -97,10 +104,10 @@ function S:action(act)
     local it = list[self.sel]
     if queued(it) then App.open_downloads(false); return end
     App.show_dialog({ title = L("Instalar como port?"), kind = "info",
-      body = it.name .. "  (" .. U.format_bytes(it.size or 0) .. ")" .. "\n" .. (it.card == "sd2" and "SD2" or "SD1")
+      body = it.name .. "  (" .. U.format_bytes(it.size or 0) .. ")"
         .. (it.parts > 1 and string.format(I18N.tr(L("\nArquivo em %d partes: todas serão usadas, como no PC.")), it.parts) or "")
-        .. "\n\n" .. L("INSTALAR COMO PORT: instala em ") .. it.dir .. L(" com as verificações da loja (script .sh, sem pastas duplicadas).\n\n")
-        .. L("Após a instalação bem-sucedida, o arquivo compactado será excluído."),
+        .. "\n\n" .. L("INSTALAR COMO PORT: escolha o cartão de destino com as verificações da loja.\n\n")
+        .. L("No destino alternativo, o arquivo compactado será mantido. No modo convencional, será excluído após a instalação bem-sucedida."),
       buttons = {
         { label = L("INSTALAR"), fn = function() PP.install(it) end },
         { label = L("CANCELAR") },

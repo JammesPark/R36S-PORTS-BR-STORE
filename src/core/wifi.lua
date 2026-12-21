@@ -1,56 +1,62 @@
--- =============================================================================
---  Wi-Fi pelo gerenciador nativo: IWD no ArchR; NetworkManager nos demais.
---  O dArkOSRE usa NetworkManager + wpa_supplicant (o "Wifi Toggle" do sistema
---  instala os pacotes network-manager e wpasupplicant e usa nmcli/rfkill).
---  Este modulo NAO e um segundo gerenciador: so pede ao NetworkManager.
---
---  Seguranca:
---   * a senha nunca vai na linha de comando (nao aparece em "ps"): ela e
---     entregue ao editor do nmcli pela entrada padrao (pipe);
---   * a senha fica guardada pelo proprio NetworkManager, em
---     /etc/NetworkManager/system-connections (arquivo so do root);
---   * nada de senha em logs, relatorios ou arquivos do hub.
---
---  As funcoes daqui rodam dentro de threads/wifi_thread.lua (podem demorar).
--- =============================================================================
-local U = require("lib.util")
-
-local W = {}
-local ArchR = require("core.wifi_archr")
-
-W.SUDO = false          -- passa a usar "sudo -n" se o NetworkManager negar permissao
-
-local function nm(args)
-  return (W.SUDO and "sudo -n nmcli " or "nmcli ") .. args
+-- All calls that inspect a device or use the system bus run in wifi_thread.
+local U=require("lib.util")
+local W={cancelled=function() return false end}
+local q=U.shq
+function W.ip(value)
+  local ip=(value or ""):match("^(%d+%.%d+%.%d+%.%d+)")
+  if not ip or (value~=ip and not value:match("^%d+%.%d+%.%d+%.%d+/%d+$")) then return end
+  local a,b=ip:match("^(%d+)%.(%d+)")
+  for n in ip:gmatch("%d+") do if tonumber(n)>255 then return end end
+  if tonumber(a)>0 and tonumber(a)<224 and tonumber(a)~=127 and not (tonumber(a)==169 and tonumber(b)==254) then return ip end
+end
+function W.failure(out,code)
+  local s=(out or ""):lower()
+  if code==124 or code==3 or s:find("timed out") then return "timeout" end
+  if s:find("denied") or s:find("not authorized") or s:find("privileges") then return "permission" end
+  if s:find("secret") or s:find("password") or s:find("auth") then return "auth" end
+  if s:find("dhcp") or s:find("ip config") then return "dhcp" end
+  if code==10 then return "unavailable" end
+  if code==8 or code==127 then return "service" end
+  return "association"
 end
 
---- roda um comando e devolve saida, codigo de saida
-local function run(cmd)
-  local out = U.capture("{ " .. cmd .. "; } 2>&1; echo \"__EXIT:$?\"") or ""
-  local code = tonumber(out:match("__EXIT:(%d+)%s*$"))
-  out = out:gsub("__EXIT:%d+%s*$", "")
-  return out, code
+-- LuaJIT io.popen():close() discards the command status. pclose returns the
+-- actual wait status. Only a pipe carries credentials, both outputs discarded.
+local function private_up(cmd,pass)
+  local ok,ffi=pcall(require,"ffi")
+  if not ok then return "",127 end
+  ffi.cdef[[
+    void *popen(const char*,const char*);
+    size_t fwrite(const void*,size_t,size_t,void*);
+    int pclose(void*);
+  ]]
+  local line="802-11-wireless-security.psk:"..pass.."\n"
+  local pipe=ffi.C.popen(cmd.." passwd-file /dev/stdin >/dev/null 2>&1","w")
+  if pipe==nil then return "",127 end
+  local count=ffi.C.fwrite(line,1,#line,pipe)
+  local status=ffi.C.pclose(pipe)
+  if count~=#line or status<0 or status%256~=0 then return "",1 end
+  return "",math.floor(status/256)
 end
 
-local function denied(out)
-  local o = (out or ""):lower()
-  return o:find("not authorized", 1, true) or o:find("insufficient privileges", 1, true)
-    or o:find("permission denied", 1, true)
+local function run(args,pass,priv)
+  local cmd="LC_ALL=C timeout 38 "..(priv and "sudo -n " or "").."nmcli "..args
+  if pass then return private_up(cmd,pass) end
+  local out=U.capture(cmd.." 2>&1; printf '\\n__rc=%s' $?") or ""
+  return out:gsub("\n__rc=%d+$",""),tonumber(out:match("__rc=(%d+)$")) or 127
 end
-
---- nmcli com nova tentativa via sudo quando o NetworkManager nega permissao
-local function nmrun(args)
-  local out, code = run(nm(args))
-  if code ~= 0 and denied(out) and not W.SUDO then
-    W.SUDO = true
-    local o2, c2 = run(nm(args))
-    if c2 == 0 or not denied(o2) then return o2, c2 end
-    W.SUDO = false
+W.run=run
+local function nmrun(args,pass)
+  local out,code=W.run(args,pass,W.SUDO)
+  if code~=0 and not W.SUDO and W.failure(out,code)=="permission" then
+    local check,c=W.run("-t -f RUNNING general status",nil,true)
+    if c==0 and U.trim(check)=="running" then
+      W.SUDO=true
+      return W.run(args,pass,true)
+    end
   end
-  return out, code
+  return out,code
 end
-
---- separa uma linha do modo -t (campos com ":" escapados como "\:")
 function W.split(line)
   local t, cur, i = {}, {}, 1
   while i <= #line do
@@ -74,49 +80,70 @@ local function lines(s)
 end
 
 -- ---------------------------------------------------------------------------
---- Estado geral: nmcli presente, adaptador, radio e conexao ativa
-function W.status()
-  local st = {}
-  if not U.exec_ok("command -v nmcli >/dev/null 2>&1") then
-    st.nmcli = false
-    return st
+local function nmstatus(prefer)
+  local out,code=nmrun("-t -f RUNNING general status")
+  if code~=0 or U.trim(out)~="running" then
+    local reason=W.failure(out,code)
+    if reason=="permission" or reason=="timeout" then return nil,reason end
+    return nil,"service"
   end
-  st.nmcli = true
-  local out, code = nmrun("-t -f RUNNING general status")
-  st.nm_running = code == 0 and U.trim(out):lower() == "running"
-  out = nmrun("radio wifi")
-  local r = U.trim(out):lower()
-  if r == "enabled" then st.radio = true elseif r == "disabled" then st.radio = false end
-  out = nmrun("-t -f DEVICE,TYPE,STATE,CONNECTION device")
-  for _, l in ipairs(lines(out)) do
-    local f = W.split(l)
-    if f[2] == "wifi" then
-      st.iface, st.dev_state, st.connection = f[1], f[3], f[4] ~= "" and f[4] ~= "--" and f[4] or nil
-      break
+  local devices,c=nmrun("-t -f DEVICE,TYPE,STATE,CONNECTION device status")
+  if c~=0 then return nil,W.failure(devices,c) end
+  local best,score=nil,-1
+  for _,line in ipairs(lines(devices)) do
+    local f=W.split(line)
+    if f[2]=="wifi" and f[3]~="unmanaged" and f[1]:match("^[%w._%-]+$") then
+      local rank=(prefer==f[1] and 10 or 0)+(f[3]:match("^connected") and 4 or f[3]=="unavailable" and 0 or 2)
+      if rank>score then best,score=f,rank end
     end
   end
-  if st.iface then
-    out = nmrun("-t -f GENERAL.STATE,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS device show " .. U.shq(st.iface))
-    st.dns = {}
-    for _, l in ipairs(lines(out)) do
-      local k, v = l:match("^([^:]+):(.*)$")
-      if k == "GENERAL.STATE" then st.state_code = tonumber(v:match("^(%d+)"))
-      elseif k and k:match("^IP4%.ADDRESS") then st.ip = st.ip or v:match("^([%d%.]+)")
-      elseif k == "IP4.GATEWAY" and v ~= "" and v ~= "--" then st.gateway = v
-      elseif k and k:match("^IP4%.DNS") and v ~= "" then st.dns[#st.dns + 1] = v end
-    end
-    if st.ip and st.ip:match("^127%.") then st.ip = nil end   -- nunca mostra loopback como Wi-Fi
-    st.connected = st.state_code == 100 and st.ip ~= nil
+  if not best then return nil,"noadapter" end
+  local st={backend="NetworkManager",iface=best[1],dev_state=best[3],dns={}}
+  local radio=U.trim((nmrun("radio wifi")))
+  if radio=="enabled" or radio=="disabled" then st.radio=radio=="enabled" end
+  local info,rc=nmrun("-t -f GENERAL.STATE,GENERAL.CON-UUID,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS device show "..q(st.iface))
+  if rc~=0 then
+    info,rc=nmrun("-t -f GENERAL,IP4 device show "..q(st.iface))
+    if rc~=0 then return nil,W.failure(info,rc) end
   end
+  for _,l in ipairs(lines(info)) do
+    local k,v=l:match("^([^:]+):(.*)$")
+    if k=="GENERAL.STATE" then st.state_code=tonumber(v:match("^%d+"))
+    elseif k=="GENERAL.CON-UUID" then st.uuid=v
+    elseif k and k:match("^IP4%.ADDRESS") then st.ip=st.ip or W.ip(v)
+    elseif k=="IP4.GATEWAY" then st.gateway=v
+    elseif k and k:match("^IP4%.DNS") then table.insert(st.dns,v) end
+  end
+  if st.state_code==100 then
+    local active=nmrun("-t -f IN-USE,SSID,SIGNAL device wifi list ifname "..q(st.iface).." --rescan no")
+    for _,l in ipairs(lines(active)) do
+      local f=W.split(l)
+      if f[1]=="*" and f[2]~="" then st.connection=f[2];st.signal={quality=tonumber(f[3]) or 0} end
+    end
+  end
+  st.connected=st.connection~=nil and st.ip~=nil
   return st
 end
-
---- Pesquisa redes proximas. Devolve lista { ssid, signal, security, in_use, bssid } (uma por SSID)
+function W.status(prefer)
+  W.close()
+  local st,err=nmstatus(prefer)
+  if not st or st.dev_state=="unavailable" and st.radio~=false then
+    local ok,B=pcall(require,"core.wifi_native")
+    if ok then
+      local native,why=B.detect(prefer,W)
+      if native then st=native elseif why and err~="permission" then err=why end
+    end
+  end
+  W.current=st or {reason=err or "service"}
+  return W.current
+end
 function W.scan(iface)
+  if W.native then return W.native:scan() end
   local base = "-t -f IN-USE,SSID,SIGNAL,SECURITY,BSSID device wifi list" .. (iface and (" ifname " .. U.shq(iface)) or "")
   local out, code = nmrun(base .. " --rescan yes")
+  if W.cancelled() then return nil,"cancelled" end
   if code ~= 0 then out, code = nmrun(base) end           -- sem permissao de nova pesquisa: lista atual
-  if code ~= 0 then return nil, U.trim(out) end
+  if code ~= 0 then return nil, W.failure(out,code) end
   local by = {}
   local list = {}
   for _, l in ipairs(lines(out)) do
@@ -145,14 +172,16 @@ end
 
 --- Redes salvas (perfis Wi-Fi do NetworkManager). Nao le senhas.
 function W.saved()
+  if W.native then return W.native:saved() end
   local out, code = nmrun("-t -f NAME,UUID,TYPE,DEVICE connection show")
-  if code ~= 0 then return nil, U.trim(out) end
+  if code ~= 0 then return nil, W.failure(out,code) end
   local t = {}
   for _, l in ipairs(lines(out)) do
     local f = W.split(l)
+    if W.cancelled() then return nil,"cancelled" end
     if f[3] == "802-11-wireless" or f[3] == "wifi" then
-      local ssid = U.trim((nmrun("-g 802-11-wireless.ssid connection show uuid " .. U.shq(f[2]))))
-      t[#t + 1] = { name = f[1], uuid = f[2], active = f[4] ~= "" and f[4] ~= "--", ssid = ssid ~= "" and ssid or f[1] }
+      local ssid = W.ssid(f[2])
+      t[#t + 1] = { name = f[1], uuid = f[2], active = f[4] == (W.current or {}).iface, device = f[4], ssid = ssid ~= "" and ssid or f[1] }
     end
   end
   return t
@@ -161,6 +190,7 @@ end
 --- tipo de seguranca para o NetworkManager (nil = sem suporte aqui)
 function W.key_mgmt(security)
   local s = (security or ""):upper()
+  if s == "OWE" then return nil,"unsupported" end
   if s == "" then return "none" end
   if s:find("802.1X", 1, true) or s:find("EAP", 1, true) then return nil, "enterprise" end
   if s:find("WPA2", 1, true) or s:find("WPA1", 1, true) or s:match("WPA[^3]") or s == "WPA" then return "wpa-psk" end
@@ -169,124 +199,94 @@ function W.key_mgmt(security)
   return "wpa-psk"
 end
 
---- grava a senha no perfil pelo editor do nmcli (senha so pela entrada padrao)
-local function set_psk(uuid, psk)
-  local tmp = os.tmpname()
-  local cmd = "{ " .. nm("connection edit uuid " .. U.shq(uuid)) .. "; } >" .. U.shq(tmp) .. " 2>&1"
-  local p = io.popen(cmd, "w")
-  if not p then os.remove(tmp); return false end
-  p:write("set wifi-sec.psk " .. psk .. "\n", "save persistent\n", "quit\n")
-  p:close()
-  local out = U.read_file(tmp) or ""
-  os.remove(tmp)
-  -- se o editor ecoar a linha digitada, a senha nao sai daqui
-  out = out:gsub("[^\n]*wifi%-sec%.psk[^\n]*", "set wifi-sec.psk ***")
-  if #psk > 0 then
-    local i = out:find(psk, 1, true)
-    while i do out = out:sub(1, i - 1) .. "***" .. out:sub(i + #psk); i = out:find(psk, 1, true) end
-  end
-  local o = out:lower()
-  return not (o:find("error", 1, true) or o:find("failed", 1, true)), out
+function W.ssid(id)
+  local s,code=nmrun("-g 802-11-wireless.ssid connection show uuid "..q(id))
+  if code~=0 then return "" end
+  return W.split((s:gsub("[\r\n]+$","")))[1]
 end
-
---- classifica a saida de uma tentativa de conexao
-local function failure(out, code)
-  local o = (out or ""):lower()
-  if o:find("secrets were required", 1, true) or o:find("no-secrets", 1, true) or o:find("supplicant", 1, true)
-      or o:find("password", 1, true) or o:find("psk", 1, true) or o:find("authentication", 1, true) then
-    return "auth"
-  end
-  if code == 10 or o:find("no network with ssid", 1, true) or o:find("not found", 1, true) then return "unavailable" end
-  if code == 3 or o:find("timeout", 1, true) or o:find("timed out", 1, true) then return "timeout" end
-  if denied(out) then return "permission" end
-  if o:find("deactivated", 1, true) or o:find("disconnected", 1, true) then return "cancelled" end
-  return "failed"
+function W.valid(pass)
+  return not pass or (#pass>=8 and #pass<=63 and not pass:find("[%z\r\n]"))
 end
-
---- espera o estado real: dispositivo conectado (100) e IP valido
-local function wait_connected(iface, secs)
-  for _ = 1, secs * 2 do
-    local st = W.status()
-    if st.iface == iface and st.connected then return st end
-    love.timer.sleep(0.5)
-  end
-  return nil
+function W.verify(status,iface,ssid,id)
+  if not status or status.iface~=iface or status.connection~=ssid or (id and status.uuid~=id) then return "association" end
+  if not W.ip(status.ip) then return "dhcp" end
+  return status.connected and "connected" or "association"
 end
-
---- Conecta. net = { ssid, security }, opts = { iface, psk, uuid (perfil salvo) }
---- Devolve { ok, state, ip, ssid, created_uuid, detail }
-function W.connect(net, opts)
-  local iface = opts.iface
-  local res = { ssid = net.ssid }
-  local uuid = opts.uuid
-  local km, why = W.key_mgmt(net.security)
-  if not uuid and not km then res.state = why; return res end
-
-  if not uuid and km == "none" then
-    -- rede aberta: o NetworkManager cria o perfil sozinho
-    local out, code = nmrun("--wait 40 device wifi connect " .. U.shq(net.ssid) .. (iface and (" ifname " .. U.shq(iface)) or ""))
-    if code ~= 0 then res.state = failure(out, code); res.detail = U.trim(out); return res end
-  else
-    if not uuid then
-      -- rede protegida nova: perfil sem senha + senha pelo editor (entrada padrao)
-      local args = "connection add type wifi con-name " .. U.shq(net.ssid) .. " ssid " .. U.shq(net.ssid)
-        .. (iface and (" ifname " .. U.shq(iface)) or "") .. " wifi-sec.key-mgmt " .. km
-      local out, code = nmrun(args)
-      uuid = out:match("%(([%x%-]+)%)")
-      if code ~= 0 or not uuid then res.state = failure(out, code); res.detail = U.trim(out); return res end
-      res.created_uuid = uuid
+local function result(state,st)
+  return {state=state,ok=state=="connected",ip=st and st.ip}
+end
+function W.connect(net,opts)
+  local iface,pass,id=opts.iface,opts.psk,opts.uuid
+  if not W.valid(pass) then return result("auth") end
+  local st=W.current or W.status(iface)
+  if not iface or iface~=st.iface then return result("noadapter") end
+  if W.cancelled() then return result("cancelled") end
+  local ssid=net.ssid
+  if W.native then return W.native:connect(net,opts) end
+  if id then
+    local saved=W.ssid(id)
+    if saved=="" or ssid and saved~=ssid then return result("unavailable") end
+    ssid=saved
+  end
+  if not ssid or ssid=="" or ssid:find("[%z\r\n]") then return result("unavailable") end
+  if W.verify(st,iface,ssid,id)=="connected" then return result("connected",st) end
+  local created
+  if not id or pass then
+    local km,err=W.key_mgmt(net.security)
+    if not km then return result(err) end
+    if km~="none" and not pass then return result("auth") end
+    local args="connection add save no type wifi ifname "..q(iface).." con-name "..q(ssid)..
+      " ssid "..q(ssid).." connection.autoconnect no"
+    if km~="none" then args=args.." wifi-sec.key-mgmt "..km end
+    local out,code=nmrun(args)
+    id=out:match("%(([%x%-]+)%)%.?%s*$") or out:match("%((%x%x%x%x%x%x%x%x%-%x+%-%x+%-%x+%-%x+)%)%s+successfully")
+    if code~=0 or not id then return result(W.failure(out,code)) end
+    created=id
+  end
+  local reason="cancelled"
+  if not W.cancelled() then
+    local out,code=nmrun("--wait 30 connection up uuid "..q(id).." ifname "..q(iface),pass)
+    reason=W.failure(out,code)
+    for i=1,code==0 and 8 or 1 do
+      st=nmstatus(iface)
+      local phase=W.verify(st,iface,ssid,id)
+      if phase=="connected" then
+        if created then nmrun("connection modify uuid "..q(created).." connection.autoconnect yes") end
+        return result(phase,st)
+      end
+      if W.cancelled() then reason="cancelled";break end
+      if phase=="dhcp" or st and st.state_code==70 then reason="dhcp"
+      elseif code==0 then reason="association"
+      elseif pass and code==4 then
+        local detail=nmrun("-g GENERAL.REASON device show "..q(iface))
+        if detail:lower():match("secret") or detail:lower():match("auth") then reason="auth" end
+      end
+      if code==0 then love.timer.sleep(0.4) end
     end
-    if opts.psk and opts.psk ~= "" then
-      local ok = set_psk(uuid, opts.psk)
-      if not ok then res.state = "failed"; return res end
-    end
-    local out, code = nmrun("--wait 40 connection up uuid " .. U.shq(uuid) .. (iface and (" ifname " .. U.shq(iface)) or ""))
-    if code ~= 0 then res.state = failure(out, code); res.detail = U.trim(out); return res end
   end
-  -- so conta como conectado quando a interface esta mesmo conectada e com IP
-  local st = wait_connected(iface, 15)
-  if not st then res.state = "timeout"; return res end
-  res.ok, res.state, res.ip = true, "connected", st.ip
-  return res
-end
-
-function W.disconnect(iface)
-  local out, code = nmrun("device disconnect " .. U.shq(iface))
-  return code == 0, U.trim(out)
-end
-
-function W.reconnect(uuid, iface)
-  local out, code = nmrun("--wait 40 connection up uuid " .. U.shq(uuid) .. (iface and (" ifname " .. U.shq(iface)) or ""))
-  if code ~= 0 then return { state = failure(out, code), detail = U.trim(out) } end
-  local st = wait_connected(iface, 15)
-  if not st then return { state = "timeout" } end
-  return { ok = true, state = "connected", ip = st.ip }
-end
-
-function W.forget(uuid)
-  local out, code = nmrun("connection delete uuid " .. U.shq(uuid))
-  return code == 0, U.trim(out)
-end
-
--- Preserve the existing NetworkManager implementation and API.
-local nm_impl={}
-for _,name in ipairs({"status","scan","saved","connect","reconnect","disconnect","forget"}) do nm_impl[name]=W[name] end
-function W.backend()
-  if ArchR.available() then return "archr" end
-  if U.exec_ok("command -v nmcli >/dev/null 2>&1") then return "nmcli" end
-  return nil
-end
-function W.status()
-  local backend=W.backend()
-  if backend=="archr" then return ArchR.status() end
-  local st=nm_impl.status()
-  st.backend=backend;st.available=st.nmcli==true;st.running=st.nm_running
-  return st
-end
-for _,name in ipairs({"scan","saved","connect","reconnect","disconnect","forget"}) do
-  W[name]=function(...)
-    if W.backend()=="archr" then return ArchR[name](...) end
-    return nm_impl[name](...)
+  -- Never delete a pre-existing profile or a live/pending connection.
+  if created then
+    local active,rc=nmrun("-g UUID connection show --active")
+    if rc==0 and not active:find(created,1,true) then nmrun("connection delete uuid "..q(created)) end
   end
+  return result(reason)
+end
+function W.reconnect(uuid,iface)
+  return W.connect({},{iface=iface,uuid=uuid})
+end
+function W.disconnect(iface,id)
+  if W.native then return W.native:disconnect(id) end
+  if not id or W.current.uuid~=id or W.current.iface~=iface then return false,"unavailable" end
+  local o,c=nmrun("--wait 12 connection down uuid "..q(id))
+  return c==0,W.failure(o,c)
+end
+function W.forget(id)
+  if W.native then return W.native:forget(id) end
+  if W.ssid(id)=="" then return false,"unavailable" end
+  local o,c=nmrun("connection delete uuid "..q(id))
+  return c==0,W.failure(o,c)
+end
+function W.close()
+  if W.native then W.native.bus:close();W.native=nil end
 end
 return W

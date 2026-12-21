@@ -26,9 +26,9 @@ local GX, GY, CW, CHH, GAPX, GAPY = 18, 70, 192, 108, 11, 9
 local function items()
   return {
     { id = "store", label = L("Central de Conteúdo"), icon = "set_store" },
-    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
+    { id = "esthemes", label = L("Loja de Temas") .. " ES", icon="esthemes" },
     { id = "categories", label = L("Categorias"), icon = "set_grid" },
-    { id = "esthemes", label = L("Loja de Temas").." ES", icon = "set_appearance" },
+    { id = "installed", label = L("Meus Ports"), icon = "set_myports" },
     { id = "favorites", label = L("Favoritos"), icon = "set_favorites" },
     { id = "downloads", label = L("Downloads"), icon = "download" },
     { id = "settings", label = L("Configurações"), icon = "settings" },
@@ -84,14 +84,9 @@ end
 -- ---------------------------------------------------------------------------
 local function draw_top(S, self)
   -- logo + tema + versao
-  local lw = G.logo(14, 1, "header")
-  -- Nomes e versao nao devem sobrepor a logo.
-  local name_x = math.max(190, 14 + lw + 30)
-  local Themes = require("core.themes")
-  local th = Themes.by_id and Themes.by_id[Themes.current]
-  local name = th and U.upper(th.name) or ""
-  G.text(T.f.pix8, name, name_x, 14, T.c.accent)
-  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, name_x, 28, T.c.faint)
+  local lw = G.logo(14, 8, "header")
+  local tx = 14 + lw + 12
+  G.text(T.f.pix8, C.OS_MODE and (C.OS_NAME .. " " .. C.OS_VERSION) or C.VERSION, tx, 20, T.c.faint)
   -- data e hora
   local Clock = require("core.clock")
   local clock = Clock.time()
@@ -102,7 +97,7 @@ local function draw_top(S, self)
   G.text(cf, clock, T.W - 16 - cw, 8, T.c.text)
   G.text(T.f.small, datestr, T.W - 16 - T.f.small:getWidth(datestr), 36, T.c.dim)
   -- aviso de versao nova (faixa deslizante entre o tema e o relogio)
-  local nx = name_x + math.max(T.f.pix8:getWidth(I18N.tr(name)), 90) + 14
+  local nx = tx + T.f.pix8:getWidth(I18N.tr(C.VERSION)) + 14
   S.draw_update_notice(self, T.W - 16 - math.max(cw, T.f.small:getWidth(datestr)) - 12, nx, 14)
 end
 
@@ -115,12 +110,15 @@ local function draw_card(self, i, it)
   -- icone (o do canal da Central mostra a capa do destaque, quando houver)
   local feat = it.id == "store" and self.featured and self.featured[self.feat_i]
   if feat then
+    self:slide(cx+7,cy+5,cw-14,65,function(feat,left)
+    local cx=left-7
     local img = Covers.get(feat)
     local iw, ih = 44, 58
     G.cover(img, feat, cx + 14, cy + 10, iw, ih, Covers.is_loading(feat), App.t)
-    G.text_fit(T.f.pix8, L("EM DESTAQUE"), cx + 68, cy + 16, cw - 80, pal.icon)
+    G.text_fit(T.text_font("small",10), L("Adicionados recentes"), cx + 68, cy + 16, cw - 80, pal.icon)
     local f, ls = G.fit_lines(T.f.small, feat.name, cw - 80, 32, true)
     for li, l in ipairs(ls) do G.text(f, l, cx + 68, cy + 30 + (li - 1) * 15, pal.dim) end
+    end)
   else
     local isz = 44 + 4 * k
     Icons.draw(it.icon, cx + (cw - isz) / 2, cy + 12 - 2 * k, pal.icon, isz / 24)
@@ -173,12 +171,12 @@ function CH.draw(S, self)
   local n = self.featured and #self.featured or 0
   if n > 1 then Covers.get(self.featured[self.feat_i % n + 1]) end
   local hints = { { "dpad", L("Navegar") }, { "a", L("Abrir") }, { "b", C.OS_MODE and L("Energia") or L("Sair") } }
-  if n > 1 then hints[#hints + 1] = { "l1", L("Destaque") } end
+  if n > 1 then hints[#hints + 1] = { "l1/r1", L("Recentes") } end
   if require("core.updnotice").pending() then hints[#hints + 1] = { "select", L("Atualizar") } end
   if G.hints_width(hints, T.f.small) + 24 > S.wifi_left(self) then
-    T.with_base_fonts(function() G.hints(hints); S.draw_wifi(self) end)
+    T.with_base_fonts(function() G.hints(hints,nil,S.wifi_left(self)-8); S.draw_wifi(self) end)
   else
-    G.hints(hints)
+    G.hints(hints,nil,S.wifi_left(self)-8)
     S.draw_wifi(self)
   end
 end
@@ -192,8 +190,9 @@ function CH.action(S, self, act)
   elseif act == "right" then c = (c + 1) % COLS
   elseif act == "up" then r = (r - 1) % ROWS
   elseif act == "down" then r = (r + 1) % ROWS
+  elseif act == "y" then S.open("ranking");return
   elseif act == "a" then
-    S.open(self.ch_items[i].id)
+    S.open((self.ch_items or items())[i].id)
     return
   elseif act == "b" then
     if require("core.prefs").get("exit_mode") == "quit" and not C.OS_MODE then App.quit() else S.exit_dialog() end

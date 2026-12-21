@@ -1,240 +1,259 @@
--- Ajusta a STORE ao painel real, mesmo quando SDL2/KMSDRM apresenta
--- framebuffer 640x480 que o firmware estica para um painel 720x720.
--- Preserva os renderizadores 640x480 e usa uma extensao nativa em paineis quadrados.
-local M = {
-  logical_w = 640, logical_h = 480, base_h = 480, layout = "classic",
-  width = 640, height = 480, -- superficie SDL em coordenadas LÖVE
-  physical_w = 640, physical_h = 480, -- painel (Linux framebuffer/DRM)
-  scale = 1, scale_x = 1, scale_y = 1,
-  x = 0, y = 0, source = "fallback", detected = false,
-  physical_source = "unknown",
+-- =============================================================================
+--  Resolucao da tela
+--  A interface e sempre desenhada em 640x480 (canvas logico) e ampliada para a
+--  tela. Aqui fica a resolucao de saida: reconhecida sozinha no primeiro acesso
+--  ou escolhida pelo usuario (Configuracoes > Aparencia > Resolucao da tela).
+--  Preferencias:
+--    resolution      = "auto" ou "LxA" (so e gravada depois que o usuario
+--                      confirma que a imagem ficou certa)
+--    resolution_try  = resolucao em teste; se o app fechar no meio do teste,
+--                      na proxima abertura ela e descartada
+-- =============================================================================
+local Prefs = require("core.prefs")
+local U = require("lib.util")
+local T = require("ui.theme")
+
+local D = { detected = nil }
+local V=require("core.viewport")
+function D.orientation() return D.orientation_try or Prefs.get("orientation") or "auto" end
+function D.viewport(w,h) return V.fit(w,h,T.W,T.H,D.orientation()) end
+
+-- resolucoes comuns de portateis (ordem crescente)
+D.LIST = {
+  { 480, 320 }, { 640, 480 }, { 720, 480 }, { 720, 720 }, { 854, 480 },
+  { 960, 544 }, { 960, 640 }, { 1024, 600 }, { 1024, 768 }, { 1280, 720 },
+  { 1280, 800 }, { 1920, 1080 },
 }
 
 local function valid(w, h)
-  return type(w) == "number" and type(h) == "number"
-    and w == w and h == h and w >= 160 and h >= 120
-    and w <= 8192 and h <= 8192
+  return type(w) == "number" and type(h) == "number" and w >= 240 and h >= 160 and w <= 7680 and h <= 4320
 end
 
-local function pair(fn, ...)
-  if type(fn) ~= "function" then return nil end
-  local ok,w,h = pcall(fn, ...)
-  if ok and valid(w,h) then return math.floor(w), math.floor(h) end
+function D.key(w, h) return w and (w .. "x" .. h) or "auto" end
+
+function D.parse(s)
+  local w, h = tostring(s or ""):match("^(%d+)x(%d+)$")
+  w, h = tonumber(w), tonumber(h)
+  if valid(w, h) then return w, h end
 end
 
-local function parse_mode(s)
-  if type(s) ~= "string" then return nil end
-  local w,h = s:match("(%d+)%s*x%s*(%d+)")
-  w,h = tonumber(w),tonumber(h)
-  if valid(w,h) then return w,h end
-end
+-- consoles conhecidos fora da base de placas (data/console_signatures.json):
+-- trecho do nome do aparelho (Device Tree, minusculo, sem espacos) -> tela.
+-- A ordem importa: os nomes mais especificos vem antes.
+D.KNOWN = {
+  { "rg52mini", "RG52 Mini", 1280, 720 },
+  { "rgcubexx", "Anbernic RG CubeXX", 720, 720 }, { "rgcube", "Anbernic RG Cube", 720, 720 },
+  { "rg34xx", "Anbernic RG34XX", 720, 480 }, { "rg28xx", "Anbernic RG28XX", 640, 480 },
+  { "rg35xx", "Anbernic RG35XX", 640, 480 }, { "rg40xxv", "Anbernic RG40XX V", 640, 480 },
+  { "rg40xx", "Anbernic RG40XX", 640, 480 }, { "rg353", "Anbernic RG353", 640, 480 },
+  { "rg503", "Anbernic RG503", 960, 544 }, { "rg351mp", "Anbernic RG351MP", 640, 480 },
+  { "rg351v", "Anbernic RG351V", 640, 480 }, { "rg351", "Anbernic RG351P/M", 480, 320 },
+  { "rg552", "Anbernic RG552", 1920, 1152 },
+  { "rgb10max3", "Powkiddy RGB10 Max 3", 1280, 720 }, { "rgb10max2", "Powkiddy RGB10 Max 2", 854, 480 },
+  { "rgb20sx", "Powkiddy RGB20SX", 720, 720 }, { "rgb20pro", "Powkiddy RGB20 Pro", 1024, 768 },
+  { "rgb20s", "Powkiddy RGB20S", 640, 480 }, { "rgb30", "Powkiddy RGB30", 720, 720 },
+  { "rk2023", "Powkiddy RK2023", 640, 480 }, { "x55", "Powkiddy X55", 1280, 720 },
+  { "r36hpromax", "R36H ProMax", 1024, 768 }, { "r36max2", "R36 Max 2", 1024, 768 },
+  { "r36max", "R36 Max", 720, 720 }, { "r36ultrax", "R36 Ultra X", 1024, 768 },
+  { "r36ultra", "R36 Ultra", 720, 720 }, { "r36h", "R36H", 640, 480 }, { "r36s", "R36S", 640, 480 },
+  { "tg5040", "TrimUI Smart Pro", 1280, 720 }, { "tg3040", "TrimUI Brick", 1024, 768 },
+  { "odroidgo3", "ODROID-GO Super", 854, 480 }, { "odroidgo2", "ODROID-GO Advance", 480, 320 },
+}
 
-local function read_file(path)
-  local f = io.open(path,"rb")
-  if not f then return nil end
-  local data = f:read(512)
-  f:close()
-  return data
-end
-
-local function drm_connectors()
-  local ok, process = pcall(io.popen, "ls -1d /sys/class/drm/card*-* 2>/dev/null")
-  if not ok or not process then return {} end
-  local paths = {}
-  for line in process:lines() do
-    if line:match("^/sys/class/drm/card[%w%-]+$") then paths[#paths+1]=line end
+local function read_dt(name)
+  for _, base in ipairs({ "/proc/device-tree/", "/sys/firmware/devicetree/base/" }) do
+    local s = U.read_file(base .. name)
+    if s and s ~= "" then return (s:gsub("%z", " "):gsub("%s+$", "")) end
   end
-  process:close()
-  return paths
 end
 
--- O Linux permite obter a resolucao do painel sem depender da janela SDL.
--- Preferir fb0/mode (modo atual) a /modes (lista de suportados).
--- Se houver apenas /modes, selecionar conector DRM conectado, nao qualquer
--- saida HDMI desconectada. virtual_size e usado somente como ultimo recurso.
-function M.probe_physical(read, list)
-  read = read or read_file
-  list = list or drm_connectors
-  local fw,fh=parse_mode(read("/sys/class/graphics/fb0/mode"))
-  local dw,dh,dp
-  local ok, connectors = pcall(list)
-  if ok and type(connectors)=="table" then
-    local function priority(base)
-      if type(base)~="string" then return 3 end
-      if base:match("%-DSI%-") or base:match("%-eDP%-") or base:match("%-LVDS%-") or base:match("%-DPI%-") then return 0 end
-      return 1
-    end
-    table.sort(connectors,function(a,b)
-      local pa,pb=priority(a),priority(b)
-      if pa~=pb then return pa<pb end
-      return tostring(a)<tostring(b)
-    end)
-    for _,base in ipairs(connectors) do
-      if type(base)=="string" and base:match("^/sys/class/drm/card[%w%-]+$") then
-        local status=(read(base.."/status") or ""):match("^%s*(%S+)")
-        if status=="connected" then
-          dw,dh=parse_mode(read(base.."/modes"))
-          if dw then dp=base.."/modes"; break end
-        end
+--- reconhece o console pelo nome no Device Tree: primeiro na base de placas
+--- do hub (nome exato), depois pela lista de consoles conhecidos
+function D.identify()
+  D.device = nil
+  local model = os.getenv("PORTSSTORE_OFFICIAL_DT_MODEL") or read_dt("model")   -- env: testes
+  if not model or model == "" then return nil end
+  local okj, json = pcall(require, "lib.json")
+  local okr, raw = pcall(love.filesystem.read, "data/console_signatures.json")
+  local db = okj and okr and raw and json.decode(raw) or nil
+  for _, b in ipairs(db and db.boards or {}) do
+    if b.match and b.match.model == model and b.resolution then
+      local w, h = D.parse(b.resolution)
+      if w then
+        if h > w then w, h = h, w end   -- painel em pe: o sistema gira a imagem
+        D.device = { name = b.name, model = model, w = w, h = h }
+        return D.device
       end
     end
   end
-  -- Modo fb0 pode refletir framebuffer LOGICO 640x480, escalado pelo
-  -- KMS para um painel 720x720. Quando as proporcoes divergem, a saida
-  -- DRM conectada representa melhor a resolucao FISICA do painel.
-  if dw and fw and math.abs(dw/dh-fw/fh)>0.04 then return dw,dh,dp end
-  if fw then return fw,fh,"/sys/class/graphics/fb0/mode" end
-  if dw then return dw,dh,dp end
-  local mw,mh=parse_mode(read("/sys/class/graphics/fb0/modes"))
-  if mw then return mw,mh,"/sys/class/graphics/fb0/modes" end
-  local fbs = read("/sys/class/graphics/fb0/virtual_size")
-  if type(fbs)=="string" then
-    local w,h=fbs:match("(%d+)%s*,%s*(%d+)")
-    w,h=tonumber(w),tonumber(h)
-    if valid(w,h) then return w,h,"/sys/class/graphics/fb0/virtual_size" end
+  local key = model:lower():gsub("[%s%-_]", "")
+  local compat = (read_dt("compatible") or ""):lower():gsub("[%s%-_]", "")
+  for _, k in ipairs(D.KNOWN) do
+    if key:find(k[1], 1, true) or compat:find(k[1], 1, true) then
+      D.device = { name = k[2], model = model, w = k[3], h = k[4] }
+      return D.device
+    end
   end
-  return nil
+  D.device = { model = model }   -- nome lido, mas tela desconhecida
+  return D.device
 end
 
-function M.fit(w,h,lw,lh)
-  lw,lh=lw or M.logical_w,lh or M.logical_h
-  if not valid(w,h) or not valid(lw,lh) then w,h,lw,lh=640,480,640,480 end
-  local sc=math.min(w/lw,h/lh)
-  return sc,math.floor((w-lw*sc)/2+0.0001),math.floor((h-lh*sc)/2+0.0001)
+--- reconhece as dimensoes da tela: o modo de video atual (sistema) e, se
+--- falhar, a tela do console reconhecido e o framebuffer
+function D.detect()
+  D.detected = nil
+  pcall(D.identify)
+  if os.getenv("PORTSSTORE_OFFICIAL_RES_UNKNOWN") then return nil end   -- testes
+  local ok, w, h = pcall(love.window.getDesktopDimensions)
+  if os.getenv("PORTSSTORE_OFFICIAL_SDL_FAIL") then ok = false end          -- testes
+  if ok and valid(w, h) then
+    D.detected = { w = w, h = h, src = "SDL" }
+    return D.detected
+  end
+  local dv = D.device
+  if dv and dv.w then
+    D.detected = { w = dv.w, h = dv.h, src = "device" }
+    return D.detected
+  end
+  local s = U.read_file("/sys/class/graphics/fb0/virtual_size")
+  w, h = tostring(s or ""):match("(%d+)%s*,%s*(%d+)")
+  w, h = tonumber(w), tonumber(h)
+  if valid(w, h) then
+    -- o framebuffer as vezes guarda o dobro da altura (buffer duplo)
+    if h >= w * 2 and valid(w, h / 2) and not (D.device and D.device.w and w==D.device.h and h==D.device.w) then h = math.floor(h / 2) end
+    D.detected = { w = w, h = h, src = "fb0" }
+  end
+  return D.detected
 end
 
--- O desenho acontece nas unidades de coordenada da janela LÖVE, mas pode
--- ser esticado pelo firmware quando o painel fisico tem outra proporcao.
--- Por isso os fatores X e Y podem ser DIFERENTES nas coordenadas SDL:
--- depois da conversao do firmware, a imagem fica corretamente em 4:3.
-local active_driver
-local function video_driver()
-  if active_driver then return active_driver end
-  local ok,driver=pcall(function()
-    local ffi=require("ffi")
-    pcall(ffi.cdef,"const char *SDL_GetCurrentVideoDriver(void);")
-    local ptr=ffi.C.SDL_GetCurrentVideoDriver()
-    if ptr~=nil then return ffi.string(ptr):lower() end
-  end)
-  if ok and driver then active_driver=driver;return driver end
-  local explicit=os.getenv("SDL_VIDEODRIVER")
-  if explicit then return explicit:lower() end
-  if os.getenv("WAYLAND_DISPLAY") then return "wayland" end
-  if os.getenv("DISPLAY") then return "x11" end
+function D.current()
+  local w, h = love.graphics.getDimensions()
+  return w, h
 end
-local function desktop_dimensions(window)
-  if not window then return end
-  local flags
-  if window.getMode then
-    local ok,_,_,mode=pcall(window.getMode)
-    if ok and type(mode)=="table" then flags=mode end
-  end
-  local w,h=pair(window.getDesktopDimensions,flags and flags.display or 1)
-  if w then return w,h end
-  return pair(window.getDesktopDimensions)
-end
-function M.detect(graphics,window,resize_w,resize_h,read,list,driver)
-  local w,h,source
-  if valid(resize_w,resize_h) then
-    w,h,source=math.floor(resize_w),math.floor(resize_h),"resize"
+
+--- refaz o canvas logico 640x480 conforme o tamanho atual da tela
+function D.refresh_canvas()
+  local w, h = love.graphics.getDimensions()
+  if w ~= T.W or h ~= T.H or V.rotation(w,h,D.orientation())~=0 then
+    if not App.canvas then
+      App.canvas = love.graphics.newCanvas(T.W, T.H)
+      App.canvas:setFilter("linear", "linear")
+    end
   else
-    w,h=pair(graphics and graphics.getDimensions)
-    if w then source="love.graphics"
+    App.canvas = nil
+  end
+end
+
+--- aplica uma resolucao (w = nil: automatica). Devolve true se a tela ficou
+--- exatamente no tamanho pedido.
+function D.apply(w, h)
+  local windowed = os.getenv("PORTSSTORE_OFFICIAL_WINDOWED") ~= nil
+  local ok, res
+  if not w and D.detected and D.detected.src == "device" then
+    w, h = D.detected.w, D.detected.h
+  end
+  if not w then
+    if windowed then
+      ok, res = pcall(love.window.setMode, 640, 480, { fullscreen = false, vsync = 1 })
     else
-      w,h=pair(window and window.getMode)
-      if w then source="love.window"
+      ok, res = pcall(love.window.setMode, 0, 0, { fullscreen = true, fullscreentype = "desktop", vsync = 1 })
+    end
+  else
+    ok, res = pcall(love.window.setMode, w, h,
+      { fullscreen = not windowed, fullscreentype = "exclusive", vsync = 1 })
+  end
+  pcall(love.mouse.setVisible, false)
+  for _,id in ipairs({"ui.catalog_case","core.covers","ui.tool_covers","ui.skyfx"}) do
+    local mod=package.loaded[id]
+    if mod and mod.reset_display then mod.reset_display() end
+  end
+  -- setMode invalidates the wallpaper canvas too. Repaint it on mode
+  -- change while the window is active, including a resolution rollback.
+  local gfx=package.loaded["ui.gfx"]
+  if gfx and gfx.bg and love.graphics.isActive() then
+    love.graphics.push("all")
+    love.graphics.origin()
+    love.graphics.setScissor()
+    gfx.build_background()
+    love.graphics.pop()
+  end
+  D.refresh_canvas()
+  if not ok or res == false then
+    U.log("Resolução: falha ao aplicar", D.key(w, h), tostring(res))
+    return false
+  end
+  if w then
+    local cw, ch = love.graphics.getDimensions()
+    if cw ~= w or ch ~= h then
+      U.log("Resolução: pedida", D.key(w, h), "obtida", D.key(cw, ch))
+      return false
+    end
+  end
+  U.log("Resolução aplicada:", D.key(w, h), D.key(love.graphics.getDimensions()))
+  return true
+end
+
+--- aplica uma preferencia ("auto" ou "LxA")
+function D.apply_key(k)
+  local w, h = D.parse(k)
+  return D.apply(w, h)
+end
+
+function D.saved() return Prefs.get("resolution") end
+
+--- na abertura do app: reconhece a tela e aplica a resolucao salva
+function D.boot()
+  D.detect()
+  if Prefs.get("resolution_try") then
+    -- o app fechou no meio de um teste: a resolucao testada nao vale
+    U.log("Resolução: teste interrompido descartado", Prefs.get("resolution_try"))
+    Prefs.set("resolution_try", nil)
+  end
+  local saved = D.saved()
+  local w, h = D.parse(saved)
+  -- o sistema nao informou a tela, mas o console foi reconhecido: usa a tela
+  -- do modelo (se o sistema recusar, fica como esta)
+  if not saved and D.detected and D.detected.src == "device" then
+    local cw, ch = love.graphics.getDimensions()
+    if cw ~= D.detected.w or ch ~= D.detected.h then
+      if D.apply(D.detected.w, D.detected.h) then
+        U.log("Resolução do console reconhecido aplicada:", D.device and D.device.name, D.key(D.detected.w, D.detected.h))
       else
-        w,h=pair(window and window.getDesktopDimensions)
-        if w then source="desktop"
-        else w,h,source=640,480,"fallback" end
+        U.log("Resolução do console reconhecido recusada:", D.key(D.detected.w, D.detected.h))
       end
     end
   end
-  local pw,ph,p_source=M.probe_physical(read,list)
-  local full=window and window.getFullscreen and window.getFullscreen() or false
-  local dw,dh=desktop_dimensions(window)
-  driver=driver or video_driver()
-  -- A compositor can host multiple displays or a nested X server. Its active
-  -- SDL output is authoritative. Host DRM/fb0 may describe an unrelated GPU.
-  if full and dw and (driver=="x11" or driver=="wayland" or driver=="windows" or driver=="cocoa") then
-    pw,ph,p_source=dw,dh,"SDL desktop"
-  elseif full and dw==w and dh==h and pw and p_source:find("/fb0/",1,true)
-      and w*h>pw*ph and ((w>=h)==(pw>=ph)) then
-    pw,ph,p_source=w,h,"SDL desktop"
-  end
-  if not pw then pw,ph,p_source=w,h,source end
-  local native_w,native_h=pw,ph
-  -- DRM often reports the native portrait panel while SDL already rotates it.
-  -- Use the surface orientation when the reciprocal aspect matches. Also
-  -- accept the desktop mode as corroboration for a lower-resolution surface.
-  -- Do not infer rotation from a mere difference in aspect (e.g. RGB30).
-  local rotated=false
-  if source~="fallback" and ((pw<ph and w>h) or (pw>ph and w<h)) then
-    local function same_aspect(a,b)
-      return math.abs(a/b - 1) <= 0.02
-    end
-    local desktop_matches=dw and ((dw>dh and w>h) or (dw<dh and w<h))
-      and same_aspect(dw/dh,ph/pw)
-    if same_aspect(w/h,ph/pw) or desktop_matches then
-      pw,ph=ph,pw
-      rotated=true
+  if w then
+    local cw, ch = love.graphics.getDimensions()
+    if cw ~= w or ch ~= h then
+      if not D.apply(w, h) then
+        U.log("Resolução salva incompatível, voltando para a automática:", saved)
+        Prefs.set("resolution", "auto")
+        D.apply(nil)
+      end
     end
   end
-  -- The extra native region is display-only; the classic theme and recorder
-  -- retain their original 640x480 geometry.
-  -- SDL sometimes exposes the native portrait scanout to a landscape handheld.
-  -- Rotate only the final presentation; games, themes and recordings stay 4:3.
-  local turn=0
-  if full and pw<ph and w<h and math.abs(pw/ph-1)>0.04 then
-    local orientation=(read or read_file)("/sys/class/graphics/fbcon/rotate")
-    turn=tonumber(orientation)==3 and -1 or 1
-  end
-  local view_w,view_h=pw,ph
-  local surface_w,surface_h=w,h
-  if turn~=0 then view_w,view_h=ph,pw;surface_w,surface_h=h,w end
-  local square=math.abs(pw/ph-1)<=0.04
-  local lh=square and math.floor(640*ph/pw+0.5) or 480
-  local layout=square and "square" or "classic"
-  local changed=(turn~=M.turn or full~=M.fullscreen or lh~=M.logical_h or layout~=M.layout or native_w~=M.native_w or native_h~=M.native_h or rotated~=M.rotated or w~=M.width or h~=M.height or pw~=M.physical_w
-    or ph~=M.physical_h or source~=M.source or p_source~=M.physical_source)
-  M.native_w,M.native_h,M.rotated=native_w,native_h,rotated
-  M.width,M.height,M.source=w,h,source
-  M.turn,M.fullscreen,M.driver=turn,full,driver
-  M.physical_w,M.physical_h,M.physical_source=pw,ph,p_source
-  M.detected = source~="fallback" or p_source~="fallback"
-  M.logical_h,M.layout=lh,layout
-  M.scale,M.physical_x,M.physical_y=M.fit(view_w,view_h,640,lh)
-  M.scale_x=M.scale*surface_w/view_w
-  M.scale_y=M.scale*surface_h/view_h
-  M.x=M.physical_x*surface_w/view_w
-  M.y=M.physical_y*surface_h/view_h
-  return changed
+  D.refresh_canvas()
+  local w,h=D.current()
+  local v=D.viewport(w,h)
+  U.log("Tela:",D.device and (D.device.name or D.device.model) or "?",D.key(w,h),
+    "orientacao",D.orientation(),math.floor(math.deg(v.angle)),string.format("escala %.4f x %.4f",v.sx,v.sy))
 end
 
-function M.orient(graphics)
-  if M.turn==1 then graphics.translate(M.width,0);graphics.rotate(math.pi/2)
-  elseif M.turn==-1 then graphics.translate(0,M.height);graphics.rotate(-math.pi/2) end
+--- primeiro acesso: o console foi reconhecido, mas o sistema esta numa
+--- resolucao diferente da tela do modelo -> testar a do console (com volta
+--- automatica se a imagem nao ficar certa)
+function D.console_res_to_test()
+  local dv = D.device
+  if D.saved() or not (dv and dv.w) or not D.detected then return nil end
+  local cw, ch = love.graphics.getDimensions()
+  if (cw == dv.w and ch == dv.h) or (cw==dv.h and ch==dv.w) then return nil end
+  return D.key(dv.w, dv.h)
 end
--- Draw at the final physical origin in one operation. The same rotation
--- and viewport are used by the inverse input transform, including offsets.
-function M.present(graphics,drawable,sx,sy)
-  local x,y,angle=M.x,M.y,0
-  if M.turn==1 then x,y,angle=M.width-y,x,math.pi/2
-  elseif M.turn==-1 then x,y,angle=y,M.height-x,-math.pi/2 end
-  graphics.draw(drawable,x,y,angle,sx,sy)
+
+--- a tela nao foi reconhecida e o usuario ainda nao escolheu uma resolucao
+function D.needs_choice()
+  return D.detected == nil and D.saved() == nil
 end
-function M.needs_canvas()
-  return (M.turn or 0)~=0 or M.layout=="square" or math.abs(M.scale_x-1)>0.0001 or math.abs(M.scale_y-1)>0.0001
-    or math.abs(M.x)>0.0001 or math.abs(M.y)>0.0001
-end
-function M.dimensions() return M.physical_w,M.physical_h end
-function M.label() return string.format("%dx%d",M.physical_w,M.physical_h) end
-function M.to_logical(px,py)
-  if type(px)~="number" or type(py)~="number"
-      or M.scale_x<=0 or M.scale_y<=0 then return nil end
-  if M.turn==1 then px,py=py,M.width-px elseif M.turn==-1 then px,py=M.height-py,px end
-  local x,y=(px-M.x)/M.scale_x,(py-M.y)/M.scale_y
-  if x<0 or y<0 or x>=M.logical_w or y>=M.base_h then return nil end
-  return x,y
-end
-return M
+
+return D

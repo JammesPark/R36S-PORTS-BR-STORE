@@ -1,88 +1,41 @@
 -- =============================================================================
 --  Manutencao > Analisador do cartao SD (somente leitura, so quando pedido)
---  L1/R1 escolhem SD1 ou SD2 | A analisa/entra na pasta | B volta
---  X alterna abas depois de analisar | Y analisa novamente
+--  A analisa/entra na pasta | B volta uma pasta (ou sai) | L1/R1 trocam a aba
+--  Y analisa de novo
 -- =============================================================================
 local L = require("lib.i18n").L
 local T = require("ui.theme")
 local G = require("ui.gfx")
 local U = require("lib.util")
 local C = require("config")
+local Ftp = require("core.ftp")
 local lg = love.graphics
 
 local S = {}
 local TABS = { L("PASTAS"), L("MAIORES ARQUIVOS") }
 local LIST_Y, ROW_H, VISIBLE = 132, 38, 8
-local CARDS = {
-  { id = "sd1", label = "SD1", path = "/roms" },
-  { id = "sd2", label = "SD2", path = "/roms2" },
-}
 
 local function df(root)
   local out = U.capture("df -Pk " .. U.shq(root) .. " 2>/dev/null") or ""
   for line in out:gmatch("[^\n]+") do
-    local device, total, used, avail, mount = line:match("^(%S+)%s+(%d+)%s+(%d+)%s+(%d+)%s+%d+%%%s+(/.*)$")
-    if device then
-      return { device = device, total = tonumber(total) * 1024, used = tonumber(used) * 1024,
-        free = tonumber(avail) * 1024, mount = mount }
+    local total, used, avail, mount = line:match("%s(%d+)%s+(%d+)%s+(%d+)%s+%d+%%%s+(/.*)$")
+    if total then
+      return { total = tonumber(total) * 1024, used = tonumber(used) * 1024, free = tonumber(avail) * 1024, mount = mount }
     end
   end
-end
-
--- Retorna apenas um diretorio legivel. O SD2 deve estar num sistema de arquivos
--- diferente do SD1; uma pasta /roms2 vazia nao significa um segundo cartao.
-local function probe(card)
-  if not U.is_dir(card.path) then
-    return nil, nil, L("Cartão não encontrado ou não montado.")
-  end
-  local info = df(card.path)
-  if not info then
-    return nil, nil, L("Não foi possível consultar o cartão selecionado.")
-  end
-  local real = U.trim(U.capture("readlink -f -- " .. U.shq(card.path) .. " 2>/dev/null") or "")
-  if real == "" or real == "/" then
-    return nil, nil, L("O caminho do cartão não é seguro para análise.")
-  end
-  if card.id == "sd2" then
-    local primary = U.is_dir("/roms") and df("/roms") or nil
-    local real1 = U.trim(U.capture("readlink -f -- '/roms' 2>/dev/null") or "")
-    if info.mount == "/" or (primary and (primary.device == info.device or primary.mount == info.mount))
-        or (real1 ~= "" and real == real1) then
-      return nil, nil, L("SD2 não está montado separadamente do SD1.")
-    end
-  end
-  return real:gsub("/+$", ""), info, nil
-end
-
-function S:select_card(index)
-  self.card_index = index
-  self.card = CARDS[index]
-  self.root, self.disk, self.unavailable = probe(self.card)
-  self.state = self.unavailable and "error" or "idle"
-  self.error = self.unavailable
-  self.result, self.items, self.cwd, self.back = nil, nil, nil, {}
-  self.tab, self.sel, self.scroll = 1, 1, 0
 end
 
 function S:enter()
-  self:select_card(C.PORTS_DIR == "/roms2/ports" and 2 or 1)
+  self.root = Ftp.detect_root() or C.PORTS_DIR
+  self.disk = df(self.root)
+  self.state = "idle"
+  self.tab = 1
+  self.sel, self.scroll = 1, 0
 end
 
 function S:leave() self:cancel() end
 
 function S:start()
-  -- Revalida a montagem imediatamente antes da leitura: os cartoes podem
-  -- ter sido trocados desde a abertura da tela.
-  local root, disk, err = probe(self.card)
-  self.root, self.disk, self.unavailable = root, disk, err
-  self.error = err
-  if err then
-    self.state = "error"
-    App.toast(err, "warn")
-    return
-  end
-  self.result, self.items, self.cwd, self.back = nil, nil, nil, {}
-  self.tab, self.sel, self.scroll = 1, 1, 0
   self.state = "scanning"
   self.progress = { files = 0, bytes = 0, elapsed = 0 }
   self.out = love.thread.getChannel("hub_sdscan_out")
@@ -91,6 +44,7 @@ function S:start()
   self.t0 = love.timer.getTime()
   self.thread = love.thread.newThread("threads/sdscan_thread.lua")
   self.thread:start(self.root, "hub_sdscan_out", "hub_sdscan_ctl", C.TMP_DIR .. "/sdscan.pid")
+  self.disk = df(self.root)
 end
 
 function S:cancel()
@@ -156,12 +110,11 @@ function S:draw_disk()
   local x, y, w = 12, 48, T.W - 24
   G.panel(x, y, w, 48, { bg = T.c.bg1 })
   if not d then
-    G.text_fit(T.f.body, self.unavailable or L("Não foi possível ler o espaço do cartão."),
-      x + 12, y + 14, w - 24, T.c.red)
+    G.text(T.f.body, L("Não foi possível ler o espaço do cartão (") .. self.root .. ").", x + 12, y + 14, T.c.red)
     return
   end
   local frac = d.total > 0 and d.used / d.total or 0
-  G.text(T.f.bodyb, self.card.label .. " (" .. self.card.path .. ")", x + 12, y + 6, T.c.text)
+  G.text(T.f.bodyb, L("Cartão: ") .. self.root, x + 12, y + 6, T.c.text)
   local info = string.format(L("Total %s  •  Usado %s (%d%%)  •  Livre %s"), U.format_bytes(d.total), U.format_bytes(d.used),
     math.floor(frac * 100 + 0.5), U.format_bytes(d.free))
   G.text(T.f.small, info, x + w - 12 - T.f.small:getWidth(info), y + 8, T.c.dim)
@@ -169,21 +122,21 @@ function S:draw_disk()
 end
 
 function S:draw()
-  G.header(L("Analisador do cartão SD"), L("Somente leitura") .. "  •  " .. self.card.label)
+  G.header(L("Analisador do cartão SD"), L("Somente leitura"))
   T.with_base_fonts(self.draw_disk, self)   -- faixa de 48 px: tamanho padrao
   local px, py, pw = 12, 104, T.W - 24
   if self.state == "idle" or self.state == "error" then
     G.panel(px, py, pw, 330, { bg = T.c.bg1 })
-    G.text(T.f.pix16, L("ANALISAR O CARTÃO") .. " " .. self.card.label, px, py + 94, T.c.accent2, "center", pw)
+    G.text(T.f.pix16, L("ANALISAR O CARTÃO"), px, py + 100, T.c.accent2, "center", pw)
     G.text(T.f.body, L("Mostra o tamanho de cada pasta e os maiores arquivos.\nA análise só lê o cartão: nada é movido, alterado ou apagado.\nCartões cheios podem levar alguns minutos."),
       px + 30, py + 140, T.c.dim, "center", pw - 60)
     if self.error then G.text(T.f.small, self.error, px + 20, py + 230, T.c.red, "center", pw - 40) end
-    G.hints({ { "l1", L("Cartão") }, { "r1", L("Cartão") }, { "a", L("Analisar agora") }, { "b", L("Voltar") } })
+    G.hints({ { "a", L("Analisar agora") }, { "b", L("Voltar") } })
     return
   end
   if self.state == "scanning" then
     G.panel(px, py, pw, 330, { bg = T.c.bg1 })
-    G.text(T.f.pix16, L("ANALISANDO...") .. " " .. self.card.label, px, py + 100, T.c.yellow, "center", pw)
+    G.text(T.f.pix16, L("ANALISANDO..."), px, py + 100, T.c.yellow, "center", pw)
     G.progress_busy(px + 60, py + 136, pw - 120, 10, App.t, T.c.yellow)
     local p = self.progress
     G.text(T.f.body, string.format(L("%d arquivos lidos  •  %s  •  %s"), p.files or 0, U.format_bytes(p.bytes or 0),
@@ -195,7 +148,7 @@ function S:draw()
   -- resultado
   local r = self.result
   local x = 12
-  G.button_icon("x", x, 106)
+  G.button_icon("l1", x, 106)
   x = x + 30
   for i, t in ipairs(TABS) do
     local w = T.f.pix8:getWidth(t) + 24
@@ -204,6 +157,7 @@ function S:draw()
     G.text(T.f.pix8, t, x, 110, on and T.c.bg0 or T.c.dim, "center", w)
     x = x + w + 8
   end
+  G.button_icon("r1", x, 106)
   local summary
   if self.tab == 1 then
     summary = vpath(self, self.cwd) .. "  •  " .. U.format_bytes(self.dir_total)
@@ -250,7 +204,7 @@ function S:draw()
     local sz = U.format_bytes(e.size)
     G.text(ft, sz, T.W - 28 - ft:getWidth(sz), y + 9 + math.floor((T.base_font(T.f.bodyb):getHeight() - ft:getHeight()) / 2), on and T.c.text or T.c.dim)
   end
-  local hints = { { "l1", L("Cartão") }, { "r1", L("Cartão") }, { "x", L("Aba") } }
+  local hints = { { "l1", L("Aba") } }
   local cur = list[self.sel]
   if self.tab == 1 and cur and cur.dir then hints[#hints + 1] = { "a", L("Abrir pasta") } end
   hints[#hints + 1] = { "b", (self.tab == 1 and self.cwd ~= self.root) and L("Pasta acima") or L("Voltar") }
@@ -263,12 +217,6 @@ function S:action(act)
     if act == "b" then self:cancel() end
     return
   end
-  if act == "l1" or act == "r1" then
-    local next_index = act == "r1" and (self.card_index % #CARDS) + 1
-      or ((self.card_index + #CARDS - 2) % #CARDS) + 1
-    self:select_card(next_index)
-    return
-  end
   if self.state ~= "done" then
     if act == "a" then self:start()
     elseif act == "b" then App.pop() end
@@ -279,7 +227,7 @@ function S:action(act)
   elseif act == "down" then self.sel = math.min(math.max(1, #list), self.sel + 1)
   elseif act == "left" then self.sel = math.max(1, self.sel - VISIBLE)
   elseif act == "right" then self.sel = math.min(math.max(1, #list), self.sel + VISIBLE)
-  elseif act == "x" then
+  elseif act == "l1" or act == "r1" then
     self.tab = self.tab == 1 and 2 or 1
     self.sel, self.scroll = 1, 0
     if self.tab == 1 then self:open_dir(self.cwd) end

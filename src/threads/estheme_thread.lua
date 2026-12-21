@@ -86,29 +86,38 @@ local function run()
     local sum = capture("sha256sum " .. shq(ZIP) .. " 2>/dev/null"):match("^(%x+)")
     if not sum or sum:lower() ~= job.sha256 then fail(L("O arquivo baixado não confere (sha256).")) end
   end
-  local head = capture("head -c 4 " .. shq(ZIP) .. " | od -An -tx1 2>/dev/null"):gsub("%s", "")
-  if head ~= "504b0304" then fail(L("O arquivo baixado não é um ZIP válido.")) end
-  if not sh("command -v unzip >/dev/null 2>&1") then fail(L("O comando unzip não está disponível no sistema.")) end
-  if not sh("unzip -tqq " .. shq(ZIP) .. " >/dev/null 2>&1") then fail(L("O ZIP está corrompido (teste de integridade falhou).")) end
-
-  -- 3) conteudo seguro: nada fora da pasta (ZIP Slip) e nenhum link simbolico
-  local names = capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
-  local tops, n = {}, 0
-  for name in names:gmatch("[^\n]+") do
-    n = n + 1
-    if name:sub(1, 1) == "/" or name:find("\\", 1, true) or name == ".." or name:match("^%.%./")
-        or name:find("/%.%./") or name:match("/%.%.$") then
-      fail(L("O ZIP tem um caminho inseguro (") .. name .. L("). Instalação recusada."))
+  local F=require("core.updater.formats")
+  if F.detect_magic(ZIP)~="zip" then fail(L("O arquivo baixado não é um ZIP válido.")) end
+  local tool={kind="unzip",bin="unzip"}
+  if not sh("unzip -Z1 "..shq(ZIP).." >/dev/null 2>&1 && unzip -Zl "..shq(ZIP).." >/dev/null 2>&1") then
+    tool=F.detect_tools({bundled=job.bundled,env=os.getenv("PORTSSTORE_OFFICIAL_7Z")}).zip
+    if not tool or tool.kind~="7z" then fail(L("O comando unzip não está disponível no sistema.")) end
+  end
+  if not F.test(tool,ZIP) then fail(L("O ZIP está corrompido (teste de integridade falhou).")) end
+  local entries=F.list(tool,ZIP)
+  if not entries or #entries==0 then fail(L("O ZIP está vazio.")) end
+  local tops,unc,xml={},0,false
+  for _,e in ipairs(entries) do
+    local name=e.path
+    if e.link then fail(L("O ZIP contém links simbólicos. Instalação recusada.")) end
+    if name=="" or name:sub(1,1)=="/" or name:find("\\",1,true) or name:find("%c") or name:match("^%a:")
+        or ("/"..name.."/"):find("/../",1,true) then
+      fail(L("O ZIP tem um caminho inseguro (")..name..L("). Instalação recusada."))
     end
-    tops[name:match("^([^/]+)") or name] = true
+    if not e.dir and (name=="theme.xml" or name:match("/theme%.xml$")) then xml=true end
+    tops[name:match("^([^/]+)") or name]=true
+    unc=unc+(e.size or 0)
   end
-  if n == 0 then fail(L("O ZIP está vazio.")) end
-  for line in capture("unzip -Z " .. shq(ZIP) .. " 2>/dev/null"):gmatch("[^\n]+") do
-    if line:match("^l[rwx%-]") then fail(L("O ZIP contém links simbólicos. Instalação recusada.")) end
+  if not xml then fail(L("O pacote não tem theme.xml: não parece um tema do EmulationStation.")) end
+  if job.archive then
+    if not target_ok() or not sh("mv -n "..shq(ZIP).." "..shq(dst).." && test ! -e "..shq(ZIP)) then
+      fail(L("O caminho do tema mudou: nada foi apagado."))
+    end
+    sh("rm -rf "..shq(W))
+    OUT:push({t="done",archive=dst})
+    return
   end
 
-  -- 4) espaco livre (tamanho descompactado + margem)
-  local unc = tonumber(capture("unzip -Zt " .. shq(ZIP) .. " 2>/dev/null"):match("(%d+) bytes uncompressed") or "0") or 0
   local avail = tonumber(capture("df -Pk " .. shq(job.dest) .. " 2>/dev/null | tail -n 1"):match("^%S+%s+%d+%s+%d+%s+(%d+)") or "0") * 1024
   if avail > 0 and avail < unc + job.margin then
     fail(string.format(L("Espaço insuficiente: o tema precisa de %.0f MB livres."), (unc + job.margin) / 1048576))
@@ -116,8 +125,7 @@ local function run()
 
   -- 5) extrair na pasta temporaria
   OUT:push({ t = "phase", phase = "extract" })
-  local h = capture("unzip -o -q " .. shq(ZIP) .. " -d " .. shq(STAGE) .. " >/dev/null 2>&1; echo $?")
-  if (tonumber(h:match("%d+") or "9") or 9) > 1 then fail(L("Falha ao extrair o tema (arquivo corrompido ou cartão cheio).")) end
+  if not F.extract(tool,ZIP,STAGE) then fail(L("Falha ao extrair o tema (arquivo corrompido ou cartão cheio).")) end
   local count = 0
   for _ in pairs(tops) do count = count + 1 end
   local root = STAGE

@@ -1,0 +1,52 @@
+{
+  "id": "rebel",
+  "name": "Rebel Edition",
+  "description": "Rebel Edition",
+  "version": "2.0.0",
+  "author": "R36SPORTSBR STORE",
+  "colors": {
+    "bg0": "#0B0B0C",
+    "bg1": "#212124",
+    "bg2": "#343438",
+    "bg3": "#A60010",
+    "line": "#77777A",
+    "text": "#FAFAF5",
+    "dim": "#D1D1D1",
+    "faint": "#A0A0A0",
+    "accent": "#E60012",
+    "accent2": "#FAFAF5",
+    "yellow": "#FFCC64",
+    "green": "#59E39A",
+    "red": "#FF515B",
+    "orange": "#FF925C",
+    "black": "#000000",
+    "shadow": "#00000099"
+  },
+  "buttons": {
+    "a": "#FAFAF5",
+    "b": "#FAFAF5",
+    "x": "#FAFAF5",
+    "y": "#FFCC64",
+    "l1": "#D1D1D1",
+    "r1": "#D1D1D1",
+    "start": "#D1D1D1",
+    "select": "#D1D1D1",
+    "dpad": "#D1D1D1"
+  },
+  "style": {
+    "background": "rebel",
+    "layout": "rebel",
+    "round": 0.15,
+    "glow": "#E60012",
+    "scanlines": false,
+    "focus": "#FAFAF5",
+    "card": {
+      "fill": "#212124",
+      "line": "#77777A",
+      "text": "#FAFAF5",
+      "dim": "#D1D1D1",
+      "faint": "#A0A0A0",
+      "icon": "#FAFAF5"
+    }
+  }
+}

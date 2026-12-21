@@ -1,10 +1,9 @@
 {
   "id": "forcesith",
   "name": "Force Nexus — Dark",
-  "description": "Dark vermelho — identidade visual oficial da R36S PORTS BR STORE.",
+  "description": "Dark vermelho — identidade visual oficial da R36S PORTS STORE.",
   "version": "1.0.14",
   "author": "R36SPORTSBR STORE",
-  "preview": "preview.png",
   "colors": {
     "bg0": "#0A070B",
     "bg1": "#1B1016",
@@ -50,7 +49,6 @@
       "faint": "#9C6572",
       "icon": "#FF1744"
     },
-    "list": "grid",
-    "logo_header_scale": 1.1
+    "list": "grid"
   }
 }

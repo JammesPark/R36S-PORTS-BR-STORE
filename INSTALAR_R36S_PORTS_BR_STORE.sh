@@ -671,12 +671,12 @@ VERSION="$(python3 - "$TMP/update.json" "$TMP/info" <<'PYVER'
 import json,re,sys
 j=json.load(open(sys.argv[1],encoding='utf-8'))
 v=j.get('version','')
-if not isinstance(v,str) or not re.fullmatch(r'\d+\.\d+\.\d+-beta',v):
+if not isinstance(v,str) or not re.fullmatch(r'\d+\.\d+\.\d+',v):
     raise ValueError('Invalid official version')
-if j.get('status')!='published':
+if j.get('status')!='published' or j.get('enabled') is not True or j.get('channel')!='official' or j.get('app_id')!='r36sportsbrstore':
     raise ValueError('Official release not published')
-name=f'R36SPORTSBR_STORE_{v}.zip'
-expected=f'https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases/download/v{v}/{name}'
+name=f'R36S-PORTS-STORE-{v}.zip'
+expected=f'https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download/v{v}/{name}'
 url=j.get('package_url',j.get('url'))
 sha=j.get('package_sha256',j.get('sha256'))
 size=j.get('package_size',j.get('size'))
@@ -777,7 +777,7 @@ with zipfile.ZipFile(zip_path) as z:
         if x.filename!=manifest_path and x.filename not in allowed_docs and x.filename not in ignored_legacy and not valid(x.filename):raise ValueError(tr('arquivo inesperado: ','archivo inesperado: ','unexpected file: ','Неожиданный файл: ')+x.filename)
         if (x.external_attr>>16)&0o170000==0o120000:raise ValueError(tr('link simbolico no ZIP','enlace simbólico dentro del ZIP','symlink inside ZIP','Ссылка внутри ZIP'))
     m=json.loads(z.read(manifest_path))
-    if m.get('name') not in {store_name,'R36SPORTSBR STORE'} or m.get('type')!='full' or m.get('version')!=version:
+    if m.get('name') not in {'R36S PORTS STORE',store_name,'R36SPORTSBR STORE'} or m.get('channel')!='official' or m.get('app_id')!=app_name or m.get('type')!='full' or m.get('version')!=version:
         raise ValueError(tr('manifesto de identidade/versao inesperada','manifiesto de identidad o versión incorrecta','wrong package identity/version','Неверная версия пакета'))
     entries=m.get('files',[])
     paths=[e.get('path') for e in entries]
@@ -791,7 +791,7 @@ with zipfile.ZipFile(zip_path) as z:
         cfg=game.read('config.lua').decode()
         if not re.search(r'^C\.VERSION_NUM\s*=\s*"'+re.escape(version)+r'"',cfg,re.M):
             raise ValueError('Embedded version mismatch')
-        if not re.search(r'^C\.EXPERIMENTAL\s*=\s*false\b',cfg,re.M) or 'https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/update.json' not in cfg:
+        if not re.search(r'^C\.OTA_ENABLED\s*=\s*true\b',cfg,re.M) or 'https://raw.githubusercontent.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/main/update.json' not in cfg:
             raise ValueError('Official OTA disabled or incorrect')
     for i,e in enumerate(entries,1):
         p=e['path'];check_parents(p)

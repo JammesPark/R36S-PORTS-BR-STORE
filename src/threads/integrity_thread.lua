@@ -81,8 +81,8 @@ local function check_port(p)
       add("warn", L("Links"), L("link quebrado: ") .. first)
     end
     -- restos de transferencias/instalacoes interrompidas
-    local part = capture("find " .. shq(PORTS .. "/" .. dir) .. " \\( -name '*.r36sbr-part' -o -name '*.porthub-part' \\) 2>/dev/null | head -n 1") or ""
-    if part:gsub("%s", "") ~= "" then add("warn", L("Arquivos temporários"), L("há arquivo incompleto (.r36sbr-part) na pasta")) end
+    local part = capture("find " .. shq(PORTS .. "/" .. dir) .. " -name '*.porthub-part' 2>/dev/null | head -n 1") or ""
+    if part:gsub("%s", "") ~= "" then add("warn", L("Arquivos temporários"), L("há arquivo incompleto (.porthub-part) na pasta")) end
   elseif p.gamedir then
     add("err", "Pasta de dados", L("o script usa GAMEDIR \"") .. p.gamedir .. L("\", mas essa pasta não existe"))
   else

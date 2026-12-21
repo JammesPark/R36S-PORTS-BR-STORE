@@ -16,12 +16,9 @@ local Folder = require("core.updater.folder")
 
 local S = {}
 
-function S:enter(params)
-  -- O popup já verificou a versão: preserva o resultado e pode iniciar o download
-  -- imediatamente. A instalação continua exigindo a confirmação do usuário.
-  if not Manager.busy() and Update.state ~= "available" then Update.state = "idle" end
+function S:enter()
+  if not Manager.busy() then Update.state = "idle" end
   self.dl = nil
-  if params and params.auto_download and Update.state == "available" then self:download() end
 end
 
 local function downloading() return Manager.busy() and Manager.job.op == "download" end
@@ -32,15 +29,7 @@ function S:draw()
   G.panel(x, y, w, h, { bg = T.c.bg1 })
   local st = Update.state
   local src = Update.source_url()
-  local rebel=T.style and (T.style.layout=="rebel" or T.style.layout=="frame")
-  if rebel then
-    local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx");R.slash(20,78,600,46,R.red,nil,14);R.text(L("Versão atual: ")..C.VERSION,34,88,572,21,R.white,"center",true)
-  end
-  local function center(font, text, yy, c)
-    if rebel and font==T.f.pix16 then
-      local R=require(T.style.layout=="frame" and "ui.frame_skin" or "ui.rebel_gfx");R.slash(x+25,yy-5,w-50,29,R.white,nil,8);R.text(text,x+39,yy,w-78,17,R.black,"center",true)
-    else G.text(font,text,x+20,yy,c,"center",w-40) end
-  end
+  local function center(font, text, yy, c) G.text(font, text, x + 20, yy, c, "center", w - 40) end
 
   G.text_fit(T.f.small, L("Fonte: ") .. (src or L("nenhum link configurado ainda")), x + 16, y + 12, w - 32, src and T.c.dim or T.c.faint)
   local hints = { { "b", L("Voltar") } }
@@ -65,7 +54,7 @@ function S:draw()
     table.insert(hints, 1, { "a", L("Tentar de novo") })
   elseif st == "idle" then
     center(T.f.pix16, L("VERSÃO ") .. C.VERSION, y + 110, T.c.accent2)
-    center(T.f.body, L("Pressione A para verificar se existe uma versão mais nova do R36SPORTSBR STORE.\nNada é baixado ou instalado sem a sua confirmação."), y + 150, T.c.dim)
+    center(T.f.body, L("Pressione A para verificar se existe uma versão mais nova do R36S PORTS STORE.\nNada é baixado ou instalado sem a sua confirmação."), y + 150, T.c.dim)
     table.insert(hints, 1, { "a", L("Verificar agora") })
   elseif st == "none" then
     center(T.f.pix16, L("SEM LINK DE ATUALIZAÇÃO"), y + 90, T.c.yellow)
@@ -87,12 +76,11 @@ function S:draw()
     center(T.f.pix16, L("NOVA VERSÃO DISPONÍVEL"), y + 50, T.c.accent)
     center(T.f.h2, C.VERSION .. "  →  " .. i.version, y + 80, T.c.text)
     local sub = i.size and (L("Tamanho do download: ") .. U.format_bytes(i.size)) or L("Tamanho do download: informado ao baixar")
-    if i.package_kind == "full" then
-      sub = L("Pacote completo cumulativo") .. (i.size and ("  •  " .. U.format_bytes(i.size)) or "")
-    elseif i.package_kind == "incremental" then
-      sub = L("Pacote incremental compatível") .. (i.size and ("  •  " .. U.format_bytes(i.size)) or "")
+    local too_old = i.min_version and Update.compare(C.VERSION_NUM, i.min_version) < 0
+    if too_old then
+      sub = L("Atenção: este pacote exige a versão ") .. i.min_version .. L(" ou mais nova. Use o pacote completo.")
     end
-    center(T.f.small, sub, y + 112, T.c.dim)
+    center(T.f.small, sub, y + 112, too_old and T.c.yellow or T.c.dim)
     local notes = (i.notes or ""):gsub("\r", "")
     if notes ~= "" then
       G.text(T.f.pix8, L("NOVIDADES"), x + 24, y + 140, T.c.accent2)
@@ -121,7 +109,7 @@ function S:download()
   self.dl_error = nil
   local ok, why = Manager.start("download", { url = i.url, size = i.size or 0, sha256 = i.sha256 or "", dest = dest }, function(j)
     if j.state == "done" then
-      App.push("upd_pkg", { path = dest, name = name, size = U.file_size(dest), format = require("core.updater.formats").detect_magic(dest), origin = "rede", ota_feed = (type(i.sha256)=="string" and #i.sha256==64 and type(i.size)=="number" and i.size>0) and {version=i.version,size=i.size,sha256=i.sha256} or nil })
+      App.push("upd_pkg", { path = dest, name = name, size = U.file_size(dest), format = require("core.updater.formats").detect_magic(dest), origin = "rede", expected=i.version, sha256=i.sha256 })
     elseif j.state == "error" then
       self.dl_error = Manager.message(j.error_code, j.detail)
     end

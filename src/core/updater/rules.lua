@@ -1,29 +1,24 @@
--- R36SPORTSBR STORE: versao modificada em 2026-11-15. GPL-3.0.
--- Base: R36S PORT HUB, por Lag do Lira (creditos em NOTICE.md).
 -- =============================================================================
 --  Atualizacoes do hub: regras de validacao (Lua puro: thread principal e threads)
---  - Quais caminhos um pacote pode trocar (so arquivos do R36SPORTSBR STORE)
+--  - Quais caminhos um pacote pode trocar (so arquivos do R36S PORTS STORE)
 --  - Leitura e conferencia do update_manifest.json
 --  - Comparacao de versoes e compatibilidade
 -- =============================================================================
 local json = require("lib.json")
 
 local M = {}
+M.APP_ID = "r36sportsbrstore"
+M.CHANNEL = "official"
 
 M.MANIFEST = "update_manifest.json"
 M.LAUNCHER = "R36S PORTS BR STORE.sh"
-M.LEGACY_LAUNCHER = "R36SPORTSBR STORE.sh"
-function M.is_launcher(p)
-  return p == M.LAUNCHER or p == M.LEGACY_LAUNCHER
-end
 M.APP = "r36sportsbrstore"
 --- itens do hub que guardam dados do usuario: nunca vem de um pacote
-M.PROTECTED = { conf = true, tmp = true, logs = true, gravacoes = true, update = true, backups = true,
-  bios = true, ["bios_url.txt"] = true, ["senhas.txt"] = true,
-  ["catalog.json"] = true, ["catalog_url.txt"] = true, ["update_url.txt"] = true, ["log.txt"] = true,
-  ["stats_url.txt"] = true, ["themes_url.txt"] = true, ["es_themes_url.txt"] = true, ["runtimes_url.txt"] = true }
+M.PROTECTED = { ["senhas.txt"]=true, ["stats_url.txt"]=true, ["themes_url.txt"]=true, ["es_themes_url.txt"]=true, ["runtimes_url.txt"]=true, conf = true, tmp = true, logs = true, gravacoes = true, update = true, backups = true,
+  bios = true, ["bios_url.txt"] = true,
+  ["catalog.json"] = true, ["catalog_url.txt"] = true, ["update_url.txt"] = true, ["log.txt"] = true }
 --- arquivos na raiz do pacote que sao lidos mas nunca instalados
-M.IGNORED_ROOT = { [M.MANIFEST] = true, ["LEIA-ME.txt"] = true, ["README.txt"] = true, ["LEIAME.txt"] = true, ["README.md"] = true, ["NOTICE.md"] = true, ["LICENSE"] = true, ["CHANGELOG.md"] = true }
+M.IGNORED_ROOT = { [M.MANIFEST] = true, ["LEIA-ME.txt"] = true, ["README.txt"] = true, ["LEIAME.txt"] = true }
 M.MAX_FILES = 5000
 M.MAX_TOTAL = 512 * 1024 * 1024
 
@@ -36,11 +31,11 @@ function M.check_path(p)
   for part in (p .. "/"):gmatch("([^/]*)/") do
     if part == "" or part == "." or part == ".." then return false, "componente" end
   end
-  if M.is_launcher(p) then return true end
+  if p == M.LAUNCHER then return true end
   local rel = p:match("^" .. M.APP .. "/(.+)$")
   if not rel then return false, "fora" end
-  local top = rel:match("^([^/]+)"):lower()
-  if M.PROTECTED[top] then return false, "protegido" end
+  local top = rel:match("^([^/]+)")
+  if M.PROTECTED[top:lower()] then return false, "protegido" end
   if top:match("^libs%.") then return false, "protegido" end
   return true
 end
@@ -62,47 +57,42 @@ function M.compare(a, b)
   return 0
 end
 
-function M.valid_version(v) return type(v) == "string" and (v:match("^%d+[%.%d]*$") ~= nil or v:match("^%d+%.%d+%.%d+%-beta$") ~= nil or v:match("^%d+%.%d+%.%d+%-exp%.[1-9]%d*$") ~= nil) end
+function M.valid_version(v) return type(v) == "string" and v:match("^%d+%.%d+%.%d+$") ~= nil end
 
 --- le e confere o manifesto. Devolve a tabela ou nil, motivo (codigo curto)
 function M.parse_manifest(text)
   local d = json.decode(text or "")
   if type(d) ~= "table" then return nil, "manifest_json" end
-  if d.format ~= nil and tonumber(d.format) ~= 1 then return nil, "manifest_format" end
+  if d.app_id ~= M.APP_ID or d.channel ~= M.CHANNEL or d.install_dir ~= M.APP then return nil, "manifest_edition" end
+  if d.type ~= "full" or d.phase ~= 3 then return nil, "manifest_type" end
+  if d.format ~= 1 then return nil, "manifest_format" end
   d.version = d.version ~= nil and tostring(d.version) or nil
   if not M.valid_version(d.version) then return nil, "manifest_version" end
   if d.min_version ~= nil and not M.valid_version(tostring(d.min_version)) then return nil, "manifest_version" end
   if d.max_version ~= nil and not M.valid_version(tostring(d.max_version)) then return nil, "manifest_version" end
   if type(d.files) ~= "table" or #d.files == 0 then return nil, "manifest_files" end
   if #d.files > M.MAX_FILES then return nil, "too_many" end
-  local seen, folded, total = {}, {}, 0
+  local seen,total = {},0
   for _, f in ipairs(d.files) do
     if type(f) ~= "table" or type(f.path) ~= "string" then return nil, "manifest_files" end
     local ok = M.check_path(f.path)
     if not ok then return nil, "manifest_path:" .. f.path end
-    local key=f.path:lower()
-    if folded[key] then return nil, "manifest_dup:" .. f.path end
-    folded[key]=true
-    seen[f.path] = true
+    if seen[f.path:lower()] then return nil, "manifest_dup:" .. f.path end
+    seen[f.path:lower()] = true
     if type(f.sha256) ~= "string" or not f.sha256:lower():match("^" .. ("%x"):rep(64) .. "$") then
       return nil, "manifest_hash:" .. f.path
     end
     f.sha256 = f.sha256:lower()
-    if f.size~=nil then
-      f.size=tonumber(f.size)
-      if not f.size or f.size<0 or f.size%1~=0 or f.size>M.MAX_TOTAL then return nil,"manifest_files" end
-      total=total+f.size
-      if total>M.MAX_TOTAL then return nil,"too_big" end
-    end
+    f.size = tonumber(f.size)
+    if not f.size or f.size < 0 or f.size % 1 ~= 0 then return nil, "manifest_size:" .. f.path end
+    total = total + f.size
+    if total > M.MAX_TOTAL then return nil, "too_big" end
   end
-  for key in pairs(folded) do
-    local parent=key:match("^(.*)/[^/]+$")
-    while parent do
-      if folded[parent] then return nil,"manifest_dup:"..key end
-      parent=parent:match("^(.*)/[^/]+$")
-    end
+  if not seen[M.LAUNCHER:lower()] or not seen[M.APP.."/game.love"] or not seen[M.APP.."/runtime-files.sha256"] then
+    return nil,"manifest_files"
   end
-  d.by_path = seen
+  d.by_path = {}
+  for _,f in ipairs(d.files) do d.by_path[f.path]=true end
   -- notas da versao (opcionais): o que mudou e o que foi corrigido
   for _, k in ipairs({ "changes", "fixes" }) do
     local list = d[k]
@@ -124,6 +114,9 @@ end
 
 --- a versao instalada aceita este pacote? Devolve true ou false, codigo
 function M.compat(m, current)
+  if m.app_id ~= M.APP_ID or m.channel ~= M.CHANNEL then return false, "manifest_edition" end
+  if not M.valid_version(m.version) or not M.valid_version(current) then return false, "manifest_version" end
+  if M.compare(m.version, current) < 0 then return false, "downgrade" end
   if m.min_version and M.compare(current, m.min_version) < 0 then return false, "too_old" end
   if m.max_version and M.compare(current, m.max_version) > 0 then return false, "too_new" end
   return true

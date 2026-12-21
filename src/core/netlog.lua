@@ -5,6 +5,7 @@
 --  de arquivos: so data, o que falhou, o endereco (servidor) e o motivo.
 -- =============================================================================
 local json = require("lib.json")
+local Privacy=require("lib.log_privacy")
 
 local N = { list = nil }
 local FILE = "netlog.json"
@@ -15,19 +16,21 @@ local function load()
   N.list = {}
   local ok, text = pcall(love.filesystem.read, FILE)
   if ok and text then
-    local d = json.decode(text)
+    local decoded,d = pcall(json.decode,text)
+    if not decoded then return end
     if type(d) == "table" then
-      for _, e in ipairs(d) do if type(e) == "table" and e.what then N.list[#N.list + 1] = e end end
+      for _, e in ipairs(d) do if type(e) == "table" and e.what then N.list[#N.list + 1] = {time=tonumber(e.time) or 0,what=Privacy.scrub(e.what),host=Privacy.host("https://"..tostring(e.host or "")),reason=Privacy.scrub(e.reason)} end end
+      pcall(love.filesystem.write, FILE, json.encode(N.list))
     end
   end
 end
 
-local Privacy=require("lib.log_privacy")
+--- servidor de um endereco (sem caminho, para nao guardar links inteiros)
 
 --- registra uma falha. what = texto curto (ja traduzido ou chave), url opcional
 function N.add(what, url, reason)
   load()
-  table.insert(N.list, 1, { time = os.time(), what = Privacy.text(what), host = Privacy.host(url), reason = Privacy.text(reason) })
+  table.insert(N.list, 1, { time = os.time(), what = Privacy.scrub(what), host = Privacy.host(url), reason = Privacy.scrub(reason) })
   while #N.list > MAX do table.remove(N.list) end
   pcall(love.filesystem.write, FILE, json.encode(N.list))
 end

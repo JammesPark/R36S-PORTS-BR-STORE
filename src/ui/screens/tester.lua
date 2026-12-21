@@ -1,7 +1,4 @@
 -- R36S Analog Tester (por LagdoLira) integrado ao hub.
--- O teste e um programa proprio (Python, tela cheia). Ao abrir, o hub fecha,
--- o launcher roda o teste e, quando o usuario sai dele, abre o hub de novo
--- nesta tela, que mostra o relatorio salvo pelo teste.
 local L = require("lib.i18n").L
 local I18N = require("lib.i18n")
 local T = require("ui.theme")
@@ -15,8 +12,9 @@ local S = {}
 -- painel com posicoes fixas e muita informacao: texto sempre no tamanho padrao
 -- (Configuracoes > Aparencia > Tamanho do texto nao se aplica a esta tela)
 S.fixed_text = true
+S.no_shot = true
 
-local REPORT = "tools/r36s_analog_tester/relatorio_controles.txt"
+local REPORT = "conf/relatorio_controles.txt"
 local RX, RY, RW, RH = 324, 50, 304, 386
 local LINE_H = 18
 
@@ -87,15 +85,28 @@ function S:enter(p)
   self.from = p.from or "settings"
   self.returned = p.returned
   self.scroll = 0
-  self.available = U.exists(App.tool_path("analog_tester") or "")
+  self.available = true
+  self.external = U.exists(App.tool_path("analog_tester") or "")
   self:load_report()
-  if self.returned and self.rep then
+  local rc=tonumber(os.getenv("PORTSSTORE_OFFICIAL_TOOL_RC"))
+  if self.returned and rc and rc~=0 then
+    self.rep=nil
+    local why=({[124]="Teste sem progresso • use o teste ao vivo",[125]="Teste interrompido",[68]="Pygame indisponível",[70]="Falha na execução do teste",[127]="Python 3 ausente",[66]="Sem controle legível",[69]="Sem vídeo disponível",[74]="Sem acesso ao relatório",[2]="Ferramenta ausente"})[rc]
+    App.toast(why and I18N.tr(why) or (L("Falha no teste • código ")..rc),"error")
+  elseif self.returned and not (U.read_file(C.APP_DIR.."/conf/analog_tester.log") or ""):find("\nrelatorio\n",1,true) then
+    App.toast(L("Ferramenta encerrada sem novo relatório."),"info")
+  elseif self.returned and self.rep then
     App.toast(self.rep.ok and L("Teste concluído: nenhuma falha detectada.")
       or string.format(L("Teste concluído: %d problema(s) ou pendência(s)."), self.rep.problems), self.rep.ok and "ok" or "warn")
   end
 end
 
-function S:resume() self:load_report() end
+function S:resume()
+  self:load_report()
+  self.scroll=0
+  if self.native and self.native~="Relatório salvo" then App.toast(I18N.tr(self.native),"info") end
+  self.native=nil
+end
 
 function S:draw()
   G.header("R36S Analog Tester", L("Testes de controles"))
@@ -116,11 +127,11 @@ function S:draw()
   end
   yy = yy + 8
   G.text(T.f.pix8, L("PARA SAIR DO TESTE"), x + 14, yy, T.c.accent2); yy = yy + 16
-  for _, l in ipairs(G.wrap(T.f.small, L("START + SELECT (segure 0,3 s) ou L1 + R1 (1 s) voltam ao menu do teste. No menu, escolha Sair."), w - 28)) do
+  for _, l in ipairs(G.wrap(T.f.small, L("START + SELECT (segure 0,3 s) ou L1 + R1 (1 s) voltam ao menu do teste. No menu, escolha Sair ou segure B por 3 s."), w - 28)) do
     G.text(T.f.small, l, x + 14, yy, T.c.dim); yy = yy + 15
   end
   yy = yy + 6
-  for _, l in ipairs(G.wrap(T.f.small, L("O R36SPORTSBR STORE fecha durante o teste e abre de novo sozinho, nesta tela, quando você sair."), w - 28)) do
+  for _, l in ipairs(G.wrap(T.f.small, L("A inicia o teste nativo na Store. Y abre a alternativa externa e reinicia a Store."), w - 28)) do
     G.text(T.f.small, l, x + 14, yy, T.c.faint); yy = yy + 15
   end
 
@@ -185,7 +196,8 @@ end
 
 function S:action(act)
   if act == "b" then App.pop()
-  elseif act == "a" and self.available then App.launch_tool("analog_tester", self.from)
+  elseif act == "a" and self.available then App.push("analog")
+  elseif act=="y" and self.external then App.launch_tool("analog_tester", self.from)
   elseif act == "up" then self.scroll = math.max(0, self.scroll - 1)
   elseif act == "down" then self.scroll = self.scroll + 1
   elseif act == "l1" or act == "left" then self.scroll = math.max(0, self.scroll - (self.vis or 10))
