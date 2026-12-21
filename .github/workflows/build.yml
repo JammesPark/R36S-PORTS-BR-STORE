@@ -1,13 +1,13 @@
 name: Validar e empacotar R36SPORTSBR STORE
 on:
   push:
-    branches: [main, release/0.7.2-beta]
+    branches: [release/0.7.2-beta]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.repository.private == false && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/0.7.2-beta')
+    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.repository.private == false && (github.ref == 'refs/heads/release/0.7.2-beta')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
