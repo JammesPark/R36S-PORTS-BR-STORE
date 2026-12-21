@@ -43,6 +43,7 @@ jobs:
           python3 tools/release_073.py "$old" dist
           sh -n dist/INSTALAR_R36S_PORTS_BR_STORE.sh
           root="$RUNNER_TEMP/sd"
+          mkdir -p "$root/ports"
           unzip -q "$old" -d "$root/ports"
           app="$root/ports/r36sportsbrstore"
           unzip -q "$app/game.love" -d "$RUNNER_TEMP/client"
