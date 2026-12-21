@@ -7,7 +7,8 @@ permissions:
 concurrency: official-073
 jobs:
   release:
-    if: github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.head_commit.message == 'release: validar e publicar 0.7.3'
+    if: >-
+      github.repository == 'JammesPark/R36S-PORTS-BR-STORE' && github.event.head_commit.message == 'release: validar e publicar 0.7.3'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     env:
