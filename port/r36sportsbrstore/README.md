@@ -1,6 +1,6 @@
 # R36S PORTS STORE
 
-**Status:** versão 0.7.2
+**Status:** versão 0.7.3
 
 Baseado no R36S PORT HUB, por Lag do Lira.
 Desenvolvedor: James Park - Lukaz Alves.

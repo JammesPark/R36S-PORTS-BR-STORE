@@ -1,4 +1,4 @@
 R36S PORTS STORE
-0.7.2 Oficial.
+0.7.3 Oficial.
 Baseado no R36S PORT HUB, por Lag do Lira (0.5.6).
 Instalacao tradicional e OTA com o mesmo ZIP completo.

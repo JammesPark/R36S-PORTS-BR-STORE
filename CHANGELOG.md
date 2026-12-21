@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## [0.7.3] - 2026-12-21
+
+- Runtimes do PortMaster: leitura alternativa de ZIP no ROCKNIX, janela de progresso, segundo plano, pausa e retomada pela Central de Downloads, inclusive após reiniciar a loja. O Aria2 usa múltiplas conexões quando o pacote e a rede permitem. A loja verifica os arquivos antes da instalação.
+
 ## [0.7.2] - 2026-12-20
 
 - Reconstrução aprovada: temas, carrossel 3D, PortMaster e runtimes, ranking e avaliações, migração com confirmação, quatro idiomas, licenças e proteção de logs.

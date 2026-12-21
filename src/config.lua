@@ -19,9 +19,9 @@ C.STATS_URL = "https://r36sportsbr-experimental-ranking.james-spanico.workers.de
 C.RANKING_URL = "https://r36sportsbr-experimental-ranking.james-spanico.workers.dev/v1/top"
 
 C.APP_NAME = L("R36S PORTS STORE")
-C.VERSION = L("0.7.2")
+C.VERSION = L("0.7.3")
 -- Wire version remains monotonic and compatible with the private Worker.
-C.VERSION_NUM = "0.7.2"
+C.VERSION_NUM = "0.7.3"
 -- R36 Hub OS: o hub e a interface principal do sistema (supervisor exporta R36HUBOS=1)
 C.OS_MODE = false -- traditional installation only
 C.OS_NAME = "R36 Hub OS"

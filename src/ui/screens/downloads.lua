@@ -171,7 +171,7 @@ function S:draw()
   if sel and sel.state=="paused" then
     hints[#hints+1]={"a","Retomar"}
     hints[#hints+1]={"y","Cancelar"}
-  elseif sel and sel.job and sel.record and sel.job.phase=="download" then
+  elseif sel and sel.job and (sel.record or sel.runtime) and sel.job.phase=="download" then
     hints[#hints+1]={"y","Pausar"}
     hints[#hints+1]={"a","Progresso"}
   elseif sel and sel.job then
@@ -191,6 +191,8 @@ function S:action(act)
   if act == "up" and n > 0 then self.sel = math.max(1, self.sel - 1)
   elseif act == "down" and n > 0 then self.sel = math.min(n, self.sel + 1)
   elseif act == "b" then App.pop()
+  elseif act=="y" and e and e.job and e.runtime and e.job.phase=="download" then
+    Downloads.pause(e)
   elseif act=="y" and e and e.job and e.ext then
     if e.cancel_fn and (not e.can_cancel or e.can_cancel()) then
       App.show_dialog({title=L("Cancelar download?"),kind="warn",body=e.name,sel=2,buttons={{label=L("CANCELAR"),fn=function() Downloads.cancel(e) end},{label=L("VOLTAR")}}})
@@ -203,6 +205,8 @@ function S:action(act)
     App.show_dialog({title=L("Cancelar download?"),kind="warn",sel=2,
       body=L("Excluir apenas a transferência parcial de ")..e.name.."?",
       buttons={{label="EXCLUIR",fn=function() if Downloads.cancel(e)==false then App.toast(L("Aguarde a transferência encerrar"),"warn") end end},{label="VOLTAR"}}})
+  elseif act=="a" and e and e.job and e.runtime then
+    e.job.background=false
   elseif act == "a" and e and e.job and e.ext then
     -- operacao externa (Gerenciador do PortMaster ou BIOS): abre a tela dela
     App.push(e.opts and e.opts.screen or "pmmanager",e.pid and e.pid:match("^es%-theme:") and {download_key=e.pid:sub(10)} or nil)

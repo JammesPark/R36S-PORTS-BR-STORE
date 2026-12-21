@@ -1,4 +1,4 @@
-R36S PORTS STORE — 0.7.2 Oficial
+R36S PORTS STORE — 0.7.3 Oficial
 Desenvolvedor: James Park - Lukaz Alves.
 Baseado no R36S PORT HUB, por Lag do Lira.
 

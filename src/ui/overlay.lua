@@ -590,6 +590,7 @@ local RT_STEPS = { L("Verificação"), L("Download"), L("Validação"), L("Insta
 local RT_PHASE = { check = 1, download = 2, validate = 3, extract = 3, install = 4 }
 
 function O.draw_runtimes(app, j)
+  if j.dl and j.phase=="download" and not j.confirm then return O.draw_install(app,j) end
   if j.finished then return end
   dim_screen(0.7)
   local w, h = 540, 268
@@ -710,12 +711,23 @@ function O.runtimes_action(app, act)
     elseif act == "b" then j.ask_cancel = nil end
     return
   end
+  if act=="y" and j.dl and j.phase=="download" and not j.cancelling then
+    j.background=true
+    app.toast(L("Download em segundo plano. Pressione START para acompanhar."),"info")
+    return
+  end
   if act == "b" and not j.cancelling and j.phase ~= "install" then
     j.ask_cancel, j.ask_cancel_sel = true, 2
   end
 end
 
 function O.on_runtimes_finished(app, j)
+  if j.result=="paused" then
+    Runtimes.clear()
+    app.update_free_space()
+    app.toast(j.error or L("Download pausado • A na Central para retomar"),"info")
+    return
+  end
   app.update_free_space()
   -- runtimes mudaram: a compatibilidade dos ports e refeita na proxima consulta
   pcall(function() require("core.compat").invalidate() end)

@@ -63,14 +63,18 @@ end
 
 local WORK = job.tmp_dir .. "/runtimes_job"
 local ZIP = WORK .. "/" .. job.zip_name
-local PART = ZIP .. ".part"
-local PIDF, RCF = WORK .. "/dl.pid", WORK .. "/dl.rc"
+local Transfer=require("core.runtime_transfer")
+local AriaProgress=require("core.aria_progress")
+local base=Transfer.path(job.tmp_dir,job.individual or job.mode or "all")
+local PART=base.."/data"
+local PIDF, RCF = base .. "/dl.pid", base .. "/dl.rc"
+local pausing=false
 
 local cancelled = false
 local function check_cancel()
   local m = IN:pop()
   while m do
-    if m.t == "cancel" then cancelled = true end
+    if m.t == "cancel" then cancelled = true elseif m.t=="pause" then pausing=true end
     m = IN:pop()
   end
   return cancelled
@@ -88,6 +92,7 @@ local function fail(code, detail)
   send({ t = "error", code = code, detail = detail or "" })
 end
 local function cancel_done()
+  if not Transfer.drop(base,job.fetch_sh) then return fail("internal","writer busy") end
   log("cancelado pelo usuario")
   cleanup()
   send({ t = "cancelled" })
@@ -104,28 +109,64 @@ local function fetch_small(url, out, maxt)
   return rc == 0 and (fsize(out) or 0) > 0, rc
 end
 
---- download grande, em segundo plano, com progresso e cancelamento
-local function fetch_big(url, out, expected, phase)
-  os.remove(RCF); os.remove(PIDF)
-  sh("sh " .. shq(job.fetch_sh) .. " get " .. shq(url) .. " " .. shq(out) .. " " .. shq(PIDF) .. " "
-    .. shq(RCF) .. " 2>&1 | " .. require("lib.log_privacy").native_filter(job.fetch_sh) .. " >" .. shq(WORK .. "/fetch.log") .. " &")
-  local last = -1
-  while true do
-    love.timer.sleep(0.3)
-    local s = read_all(RCF)
-    if s and s:match("%d+") then return tonumber(s:match("%d+")) end
-    if check_cancel() then
-      local pid = (read_all(PIDF) or ""):match("%d+")
-      if pid then sh("kill " .. pid .. " 2>/dev/null") end
-      for _ = 1, 50 do love.timer.sleep(0.1); if read_all(RCF) then break end end
-      return "cancel"
-    end
-    local done = fsize(out) or 0
-    if done ~= last then
-      send({ t = "progress", phase = phase, done = done, total = expected })
-      last = done
+-- Same fetch.sh persistent/guarded protocol and stop handshake as the port installer.
+local function fetch_big(url,expected,sha)
+  local saved=fsize(PART) or 0
+  local function writer_idle() return Transfer.idle(base,job.fetch_sh) end
+  local function fetch_pass()
+    os.remove(RCF); os.remove(PIDF); os.remove(PIDF..".stop"); os.remove(PIDF..".go")
+    local strict=" 0 4 persistent guarded"
+    local cmd="FETCH_ARIA_SHA256="..shq(sha).." FETCH_ARIA_SIZE="..shq(tostring(expected))..
+      " sh "..shq(job.fetch_sh).." get "..shq(url).." "..shq(PART).." "
+      ..shq(PIDF).." "..shq(RCF)..strict
+    -- The supervisor also records abnormal shell exits. A missing rc file
+    -- must never be interpreted as success just because bytes reached 99%.
+    local wrapper="( "..cmd.."; rc=$?; test -s "..shq(RCF).." || echo $rc > "..shq(RCF).." )"
+    if not sh(wrapper.." 2>&1 | "..require("lib.log_privacy").native_filter(job.fetch_sh).." >"..shq(base.."/fetch.log").." &") then return 1 end
+    local last_push, stopping, idle_polls = -1,0,0
+    while true do
+      love.timer.sleep(0.25)
+      check_cancel()
+      local s = read_all(RCF)
+      local rc = s and s:match("^%d+%s*$") and tonumber(s)
+      if rc==76 or rc==75 then return "unsafe" end
+      if rc and writer_idle() then
+        log("escritor encerrado rc=",rc)
+        if cancelled then return "cancel" end
+        if pausing then return "pause" end
+        return rc
+      end
+      if cancelled or pausing or rc or idle_polls>=720 or stopping>0 then
+        stopping=stopping+1
+        if stopping==1 then log(cancelled and "pedido cancelamento" or pausing and "pedido pausa" or "aguardando escritor") end
+        local stop=io.open(PIDF..".stop","w")
+        if stop then stop:close() end
+        if stopping>=60 then return "unsafe" end
+      end
+      local done = AriaProgress.update(PART,base.."/fetch.log",fsize(PART) or 0,expected)
+      if done ~= last_push then
+        send({ t = "progress", phase = "download", done = done, total = expected })
+        last_push = done
+        idle_polls=0
+      else
+        idle_polls=idle_polls+1
+      end
     end
   end
+
+  local rc=0
+  if saved==0 or saved~=expected or AriaProgress.pending(PART) then rc=fetch_pass() end
+  return rc
+end
+
+local function release_hash(url,size)
+  local tag=url:match("^https://github%.com/PortsMaster/PortMaster%-New/releases/download/([%w_.%-]+)/[^/]+$")
+  if not tag then return "" end
+  local hash=Transfer.digest(read_all(WORK.."/releases.json") or "",url,size)
+  if not hash and fetch_small("https://api.github.com/repos/PortsMaster/PortMaster-New/releases/tags/"..tag,WORK.."/tag.json",12) then
+    hash=Transfer.digest(read_all(WORK.."/tag.json") or "",url,size)
+  end
+  return hash or ""
 end
 
 -- md5 de um arquivo (md5sum do coreutils/busybox)
@@ -138,7 +179,7 @@ local function run()
   send({ t = "phase", phase = "check", label = L("Localizando o PortMaster") })
   cleanup()
   if not sh("mkdir -p " .. shq(WORK)) then return fail("no_write", job.tmp_dir) end
-  for _, c in ipairs({ "unzip", "md5sum" }) do
+  for _, c in ipairs({ "md5sum" }) do
     if not sh("command -v " .. c .. " >/dev/null 2>&1") then return fail("missing_tool", c) end
   end
 
@@ -267,6 +308,7 @@ local function run()
     return send({t="done",verified=true,total=#names,ok=#uptodate,new=newc,update=updc,pending=todo,libs=LIBS})
   end
   if #todo == 0 and job.mode~="popular" then
+    Transfer.drop(base,job.fetch_sh)
     cleanup()
     send({ t = "done", uptodate = true, total = #names, libs = LIBS })
     return
@@ -274,8 +316,30 @@ local function run()
 
   -- 4) espaco: ZIP na pasta temporaria + runtimes novos na pasta libs
   local zip_size = tonumber(capture("sh " .. shq(job.fetch_sh) .. " head " .. shq(zip_url) .. " 2>/dev/null"):match("(%d+)"))
-  if not zip_size then return fail("no_internet", "sem tamanho do pacote") end
+  if not zip_size or zip_size<=0 then return fail("no_internet", "sem tamanho do pacote") end
   if job.individual and zip_size~=index[job.individual].size then return fail("size_mismatch",job.individual) end
+  if check_cancel() then return cancel_done() end
+  if not Transfer.idle(base,job.fetch_sh) then return fail("internal","writer busy") end
+  local sha=release_hash(zip_url,zip_size)
+  local stamp=table.concat({tostring(zip_size),signature,md5(INDEX),zip_url:match("^https://github%.com/PortsMaster/PortMaster%-New/releases/download/[%w_.%-]+/[%w_.%-]+$") or "override"},"\n")
+  local prior=read_all(base.."/resume")
+  local function pause(reason)
+    local n,total=Transfer.saved(base)
+    cleanup()
+    send({t="paused",done=n or 0,total=total or zip_size,detail=reason})
+  end
+  if prior then
+    local old,oldhash=prior:match("^(.*)\n(%x*)$")
+    if old~=stamp or (oldhash~="" and sha~="" and oldhash~=sha) or (fsize(PART) or 0)>zip_size then
+      return pause("Pacote ou destino mudou. Cancele e reinicie.")
+    end
+    if sha=="" and #oldhash==64 then sha=oldhash end
+  elseif not Transfer.drop(base,job.fetch_sh) then return fail("internal","writer busy") end
+  local reserved=fsize(PART) or 0
+  if AriaProgress.pending(PART) then
+    reserved=(tonumber(capture("du -k "..shq(PART..".multi").." 2>/dev/null"):match("^%d+")) or 0)*1024
+  end
+  local remaining=math.max(0,zip_size-reserved)
   local need_libs = 0
   if job.mode~="popular" then
     for _, t in ipairs(todo) do need_libs = need_libs + index[t.name].size end
@@ -284,18 +348,19 @@ local function run()
   local same_fs = device_of(job.tmp_dir) == device_of(space_root)
   local free_tmp, free_libs = free_bytes(job.tmp_dir), free_bytes(space_root)
   if same_fs then
-    if free_tmp and free_tmp < zip_size + need_libs + job.margin then
-      return fail("no_space", string.format("%d|%d", zip_size + need_libs + job.margin, free_tmp))
+    if free_tmp and free_tmp < remaining + need_libs + job.margin then
+      return fail("no_space", string.format("%d|%d", remaining + need_libs + job.margin, free_tmp))
     end
   else
-    if free_tmp and free_tmp < zip_size + job.margin then
-      return fail("no_space", string.format("%d|%d", zip_size + job.margin, free_tmp))
+    if free_tmp and free_tmp < remaining + job.margin then
+      return fail("no_space", string.format("%d|%d", remaining + job.margin, free_tmp))
     end
     if free_libs and free_libs < need_libs + job.margin then
       return fail("no_space", string.format("%d|%d", need_libs + job.margin, free_libs))
     end
   end
 
+  if check_cancel() then return cancel_done() end
   -- 5) autorizacao do usuario (nada e substituido sem confirmacao)
   local list = {}
   for _, t in ipairs(todo) do list[#list + 1] = "• " .. t.name .. (t.kind == "new" and L("  (novo)") or L("  (atualização)")) end
@@ -307,36 +372,55 @@ local function run()
     local m = IN:demand(0.5)
     if m then
       if m.t == "answer" then answer = m.yes and true or false
-      elseif m.t == "cancel" then answer = false end
+      elseif m.t == "cancel" then cancelled=true;answer = false end
     end
   end
-  if not answer then return cancel_done() end
+  if not answer then
+    if prior and not cancelled then return pause() end
+    return cancel_done()
+  end
   if not storage_valid() then return fail("storage_unconfirmed","mount_changed") end
 
-  -- 6) download com progresso real
-  send({ t = "phase", phase = "download", total = zip_size })
-  local r = fetch_big(zip_url, PART, zip_size, "download")
-  if r == "cancel" then return cancel_done() end
-  if r ~= 0 then
-    if r == 23 then return fail("no_space", "") end
-    return fail("net_error", tostring(r))
+  if not sh("mkdir -p "..shq(base)) or not Recovery.atomic(base.."/resume",stamp.."\n"..sha) then
+    return fail("no_write",base)
   end
+  send({t="phase",phase="download",total=zip_size})
+  local r=fetch_big(zip_url,zip_size,sha)
+  if r=="cancel" then return cancel_done() end
+  if r=="pause" then return pause() end
+  if r=="unsafe" then return pause("Aguarde a transferência encerrar") end
+  if r~=0 then
+    log("download interrompido",r)
+    return pause(r==33 and "Sem retomada. Cancele e reinicie" or "Transferência interrompida ("..tostring(r)..")")
+  end
+  if check_cancel() then return cancel_done() end
+  if pausing then return pause() end
+  if not storage_valid() then return pause("Restaure o cartão e destino originais") end
+  if (fsize(PART) or 0)~=zip_size or AriaProgress.pending(PART) then return pause("Transferência interrompida") end
+  if sha~="" and (capture("sha256sum "..shq(PART).." 2>/dev/null"):match("^%x+") or ""):lower()~=sha then
+    Transfer.drop(base,job.fetch_sh)
+    return fail("checksum",job.zip_name)
+  end
+  if not os.rename(PART,ZIP) then return fail("no_write",WORK) end
+  Transfer.drop(base,job.fetch_sh)
 
   -- 7) integridade e estrutura do ZIP
   send({ t = "phase", phase = "validate", label = L("Verificando o pacote") })
-  local got_size = fsize(PART) or 0
+  local got_size = fsize(ZIP) or 0
   if got_size ~= zip_size then return fail("size_mismatch", string.format("%d|%d", got_size, zip_size)) end
-  local f = io.open(PART, "rb")
+  local f = io.open(ZIP, "rb")
   local head = f and f:read(4) or ""
   if f then f:close() end
   if job.individual then
-    if head~="hsqs" or md5(PART)~=index[job.individual].md5 then return fail("checksum",job.individual) end
+    if head~="hsqs" or md5(ZIP)~=index[job.individual].md5 then return fail("checksum",job.individual) end
   elseif head:sub(1, 2) ~= "PK" then return fail("not_zip") end
-  if not os.rename(PART, ZIP) then return fail("no_write", WORK) end
+
 
   local members = {}      -- nome do runtime -> caminho dentro do zip
   local ignored = 0
-  local listing = job.individual or capture("unzip -Z1 " .. shq(ZIP) .. " 2>/dev/null")
+  local archive=require("core.runtime_zip")
+  local listing,python=job.individual,false
+  if not listing then listing,python=archive.list(ZIP,WORK,log) end
   local count = 0
   for line in listing:gmatch("[^\n]+") do
     count = count + 1
@@ -344,13 +428,14 @@ local function run()
     local base = line:match("([^/]+)$")
     if base and base:match("%.squashfs$") and not line:match("/$") then
       -- aceita na raiz ou dentro de uma pasta (ex.: libs/x.squashfs); destino e sempre libs/x
+      if not line:match("^[%w_./ +%-]+$") or line:sub(1,1)=="-" then return fail("unsafe_zip",line) end
       if members[base] then return fail("dup_runtime", base) end
       members[base] = line
     else
       ignored = ignored + 1
     end
   end
-  if count == 0 then return fail("bad_zip") end
+  if not next(members) then return fail("bad_zip","listagem ZIP sem squashfs: "..count) end
   log(string.format("pacote: %d itens, %d ignorados (nao sao runtimes)", count, ignored))
   local missing = {}
   local final = {}
@@ -397,7 +482,7 @@ local function run()
     local dst = staging .. "/" .. t.name
     local extract_ok
     if job.individual then extract_ok=sh("cp -- "..shq(ZIP).." "..shq(dst))
-    else extract_ok=sh("unzip -p " .. shq(ZIP) .. " " .. shq(members[t.name]) .. " > " .. shq(dst) .. " 2>/dev/null") end
+    else extract_ok=archive.extract(ZIP,members[t.name],dst,index[t.name].size,python) end
     if not extract_ok then
       return fail("bad_zip", t.name)
     end
