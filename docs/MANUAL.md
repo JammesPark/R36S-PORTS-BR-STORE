@@ -1,5 +1,7 @@
 # R36S PORT HUB — Manual completo (0.3 BETA)
 
+> **Documento histórico do projeto-base (0.3 beta).** Para instalação, controles, recursos e downloads da R36S PORTS STORE 0.7.2 Oficial, consulte o [README atual](../README.md). Os nomes de arquivos, caminhos e recursos deste manual não descrevem necessariamente a versão atual.
+
 Ports de jogos e utilitários para o console R36S, criados por fãs e para fãs.
 
 Projeto **independente** do KMP: nenhum arquivo do KMP foi alterado ou é necessário. Ele serviu apenas de referência técnica (veja `docs/ANALISE_KMP.md`).

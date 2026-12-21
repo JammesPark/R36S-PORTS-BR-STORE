@@ -1,12 +1,12 @@
 # Catálogo de ports (JSON)
 
-O R36S PORT HUB lê a lista de jogos de um arquivo JSON. Para adicionar, editar ou remover jogos **não é preciso mudar o aplicativo**: basta atualizar o JSON publicado.
+A R36S PORTS STORE lê a lista de ports de um arquivo JSON. O catálogo oficial da versão 0.7.2 está em [catalog/catalog.json](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/catalog/catalog.json). Para adicionar, editar ou remover jogos **não é preciso mudar o aplicativo**: basta atualizar o JSON publicado.
 
 ## Onde o app procura o catálogo
 
-1. **URL online** – definida em `src/config.lua` (`C.CATALOG_URL`) **ou** no arquivo `/roms/ports/r36sporthub/catalog_url.txt` (uma linha com a URL; tem prioridade).
+1. **URL online** – definida em `src/config.lua` (`C.CATALOG_URL`) **ou** no arquivo `/roms/ports/r36sportsbrstore/catalog_url.txt` (uma linha com a URL; tem prioridade).
    O último catálogo baixado fica em cache e é usado quando o console está sem internet.
-2. **Catálogo local** – `/roms/ports/r36sporthub/catalog.json` (útil para testar antes de publicar; só é usado quando não há URL configurada).
+2. **Catálogo local** – `/roms/ports/r36sportsbrstore/catalog.json` (útil para testar antes de publicar; só é usado quando não há URL configurada).
 3. **Catálogo embutido** no app, que vem **vazio** (sem jogos de exemplo). A loja mostra "Nenhum port ainda" até um catálogo ser configurado.
 
 A URL precisa entregar o JSON direto (sem página HTML). Exemplo:
@@ -18,7 +18,7 @@ A URL precisa entregar o JSON direto (sem página HTML). Exemplo:
 ```json
 {
   "catalog_version": 1,
-  "title": "R36S PORT HUB - catálogo oficial",
+  "title": "R36S PORTS STORE - catálogo oficial",
   "updated": "2026-11-01",
   "categories": [
     { "id": "acao", "name": "Ação" },

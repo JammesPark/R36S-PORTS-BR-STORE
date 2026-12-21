@@ -1,10 +1,10 @@
 # Idiomas (pt-BR, English, Español, Русский)
 
-O R36S PORT HUB funciona em quatro idiomas: **Português (Brasil)**, **English**, **Español** e **Русский**.
+A R36S PORTS STORE funciona em quatro idiomas: **Português (Brasil)**, **English**, **Español** e **Русский**.
 
 ## Inicialização
 
-1. **Splash**: logo oficial, nome, slogan *Your Port. Your Console. Your Adventure.*, tag BETA e barra de carregamento **real**. A barra avança uma etapa por vez: configurações, ports instalados, ferramentas, catálogo e espaço livre.
+1. **Splash**: logo oficial, nome, slogan *Your Port. Your Console. Your Adventure.* e barra de carregamento **real**. A barra avança uma etapa por vez: configurações, ports instalados, ferramentas, catálogo e espaço livre.
 2. **SELECT LANGUAGE**: só no primeiro acesso (ou se o idioma salvo estiver ausente ou inválido).
    - Use o direcional para escolher e **A** para confirmar.
    - As dicas do rodapé aparecem no idioma destacado.
@@ -29,7 +29,7 @@ Trocar o idioma não mexe em downloads, histórico, ports, configuração do FTP
 
 ## Onde fica salvo
 
-Fica no arquivo `settings.txt`, na pasta de dados do app (`conf/` do R36SPORTSBR STORE). As linhas usam o formato `chave=valor`:
+Fica no arquivo `settings.txt`, na pasta de dados do app (`conf/` da R36S PORTS STORE). As linhas usam o formato `chave=valor`:
 
 ```
 disclaimer_ok=1
@@ -48,7 +48,7 @@ music=1
 | `src/lib/i18n.lua` | Idioma atual, lista de idiomas, `L()` e `tr()`, além do índice reverso |
 | `src/i18n/en.lua` | Dicionário inglês: `["texto em português"] = "tradução"` |
 | `src/i18n/ru.lua` | Dicionário russo, no mesmo formato |
-| `game/i18n/es.lua` | Dicionário espanhol; mensagens ainda sem tradução espanhola utilizam o inglês como fallback |
+| `src/i18n/es.lua` | Dicionário espanhol; mensagens ainda sem tradução espanhola utilizam o inglês como fallback |
 | `src/core/prefs.lua` | Leitura e gravação de `settings.txt` |
 
 - **A chave é o próprio texto em português.**

@@ -1,6 +1,16 @@
-# Publicação de atualizações — R36SPORTSBR STORE
+# Publicação de atualizações — R36S PORTS STORE
 
-> **Regra vigente para os próximos lançamentos oficiais:** siga [AGENTS.md](../AGENTS.md). Os três links do README principal (ZIP completo, UPDATE e SH) são sincronizados por `tools/version.py bump` e conferidos por `tools/version.py check`. O ZIP completo também serve à OTA; não anunciar pacote OTA separado. O texto abaixo documenta o fluxo histórico inicial e não substitui essas regras atuais.
+## Canal oficial vigente (0.7.2)
+
+- [Release oficial 0.7.2](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/tag/v0.7.2): ZIP completo, UPDATE manual e instalador SH.
+- [Manifesto oficial OTA](https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/blob/main/update.json): canal `official`, ativo, versão `0.7.2`.
+- O feed aponta para o ZIP completo com 24.263.112 bytes e SHA-256 `c00efd5f4955a976809400a1b7167937e35f1a981b3d0b001fcf3e04dc9dab9f`; não há ZIP OTA separado.
+- Migração das betas: backup e instalação manual do ZIP completo. A recuperação de registros antigos e a OTA ponta a ponta ainda requerem teste físico.
+- Para publicações futuras, siga [AGENTS.md](../AGENTS.md), confira os arquivos públicos e execute `python3 tools/version.py check` antes da promoção.
+
+---
+
+## Registro histórico — fluxo inicial (não aplicar à versão atual)
 
 **Repositório de desenvolvimento (privado):** `JammesPark/R36SPORTSBR-STORE-HUB`  
 **Repositório de distribuição (público):** https://github.com/JammesPark/R36SPORTSBR-STORE-UPDATES  

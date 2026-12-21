@@ -1,15 +1,17 @@
-# Temas da R36S PORTS BR STORE
+# Temas da R36S PORTS STORE
 
-## Distribuição planejada para o lançamento oficial
+## Distribuição oficial 0.7.2
 
-Os nomes e descrições abaixo refletem os arquivos de tema e o registro de identidade da Experimental. A publicação oficial depende da validação e distribuição do aplicativo correspondente. O canal OTA público atualmente indica 0.6.6-beta; instalações antigas podem apresentar nomes e opções anteriores.
+A [Release 0.7.2](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/tag/v0.7.2) é a versão oficial. A lista abaixo reflete os temas integrados no código oficial e o padrão definido em `src/core/themes.lua`.
 
 ### Temas integrados
 
 | Tema | Identidade | ID interno |
 |---|---|---|
-| Force Nexus — Light | Azul; tema padrão, novidades e Top 5. | forcejedi |
-| Force Nexus — Dark | Vermelho; alternativa integrada. | forcesith |
+| Rebel Edition | Vermelho, preto e branco; padrão. | rebel |
+| Surge Edition | Grafite e verde elétrico. | voltage |
+| Force Nexus — Light | Azul. | forcejedi |
+| Force Nexus — Dark | Vermelho e preto. | forcesith |
 
 ### Temas opcionais
 
@@ -24,13 +26,8 @@ Acesse **Configurações → Temas → Baixar novos temas** em uma versão compa
 | Sabrina Edition | 1.0.3 | Interface Aero, área de trabalho, menu Iniciar, Explorer e Painel de Controle. | windows7 |
 | Aurora Edition | 1.0.1 | Aero Glass, menu Iniciar, Explorer, Painel de Controle e gadgets do console. | windowsvista |
 | Sunset Edition | 1.0.1 | Interface GNOME/Yaru, dock, atividades, arquivos e modo claro/escuro. | ubuntu |
-| Surge Edition | 1.0.1 | Grafite e verde elétrico (#61FF28), menu angular e ports recentes. | voltage |
 
-As sete primeiras opções são previstas no mecanismo de pacotes opcionais da Experimental; dependem da geração do índice de integridade e da versão distribuída. Surge possui catálogo e ZIP separados para clientes com renderizadores compatíveis. A presença do pacote remoto não confirma que a versão instalada já suporte o tema.
-
-### Temas fora do lançamento
-
-Rebel Edition permanece na Experimental para ajustes. Os temas retirados e os temas originais de Lag do Lira ficam preservados no histórico e nos arquivos existentes, sem integrar a lista planejada de novos downloads. Não apagar instalações pessoais.
+Os temas acima são referências de pacotes opcionais. O catálogo remoto e a compatibilidade do cliente determinam a disponibilidade; não é garantido que todos estejam publicados ou acessíveis na Oficial. Os temas herdados de Lag do Lira mantêm seus créditos. Não apagar instalações pessoais.
 
 ## Como usar
 

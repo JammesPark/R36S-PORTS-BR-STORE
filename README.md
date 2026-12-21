@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Versão oficial" src="https://img.shields.io/badge/Vers%C3%A3o-0.7.2-16a34a?style=for-the-badge">
   <img alt="Consoles testados: R36S e R36H" src="https://img.shields.io/badge/Consoles-R36S%20%7C%20R36H-0891b2?style=for-the-badge">
-  <img alt="Sistemas de referência e em validação" src="https://img.shields.io/badge/Sistemas-dArkOSRE%20%7C%20dArkOS%20%7C%20dArkOSen%20%7C%20ArkOS%20%7C%20ArchR%20%7C%20AmberELEC-ffdc49?style=for-the-badge">
+  <img alt="Sistemas de referência e em validação" src="https://img.shields.io/badge/Sistemas-ArkOS%20%7C%20ArchR%20%7C%20ROCKNIX%20%7C%20AmberELEC%20%7C%20PAN4%20%7C%20dArkOS-ffdc49?style=for-the-badge">
   <img alt="Resolução 640x480" src="https://img.shields.io/badge/Interface-640%C3%97480-ffdc49?style=for-the-badge">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/Licen%C3%A7a-GPL--3.0-16a34a?style=for-the-badge"></a>
 </p>
@@ -45,9 +45,9 @@ Desenvolvida em Lua e LÖVE 11.5, com resolução lógica de 640×480, oferece t
 
 ## ⚠️ Aviso importante
 
-⚠️ **Versão BETA.** O aplicativo foi testado em ambiente de desenvolvimento e nos consoles R36S e R36H. Algumas funções e combinações de sistemas operacionais ainda precisam de validação adicional. Relatos de problemas, sugestões e contribuições da comunidade são bem-vindos.
+**Versão oficial 0.7.2.** O aplicativo foi testado em ambiente de desenvolvimento e nos consoles R36S e R36H. Algumas funções e combinações de sistemas operacionais ainda precisam de validação adicional. Relatos de problemas, sugestões e contribuições da comunidade são bem-vindos.
 
-Este é um projeto independente, em fase BETA, feito pela comunidade. Não somos autores, proprietários ou representantes dos jogos, ports, temas e demais conteúdos de terceiros. A licença do aplicativo não autoriza automaticamente seu acesso ou redistribuição. Respeite os direitos autorais e utilize apenas arquivos para os quais tenha autorização.
+Este é um projeto independente, feito pela comunidade. Não somos autores, proprietários ou representantes dos jogos, ports, temas e demais conteúdos de terceiros. A licença do aplicativo não autoriza automaticamente seu acesso ou redistribuição. Respeite os direitos autorais e utilize apenas arquivos para os quais tenha autorização.
 
 A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cartões e da instalação antes de alterações; ferramentas de manutenção podem modificar arquivos mediante confirmação. Relate falhas de funcionamento e não confunda versões experimentais com as oficiais.
 
@@ -64,7 +64,7 @@ A compatibilidade varia conforme modelo, firmware e tela. Faça backup dos cart�
 | 🗂️ Versões anteriores | [Histórico oficial](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases) |
 <!-- OFFICIAL_DOWNLOADS:END -->
 
-A OTA pública usa o mesmo ZIP completo da instalação, sem chave de testador. O primeiro salto das versões beta deve ser manual.
+A OTA pública está habilitada no manifesto para a versão 0.7.2 e usa o mesmo ZIP completo da instalação, sem chave de testador. A primeira migração das versões beta deve ser manual. Os hashes SHA-256 dos três arquivos constam na [Release 0.7.2](https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/tag/v0.7.2).
 
 A execução física do instalador SH não foi confirmada nesta revisão; prefira o ZIP completo se houver dúvida.
 
@@ -79,7 +79,9 @@ A versão ativa do canal OTA é indicada no [manifesto oficial](https://github.c
 | <img src="docs/images/atual/surge-menu.png" width="320" alt="Tela inicial do Surge Edition"> | <img src="docs/images/atual/forcesith-menu.png" width="320" alt="Tela inicial do Force Nexus — Dark"> |
 | Surge Edition integrado; Rebel Edition é o padrão | Vermelho e preto, menu com atalhos |
 
-A interface permite personalização e instalação de temas opcionais pelo menu **Configurações → Temas → Baixar novos temas**, conforme a versão instalada.
+O Rebel Edition é o tema padrão da instalação 0.7.2. Surge Edition e Force Nexus — Light/Dark também estão integrados. As imagens acima são referências de temas; a interface pode variar conforme a versão.
+
+Temas adicionais podem ser consultados em **Configurações → Temas → Baixar novos temas**, conforme compatibilidade e disponibilidade do serviço. Veja [Temas](docs/TEMAS.md).
 
 ---
 
@@ -91,10 +93,12 @@ A interface permite personalização e instalação de temas opcionais pelo menu
 | 📦 | **Meus Ports** | Consulta e gerenciamento de ports instalados. |
 | ⭐ | **Favoritos** | Organização dos jogos favoritos. |
 | 💾 | **SD1/SD2** | Escolha do cartão de destino e identificação de armazenamento. |
-| ⬇️ | **Downloads** | Fila, acompanhamento de progresso e instalação. |
+| ⬇️ | **Downloads** | Fila, pausa, retomada, cancelamento e instalação, com recuperação de downloads e Aria2 quando disponível. |
+| 🖼️ | **Visualizações do catálogo** | Grades 5×2 e 6×2, vitrine, lista e carrossel 3D, conforme o tema. |
+| 🤖 | **Consolinho** | Assistente da loja, com comportamento configurável. |
 | 📊 | **Ranking e novidades** | Telas de descoberta e ranking, conforme dados disponíveis. |
-| 👍 | **Avaliações** | Avaliação por 0–5 estrelas, sincronizada com o ranking e contagens online. |
-| 🧩 | **PortMaster** | Gerenciamento e consulta de runtimes e componentes. |
+| ⭐ | **Avaliações** | Votos de 0–5 estrelas; contagens online dependem da disponibilidade e confirmação do serviço. |
+| 🧩 | **PortMaster** | Consulta e gerenciamento de runtimes e componentes, conforme suporte do firmware. |
 | 🎨 | **Temas** | Personalização da interface e seleção de temas. |
 | ⚙️ | **Configurações** | Preferências de interface, catálogo, áudio e sistema. |
 | 🔄 | **Atualizações OTA** | Consulta ao canal oficial e instalação mediante confirmação. |
@@ -120,7 +124,8 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 | **Bateria, data e hora** | Consulta e configuração conforme suporte do sistema. |
 | **Transmissão e gravação** | Transmissão local e gravação da interface. |
 | **Backup e recuperação de atualizações** | Histórico e recuperação de instalações compatíveis. |
-| **Diagnóstico e suporte** | Registros de problemas e informações úteis ao atendimento. |
+| **Diagnóstico e suporte** | Registros de problemas, proteção de informações nos logs e informações úteis ao atendimento. |
+| **Limpeza de temporários** | Recuperação de espaço, preservando downloads em andamento e dados da instalação. |
 
 ---
 
@@ -128,7 +133,7 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
 
 **Faça backup antes da instalação.** Preserve os dados do console.
 
-**Instalador automático:** copie o instalador SH indicado na seção Downloads para `ports/`, conecte o console à internet e execute pelo EmulationStation.
+**Instalador automático (alternativo, teste físico pendente):** copie o instalador SH indicado na seção Downloads para `ports/`, conecte o console à internet e execute pelo EmulationStation.
 
 **Instalação manual:**
 
@@ -144,7 +149,7 @@ As ferramentas abaixo estão representadas nos módulos e telas do código ofici
    ```
 
 4. Reinicie o EmulationStation, se necessário, e execute **R36S PORTS STORE** na seção Ports.
-5. Conecte o console à internet para sincronizar o catálogo.
+5. Conecte o console à internet para consultar e sincronizar o catálogo online.
 
 **Requisito:** runtime LÖVE 11.5 do PortMaster. A instalação utiliza uma pasta própria e não substitui o projeto-base. Para migrar de versões antigas, use o pacote completo com backup.
 
@@ -180,14 +185,17 @@ As funções específicas aparecem no rodapé da interface. O mapeamento pode va
 
 | Sistema | Situação |
 |---|---|
-| **ArchR** | Testes de compatibilidade realizados na Experimental; validação física completa pendente, incluindo SD2 e Wi-Fi. |
-| **AmberELEC** | Testes de compatibilidade automatizados realizados na Experimental; validação física completa pendente. |
+| **ArchR** | Testes físicos na Experimental: instalação em SD2, PortMaster e runtimes; Wi-Fi e versão oficial final ainda requerem validação específica. |
+| **AmberELEC** | Testes físicos parciais na Experimental; persistência de FN e validação completa pendentes. |
 | **dArkOSRE** | Sistema de referência; resultado físico individual ainda não documentado. |
 | **dArkOS** | Sistema de referência; resultado físico individual ainda não documentado. |
 | **dArkOSen** | Sistema de referência; resultado físico individual ainda não documentado. |
-| **ArkOS** | Sistema de referência; resultado físico individual ainda não documentado. |
+| **ArkOS** | Testes físicos na Experimental: downloads, instalação, desinstalação e troca de idioma. |
+| **ROCKNIX** | Testes físicos na Experimental: navegação, áudio e downloads; gerenciamento PortMaster requer validação adicional. |
+| **PAN4** | Testes parciais na Experimental; controles variam por aparelho. |
+| **EmuELEC** | Compatibilidade física da 0.7.2 não confirmada. |
 
-Requisito de execução: runtime LÖVE 11.5. Os testes físicos dos modelos R36S e R36H não implicam aprovação de todos os firmwares ou de todas as versões. A validação da Experimental não equivale à publicação oficial.
+Requisito de execução: runtime LÖVE 11.5. Os testes físicos dos modelos R36S e R36H não implicam aprovação de todos os firmwares ou de todas as versões. Os resultados da Experimental são referências de compatibilidade, não certificação física integral da 0.7.2 Oficial.
 
 Ao relatar problemas, informe modelo do aparelho, firmware, versão da loja, cartão de destino e logs. Não é garantida compatibilidade integral com todos os sistemas.
 
@@ -207,6 +215,8 @@ O aplicativo consulta o canal oficial de distribuição. Os pacotes publicados i
 | [CONTRIBUTORS.md](CONTRIBUTORS.md) | Registro de contribuições |
 | [NOTICE.md](NOTICE.md) | Autoria e avisos |
 | [LICENSE](LICENSE) | Licença GPL-3.0 |
+| [Temas](docs/TEMAS.md) | Temas integrados e opcionais |
+| [Atualização pública](docs/ATUALIZACAO_PUBLICA.md) | Canal OTA e histórico de distribuição |
 
 ---
 
@@ -219,7 +229,7 @@ tests/                Testes automatizados
 tools/                Build e ferramentas auxiliares
 docs/                 Documentação e histórico
 .github/              GitHub Actions
-licenses/             Licenças de terceiros
+port/r36sportsbrstore/licenses/  Licenças de terceiros
 ```
 
 Para gerar o pacote: `sh tools/build.sh`.
@@ -230,7 +240,7 @@ Para verificar a consistência do versionamento: `python3 tools/version.py check
 
 ## 💬 Comunidade e suporte
 
-Relatos de bugs e sugestões: [GitHub Issues](https://github.com/JammesPark/R36S-PORTS-BR-STORE/issues).
+Relatos de bugs e sugestões: [GitHub Issues](https://github.com/JammesPark/R36S-PORTS-BR-STORE/issues). Informe versão, modelo, firmware e descrição da falha.
 
 ---
 

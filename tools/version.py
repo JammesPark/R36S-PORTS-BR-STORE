@@ -30,7 +30,7 @@ STATUS = re.compile(r'(?m)^(\*\*Status:\*\*\s*versão\s+)(\S+)')
 DOWNLOAD_BEGIN = "<!-- OFFICIAL_DOWNLOADS:BEGIN -->"
 DOWNLOAD_END = "<!-- OFFICIAL_DOWNLOADS:END -->"
 RELEASE_ROOT = "https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases/download"
-HISTORY_URL = "https://github.com/JammesPark/R36S-PORTS-BR-STORE-UPDATES/releases"
+HISTORY_URL = "https://github.com/JammesPark/R36S-PORTS-BR-STORE/releases"
 
 
 def download_table(version):
